@@ -19,6 +19,7 @@ use OCA\Hermiq\Service\Talk\TalkTurnMirror;
 use OCP\BackgroundJob\IJobList;
 use OCP\IURLGenerator;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -26,9 +27,8 @@ use RuntimeException;
 
 /**
  * A Chat-page turn reaches the bound room as two bot messages, out of the request.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnMirror
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnMirror::class)]
 class TalkTurnMirrorTest extends TestCase {
 
 	private TalkBridge&MockObject $bridge;

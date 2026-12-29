@@ -119,20 +119,20 @@ namespace OCA\Hermiq\Tests\Unit\Listener {
 				}
 			};
 
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->method('get')->willReturn($appApi);
-			$appManager = $this->createMock(originalClassName: IAppManager::class);
+			$appManager = $this->createMock(type: IAppManager::class);
 			$appManager->method('isEnabledForAnyone')->willReturn(true);
 
-			$matcher = $this->createMock(originalClassName: AgentObjectMatcher::class);
+			$matcher = $this->createMock(type: AgentObjectMatcher::class);
 			$matcher->method('isAgent')->willReturnCallback(
 				static fn (ObjectEntity $object): bool => ((string)$object->getSchema() === 'agent')
 			);
 
 			$this->listener = new AgentPoolInvalidationListener(
-				new CliPoolInvalidator(appManager: $appManager, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class)),
+				new CliPoolInvalidator(appManager: $appManager, container: $container, logger: $this->createMock(type: LoggerInterface::class)),
 				$matcher,
-				$this->createMock(originalClassName: LoggerInterface::class)
+				$this->createMock(type: LoggerInterface::class)
 			);
 		}//end setUp()
 

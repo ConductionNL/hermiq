@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Workspace;
 
 use OCA\Hermiq\Service\Workspace\SessionWorkspaceKey;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The key a conversation-long workspace is stored under.
- *
- * @covers \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
 final class SessionWorkspaceKeyTest extends TestCase {
 
 	public function testTheKeyNamesAgentConversationAndUserAndReadsBack(): void {

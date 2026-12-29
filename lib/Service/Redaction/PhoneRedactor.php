@@ -51,11 +51,14 @@ final class PhoneRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~(\+[1-9]\d{6,14})(?![A-Za-z0-9])~',
 			fn (array $matches): string => $this->maskPhone(phone: $matches[1]),
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redact()
 
 	/**

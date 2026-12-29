@@ -26,6 +26,7 @@ use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -66,12 +67,12 @@ final class ProviderTurnCallResponsesModeTest extends TestCase {
 		$agent->setObject(['prompt' => 'You are helpful.']);
 
 		$handler = new ResponseGenerationHandler($factory, $loop, new NullLogger());
-		$reply = $handler->generateResponse(
+		$reply = $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'weather in Paris?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $agent
-		);
+		));
 
 		$this->assertSame('Responses answer', $reply);
 		$this->assertSame($driver, $captured['driver']);

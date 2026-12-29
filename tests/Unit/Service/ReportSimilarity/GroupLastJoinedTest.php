@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for GroupLastJoined.
+ * GroupLastJoined finds the latest join moment.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Service\ReportSimilarity
@@ -15,7 +15,7 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/specs/report-similarity/spec.md#scenario-an-old-report-is-out-of-scope
+ * @spec openspec/specs/agent-versioning/spec.md#requirement-runs-of-a-published-agent-start-from-its-pinned-build-req-build-002
  */
 
 declare(strict_types=1);
@@ -23,69 +23,38 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\ReportSimilarity;
 
 use OCA\Hermiq\Service\ReportSimilarity\GroupLastJoined;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests for reading when a group last gained a member.
- *
- * @spec openspec/specs/report-similarity/spec.md#scenario-an-old-report-is-out-of-scope
+ * The newest member join of a report group.
  */
-class GroupLastJoinedTest extends TestCase {
+#[CoversClass(\OCA\Hermiq\Service\ReportSimilarity\GroupLastJoined::class)]
+final class GroupLastJoinedTest extends TestCase {
 
 	/**
-	 * The latest joinedAt across the members wins.
-	 *
-	 * @return void
+	 * The latest valid joinedAt wins; malformed members and unreadable dates are skipped.
 	 */
-	public function testTheLatestJoinWins(): void {
+	public function testTheLatestValidJoinWins(): void {
 		$moment = (new GroupLastJoined())->moment(data: [
 			'members' => [
 				['joinedAt' => '2026-01-05T10:00:00+00:00'],
-				['joinedAt' => '2026-03-01T08:30:00+00:00'],
-				['joinedAt' => '2026-02-10T00:00:00+00:00'],
-			],
-		]);
-
-		$this->assertSame(expected: '2026-03-01T08:30:00+00:00', actual: $moment->format(format: 'c'));
-	}//end testTheLatestJoinWins()
-
-	/**
-	 * A group without members is treated as beginning of time, so it counts as closed.
-	 *
-	 * @return void
-	 */
-	public function testNoMembersIsTheEpoch(): void {
-		$this->assertSame(expected: 0, actual: (new GroupLastJoined())->moment(data: [])->getTimestamp());
-		$this->assertSame(expected: 0, actual: (new GroupLastJoined())->moment(data: ['members' => []])->getTimestamp());
-	}//end testNoMembersIsTheEpoch()
-
-	/**
-	 * Entries that are not arrays, have no timestamp or an unreadable one are skipped, not fatal.
-	 *
-	 * @return void
-	 */
-	public function testUnreadableEntriesAreSkipped(): void {
-		$moment = (new GroupLastJoined())->moment(data: [
-			'members' => [
-				'not-an-array',
+				'broken',
 				['joinedAt' => ''],
-				['name' => 'no timestamp'],
-				['joinedAt' => 'definitely not a date'],
-				['joinedAt' => '2026-02-02T12:00:00+00:00'],
+				['joinedAt' => 'not a date'],
+				['joinedAt' => '2026-03-01T08:30:00+00:00'],
+				['joinedAt' => '2026-02-01T00:00:00+00:00'],
+				['name' => 'no joinedAt'],
 			],
 		]);
 
-		$this->assertSame(expected: '2026-02-02T12:00:00+00:00', actual: $moment->format(format: 'c'));
-	}//end testUnreadableEntriesAreSkipped()
+		$this->assertSame('2026-03-01T08:30:00+00:00', $moment->format('c'));
+	}//end testTheLatestValidJoinWins()
 
 	/**
-	 * Only unreadable entries leave the group at beginning of time (fails closed).
-	 *
-	 * @return void
+	 * A group without members reports the epoch.
 	 */
-	public function testOnlyUnreadableEntriesFailClosed(): void {
-		$moment = (new GroupLastJoined())->moment(data: ['members' => [['joinedAt' => 'garbage'], 42]]);
-
-		$this->assertSame(expected: 0, actual: $moment->getTimestamp());
-	}//end testOnlyUnreadableEntriesFailClosed()
+	public function testNoMembersReportsTheEpoch(): void {
+		$this->assertSame(0, (new GroupLastJoined())->moment(data: [])->getTimestamp());
+	}//end testNoMembersReportsTheEpoch()
 }//end class

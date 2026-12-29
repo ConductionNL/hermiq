@@ -44,6 +44,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -54,21 +56,22 @@ use OCP\AppFramework\Db\DoesNotExistException;
 /**
  * Failure answers and fallbacks of SessionController.
  *
- * @covers \OCA\Hermiq\Controller\SessionController
- * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Engine\AnswerProvenanceWriter
- * @uses \OCA\Hermiq\Service\Chat\SessionLinks
- * @uses \OCA\Hermiq\Service\SessionShareService
- * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
- * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
- * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
- * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
- * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
  */
+#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenanceWriter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
+#[UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionArchive::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionBulk::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionProjects::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSerializer::class)]
 final class SessionControllerUncoveredPathsTest extends TestCase {
 
 	/**

@@ -39,18 +39,19 @@ use OCA\Hermiq\Service\StageRequest;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use UnexpectedValueException;
 
-/**
- * @covers \OCA\Hermiq\Flow\HermiqWorkloadNode
- * @uses \OCA\Hermiq\Flow\FlowItemSlot
- * @uses \OCA\Hermiq\Flow\ItemPlaceholders
- * @uses \OCA\Hermiq\Flow\WorkloadStageRun
- * @uses \OCA\Hermiq\Service\StageOptions
- * @uses \OCA\Hermiq\Service\StageRequest
- */
+#[CoversClass(\OCA\Hermiq\Flow\HermiqWorkloadNode::class)]
+#[UsesClass(\OCA\Hermiq\Flow\FlowItemSlot::class)]
+#[UsesClass(\OCA\Hermiq\Flow\ItemPlaceholders::class)]
+#[UsesClass(\OCA\Hermiq\Flow\WorkloadStageRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
 class HermiqWorkloadNodeTest extends TestCase {
 
 	/**
@@ -205,9 +206,8 @@ class HermiqWorkloadNodeTest extends TestCase {
 	 * @param array $config The broken configuration.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider brokenConfigs
 	 */
+	#[DataProvider('brokenConfigs')]
 	public function testAnUnconfiguredStepFailsInExecuteToo(array $config): void {
 		$node = $this->nodeReturning(['exitCode' => 0, 'output' => '', 'ref' => '']);
 
@@ -222,9 +222,8 @@ class HermiqWorkloadNodeTest extends TestCase {
 	 * @param array $config The broken configuration.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider brokenConfigs
 	 */
+	#[DataProvider('brokenConfigs')]
 	public function testValidateConfigRefusesTheSameThings(array $config): void {
 		$node = $this->nodeReturning(['exitCode' => 0, 'output' => '', 'ref' => '']);
 

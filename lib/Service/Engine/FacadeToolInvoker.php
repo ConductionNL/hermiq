@@ -364,28 +364,28 @@ class FacadeToolInvoker {
 	 */
 	public function __construct(
 		private readonly ToolRegistryFacade $facade,
-		private readonly ?StreamYieldChannel $channel = null,
-		private readonly ?RunTraceCollector $trace = null,
-		private readonly ?ToolSearchService $toolSearchService = null,
-		private readonly ?ApprovalService $approvalService = null,
-		private readonly ?string $agentId = null,
+		private readonly StreamYieldChannel|null $channel = null,
+		private readonly RunTraceCollector|null $trace = null,
+		private readonly ToolSearchService|null $toolSearchService = null,
+		private readonly ApprovalService|null $approvalService = null,
+		private readonly string|null $agentId = null,
 		private readonly array $mcpIdByName = [],
 		private readonly array $toolPolicy = [],
 		private readonly bool $dryRun = false,
-		private readonly ?ToolClassificationService $classifier = new ToolClassificationService(),
+		private readonly ToolClassificationService|null $classifier = new ToolClassificationService(),
 		private readonly array $descriptorsByName = [],
-		private readonly ?RedactionService $redactionService = null,
+		private readonly RedactionService|null $redactionService = null,
 		private readonly array $argumentConstraints = [],
-		private readonly ?string $ownerUid = null,
+		private readonly string|null $ownerUid = null,
 		private readonly array $waivedConstraintSets = [],
-		?int $maxToolCalls = null,
-		?Closure $agentStillOn = null,
+		int|null $maxToolCalls = null,
+		Closure|null $agentStillOn = null,
 		private readonly array $askFirst = [],
 		private readonly bool $holdOutput = false,
-		private readonly ?TurnHandoffs $handoffs = null,
+		private readonly TurnHandoffs|null $handoffs = null,
 		private readonly string $conversationId = '',
 		private readonly string $runId = '',
-		private readonly ?string $projectKey = null,
+		private readonly string|null $projectKey = null,
 	) {
 		$this->turnGuard = new TurnGuard(maxToolCalls: $maxToolCalls, agentStillOn: $agentStillOn);
 	}//end __construct()
@@ -747,7 +747,7 @@ class FacadeToolInvoker {
 			return $this->refusals()->unavailable(call: $call);
 		}
 
-		$correlationId = $this->toolCallCorrelationId(agentId: $this->agentId, toolId: $call->toolId, arguments: $arguments);
+		$correlationId = $call->correlationId(agentId: $this->agentId);
 
 		$authorised = $this->authorisedCall(approvals: $this->approvalService, toolId: $call->toolId, arguments: $arguments, correlationId: $correlationId);
 		if ($authorised !== null) {
@@ -853,30 +853,6 @@ class FacadeToolInvoker {
 
 		return $this->runId;
 	}//end runIdFor()
-
-	/**
-	 * Compute the `confirm`-classified tool call's idempotency/authorization
-	 * key (design.md Decision 4): a stable hash of the agent, tool, and
-	 * (key-sorted) arguments, so an argument-IDENTICAL retry resolves to the
-	 * SAME correlationId regardless of PHP's array key order.
-	 *
-	 * @param string $agentId The acting agent's UUID.
-	 * @param string $toolId The dotted tool id.
-	 * @param array<string, mixed> $arguments Decoded arguments object.
-	 *
-	 * @return string A sha256 hex digest.
-	 */
-	private function toolCallCorrelationId(string $agentId, string $toolId, array $arguments): string {
-		$sorted = $arguments;
-		ksort($sorted);
-
-		$encoded = json_encode([$agentId, $toolId, $sorted], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-		if (is_string($encoded) === false) {
-			$encoded = $agentId . '|' . $toolId;
-		}
-
-		return hash('sha256', $encoded);
-	}//end toolCallCorrelationId()
 
 	/**
 	 * The `hermiq.searchTools` meta-tool: ranks this run's resolved (already
@@ -1070,18 +1046,9 @@ class FacadeToolInvoker {
 	private function dispatchToFacade(string $name, FacadeCall $call): string {
 		$toolId = $this->resolveToolId(name: $name);
 		$descriptor = $this->descriptorFor(name: $name);
-		$held = new HeldMessageDraft(
-			refusals: $this->refusals(),
-			approvalService: $this->approvalService,
-			agentId: $this->agentId,
-			holdOutput: $this->holdOutput
-		);
-		// Oversight-ask-and-hold: an agent whose owner holds its output writes a
-		// message as a draft for review instead of sending it. Checked at the one
-		// place a tool is actually invoked, so every gate before it still applies,
-		// and never in a dry run, which sends nothing anyway.
-		if ($this->dryRun === false && $held->holds(toolId: $toolId, descriptor: $descriptor) === true) {
-			return $held->hold(call: new ToolCall(toolId: $toolId, arguments: $call->arguments), descriptor: $descriptor);
+		$held = $this->heldDraft(call: new ToolCall(toolId: $toolId, arguments: $call->arguments), descriptor: $descriptor);
+		if ($held !== null) {
+			return $held;
 		}
 
 		$dispatch = new ToolDispatch(name: $name, arguments: $call->arguments);
@@ -1128,6 +1095,35 @@ class FacadeToolInvoker {
 
 		return $dispatch->encodedResult();
 	}//end dispatchToFacade()
+
+	/**
+	 * Oversight-ask-and-hold: an agent whose owner holds its output writes a
+	 * message as a draft for review instead of sending it. Checked at the one
+	 * place a tool is actually invoked, so every gate before it still applies,
+	 * and never in a dry run, which sends nothing anyway.
+	 *
+	 * @param ToolCall   $call       The call, with its dotted tool id.
+	 * @param array|null $descriptor The tool's descriptor, or null.
+	 *
+	 * @return string|null The JSON-encoded draft result when the call was held, null when it goes on.
+	 */
+	private function heldDraft(ToolCall $call, ?array $descriptor): ?string {
+		if ($this->dryRun === true) {
+			return null;
+		}
+
+		$held = new HeldMessageDraft(
+			refusals: $this->refusals(),
+			approvalService: $this->approvalService,
+			agentId: $this->agentId,
+			holdOutput: $this->holdOutput
+		);
+		if ($held->holds(toolId: $call->toolId, descriptor: $descriptor) === false) {
+			return null;
+		}
+
+		return $held->hold(call: $call, descriptor: $descriptor);
+	}//end heldDraft()
 
 	/**
 	 * The call's arguments with this run's identity injected, ready for the facade.

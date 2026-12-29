@@ -35,6 +35,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -43,12 +45,16 @@ use Psr\Log\NullLogger;
  * A thumbs down on an answer served from the cache deletes that entry; a
  * thumbs up, or a thumbs down on an answer the model gave, deletes nothing.
  *
- * @covers \OCA\Hermiq\Controller\ChatController
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatErrorResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatCliWarmer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatFeedbackStore::class)]
 final class ChatFeedbackAnswerCacheTest extends TestCase {
 
 	/**

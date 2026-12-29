@@ -22,6 +22,7 @@ use OCA\Hermiq\Service\WebResearch\WebResearchEgressGuard;
 use OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler;
 use OCA\Hermiq\Service\WebResearch\WebSearchClient;
 use OCP\Http\Client\IClientService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -30,9 +31,8 @@ use RuntimeException;
 
 /**
  * The brokered path's container.
- *
- * @covers \OCA\Hermiq\Service\WebResearch\WebSearchClient
  */
+#[CoversClass(\OCA\Hermiq\Service\WebResearch\WebSearchClient::class)]
 final class WebSearchClientContainerTest extends TestCase {
 
 	/**

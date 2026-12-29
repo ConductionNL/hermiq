@@ -147,13 +147,24 @@ class AgentCatalog implements AgentCatalogInterface {
 
 		$people = ($data['invitedUsers'] ?? []);
 		$groups = ($data['groups'] ?? []);
-		if ((is_array($people) === true && $people !== []) || (is_array($groups) === true && $groups !== [])) {
+		if (self::isFilledList(value: $people) === true || self::isFilledList(value: $groups) === true) {
 			return 'people-and-groups';
 		}
 
 		return 'only-me';
 
 	}//end sharing()
+
+	/**
+	 * Whether a value is a non-empty array.
+	 *
+	 * @param mixed $value The value.
+	 *
+	 * @return bool
+	 */
+	private static function isFilledList(mixed $value): bool {
+		return is_array($value) === true && $value !== [];
+	}//end isFilledList()
 
 	/**
 	 * Whether the user administers their active organisation.

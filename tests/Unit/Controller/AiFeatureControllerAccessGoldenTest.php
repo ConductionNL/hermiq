@@ -36,6 +36,7 @@ use OCP\AppFramework\OCS\OCSForbiddenException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -135,9 +136,8 @@ class AiFeatureControllerAccessGoldenTest extends TestCase {
 	 * @param string $action The action it requires.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider routes
 	 */
+	#[DataProvider('routes')]
 	public function testAnAnonymousCallerIsUnauthenticated(string $route, string $action): void {
 		$response = $this->controller(null, true, $this->untouchedService())->{$route}('feat-1');
 
@@ -153,9 +153,8 @@ class AiFeatureControllerAccessGoldenTest extends TestCase {
 	 * @param string $action The action it requires.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider routes
 	 */
+	#[DataProvider('routes')]
 	public function testARefusedCallerIsForbidden(string $route, string $action): void {
 		$response = $this->controller('mallory', false, $this->untouchedService())->{$route}('feat-1');
 
@@ -171,9 +170,8 @@ class AiFeatureControllerAccessGoldenTest extends TestCase {
 	 * @param string $action The action it requires.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider routes
 	 */
+	#[DataProvider('routes')]
 	public function testAnAllowedCallerProceeds(string $route, string $action): void {
 		$response = $this->controller('admin', true)->{$route}('feat-1');
 

@@ -25,16 +25,16 @@ use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryRunTokenStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\AsyncStageDispatchService
- * @uses   \OCA\Hermiq\Service\StageDispatchService
- * @uses   \OCA\Hermiq\Service\Llm\RunTokenService
- */
+#[CoversClass(\OCA\Hermiq\Service\AsyncStageDispatchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenService::class)]
 final class AsyncStageDispatchServiceRunnerCallTest extends TestCase {
 
 	/**

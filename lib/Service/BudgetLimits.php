@@ -92,12 +92,14 @@ class BudgetLimits
      * @param int $used Tokens used in the period.
      *
      * @return array{usage: array<string, mixed>, hard: bool, soft: bool}
+     *
+     * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
      */
     public function tokenUsage(int $used): array
     {
         $tokenPercent = null;
-        if ($this->tokenLimit !== null && $this->tokenLimit > 0) {
-            $tokenPercent = round((($used / $this->tokenLimit) * 100), 1);
+        if ($this->hasTokenLimit() === true) {
+            $tokenPercent = round((((float) ($used / $this->tokenLimit)) * 100.0), 1);
         }
 
         return [
@@ -106,11 +108,22 @@ class BudgetLimits
                 'limit'   => $this->tokenLimit,
                 'percent' => $tokenPercent,
             ],
-            'hard'  => ($this->tokenLimit !== null && $this->tokenLimit > 0 && $used >= $this->tokenLimit),
+            'hard'  => ($this->hasTokenLimit() === true && $used >= $this->tokenLimit),
             'soft'  => ($tokenPercent !== null && $tokenPercent >= $this->softPercent),
         ];
 
     }//end tokenUsage()
+
+    /**
+     * Whether a positive token limit is set.
+     *
+     * @return bool
+     */
+    private function hasTokenLimit(): bool
+    {
+        return $this->tokenLimit !== null && $this->tokenLimit > 0;
+
+    }//end hasTokenLimit()
 
     /**
      * The EUR dimension, available only when a conversion rate is set.
@@ -119,12 +132,14 @@ class BudgetLimits
      * @param float|null $rate       EUR per 1000 tokens, or null when unset.
      *
      * @return array{usage: array<string, mixed>, hard: bool, soft: bool}
+     *
+     * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
      */
     public function eurUsage(int $tokensUsed, ?float $rate): array
     {
         $eurUsed = null;
         if ($rate !== null) {
-            $eurUsed = round((($tokensUsed * $rate) / 1000), 4);
+            $eurUsed = round((((float) $tokensUsed * $rate) / 1000.0), 4);
         }
 
         $eurPercent = $this->eurPercentOf(eurUsed: $eurUsed);
@@ -155,7 +170,7 @@ class BudgetLimits
             return null;
         }
 
-        return round((($eurUsed / $this->eurLimit) * 100), 1);
+        return round((($eurUsed / $this->eurLimit) * 100.0), 1);
 
     }//end eurPercentOf()
 

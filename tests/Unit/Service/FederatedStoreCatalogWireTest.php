@@ -186,7 +186,7 @@ final class FederatedStoreCatalogWireTest extends TestCase {
 		array $routes,
 		?ContainerInterface $container = null,
 	): FederatedStoreCatalog {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url) use ($routes): IResponse {
 				$this->urls[] = $url;
@@ -198,17 +198,17 @@ final class FederatedStoreCatalogWireTest extends TestCase {
 					}
 				}
 
-				$response = $this->createMock(originalClassName: IResponse::class);
+				$response = $this->createMock(type: IResponse::class);
 				$response->method('getStatusCode')->willReturn($answer['status']);
 				$response->method('getBody')->willReturn($answer['body']);
 				return $response;
 			}
 		);
 
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
 		$cacheFactory->method('isAvailable')->willReturn(false);
 
 		// A search runs only through the engine, which reads this fake GitHub's search.

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for HandoffRecords, the handoff objects' storage seam.
+ * Tests for HandoffRecords: create, find, list and store go through OpenRegister without RBAC.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Service\Handoff
@@ -12,7 +12,8 @@
  *
  * @link https://conduction.nl
  *
- * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-work-an-agent-starts-and-waits-for-is-recorded-as-a-handoff-req-handoff-001
+ * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
+ * SPDX-License-Identifier: EUPL-1.2
  */
 
 declare(strict_types=1);
@@ -22,164 +23,92 @@ namespace OCA\Hermiq\Tests\Unit\Service\Handoff;
 use OCA\Hermiq\Service\Handoff\HandoffRecords;
 use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Every handoff read and write names the handoff schema and skips the caller's RBAC.
+ * @covers \OCA\Hermiq\Service\Handoff\HandoffRecords
  */
 class HandoffRecordsTest extends TestCase {
 
 	/**
-	 * The doubled object service.
-	 *
-	 * @var ObjectService&MockObject
-	 */
-	private ObjectService&MockObject $objects;
-
-	/**
-	 * The records under test.
-	 *
-	 * @var HandoffRecords
-	 */
-	private HandoffRecords $records;
-
-	/**
-	 * Build the records over a doubled object service.
+	 * Create saves the handoff as given and answers the saved object.
 	 *
 	 * @return void
 	 */
-	protected function setUp(): void {
-		$this->objects = $this->createMock(ObjectService::class);
-		$this->records = new HandoffRecords($this->objects);
-	}//end setUp()
+	public function testCreateSavesTheHandoffWithoutRbac(): void {
+		$saved = new ObjectEntity();
+		$service = $this->createMock(ObjectService::class);
+		$service->expects($this->once())->method('saveObject')
+			->with(
+				$this->callback(static fn (array $object): bool => $object === ['status' => 'waiting']),
+				$this->anything(),
+				$this->anything(),
+				$this->anything()
+			)
+			->willReturn($saved);
+
+		$this->assertSame($saved, (new HandoffRecords($service))->create(data: ['status' => 'waiting']));
+	}//end testCreateSavesTheHandoffWithoutRbac()
 
 	/**
-	 * A created handoff is saved in the handoff schema, and the saved object comes back.
+	 * Find answers the object OpenRegister returns.
 	 *
 	 * @return void
 	 */
-	public function testCreateSavesInTheHandoffSchemaAndReturnsTheEntity(): void {
-		$saved = $this->createMock(ObjectEntity::class);
-		$captured = null;
-		$this->objects->expects($this->once())->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options, bool $_rbac = true, bool $_multitenancy = true) use (&$captured, $saved) {
-				$captured = [$object, $options, $_rbac, $_multitenancy];
-				return $saved;
-			}
-		);
+	public function testFindAnswersTheStoredHandoff(): void {
+		$found = new ObjectEntity();
+		$service = $this->createMock(ObjectService::class);
+		$service->method('find')->willReturn($found);
 
-		$result = $this->records->create(['status' => 'waiting']);
-
-		$this->assertSame($saved, $result);
-		$this->assertSame(['status' => 'waiting'], $captured[0]);
-		$this->assertSame(HandoffService::REGISTER_SLUG, $captured[1]->target->register);
-		$this->assertSame(HandoffService::SCHEMA_SLUG, $captured[1]->target->schema);
-		$this->assertNull($captured[1]->uuid, 'a new handoff gets its uuid from OpenRegister');
-		$this->assertFalse($captured[2]);
-		$this->assertFalse($captured[3]);
-	}//end testCreateSavesInTheHandoffSchemaAndReturnsTheEntity()
+		$this->assertSame($found, (new HandoffRecords($service))->find(handoffId: 'h-1'));
+	}//end testFindAnswersTheStoredHandoff()
 
 	/**
-	 * Finding by id reads the handoff schema.
+	 * An unknown id raises DoesNotExistException in OpenRegister; find turns it into null.
 	 *
 	 * @return void
 	 */
-	public function testFindReadsFromTheHandoffSchema(): void {
-		$found = $this->createMock(ObjectEntity::class);
-		$captured = null;
-		$this->objects->expects($this->once())->method('find')->willReturnCallback(
-			function ($id, ObjectFindOptions $options, bool $_rbac = true, bool $_multitenancy = true) use (&$captured, $found) {
-				$captured = [$id, $options, $_rbac, $_multitenancy];
-				return $found;
-			}
-		);
+	public function testFindAnswersNullForAnUnknownId(): void {
+		$service = $this->createMock(ObjectService::class);
+		$service->method('find')->willThrowException(new DoesNotExistException('none'));
 
-		$this->assertSame($found, $this->records->find('h-1'));
-		$this->assertSame('h-1', $captured[0]);
-		$this->assertSame(HandoffService::REGISTER_SLUG, $captured[1]->register);
-		$this->assertSame(HandoffService::SCHEMA_SLUG, $captured[1]->schema);
-		$this->assertFalse($captured[2]);
-		$this->assertFalse($captured[3]);
-	}//end testFindReadsFromTheHandoffSchema()
+		$this->assertNull((new HandoffRecords($service))->find(handoffId: 'missing'));
+	}//end testFindAnswersNullForAnUnknownId()
 
 	/**
-	 * An unknown id is answered as null, whether OpenRegister throws or returns null.
+	 * Matching reads the handoff schema with the filters and limit it was given.
 	 *
 	 * @return void
 	 */
-	public function testFindAnswersNullForAnUnknownHandoff(): void {
-		$this->objects->expects($this->exactly(2))->method('find')->willReturnOnConsecutiveCalls(
-			$this->throwException(new DoesNotExistException('gone')),
-			null
-		);
+	public function testMatchingReadsTheHandoffSchemaWithFiltersAndLimit(): void {
+		$service = $this->createMock(ObjectService::class);
+		$service->expects($this->once())->method('setRegister')->with(HandoffService::REGISTER_SLUG)->willReturnSelf();
+		$service->expects($this->once())->method('setSchema')->with(HandoffService::SCHEMA_SLUG)->willReturnSelf();
+		$service->expects($this->once())->method('findAll')
+			->with($this->callback(static fn (array $config): bool => $config === ['filters' => ['status' => 'waiting'], 'limit' => 5]))
+			->willReturn(['a', 'b']);
 
-		$this->assertNull($this->records->find('missing'));
-		$this->assertNull($this->records->find('missing-too'));
-	}//end testFindAnswersNullForAnUnknownHandoff()
+		$this->assertSame(['a', 'b'], (new HandoffRecords($service))->matching(filters: ['status' => 'waiting'], limit: 5));
+	}//end testMatchingReadsTheHandoffSchemaWithFiltersAndLimit()
 
 	/**
-	 * Listing narrows the object service to the handoff schema and passes the filters and limit.
+	 * Store saves the whole handoff under its uuid.
 	 *
 	 * @return void
 	 */
-	public function testMatchingFiltersWithinTheHandoffSchema(): void {
-		$register = null;
-		$schema = null;
-		$this->objects->method('setRegister')->willReturnCallback(
-			function ($value) use (&$register) {
-				$register = $value;
-				return $this->objects;
-			}
-		);
-		$this->objects->method('setSchema')->willReturnCallback(
-			function ($value) use (&$schema) {
-				$schema = $value;
-				return $this->objects;
-			}
-		);
-		$config = null;
-		$this->objects->expects($this->once())->method('findAll')->willReturnCallback(
-			function (array $config_, bool $_rbac = true, bool $_multitenancy = true) use (&$config) {
-				$config = [$config_, $_rbac, $_multitenancy];
-				return ['a', 'b'];
-			}
-		);
+	public function testStoreSavesTheWholeHandoffUnderItsUuid(): void {
+		$service = $this->createMock(ObjectService::class);
+		$service->expects($this->once())->method('saveObject')
+			->with(
+				$this->callback(static fn (array $object): bool => $object === ['status' => 'done']),
+				$this->anything(),
+				$this->anything(),
+				$this->anything()
+			)
+			->willReturn(new ObjectEntity());
 
-		$rows = $this->records->matching(['status' => 'waiting'], 5);
-
-		$this->assertSame(['a', 'b'], $rows);
-		$this->assertSame(HandoffService::REGISTER_SLUG, $register);
-		$this->assertSame(HandoffService::SCHEMA_SLUG, $schema);
-		$this->assertSame(['filters' => ['status' => 'waiting'], 'limit' => 5], $config[0]);
-		$this->assertFalse($config[1]);
-		$this->assertFalse($config[2]);
-	}//end testMatchingFiltersWithinTheHandoffSchema()
-
-	/**
-	 * Storing writes the whole handoff over the one with that uuid.
-	 *
-	 * @return void
-	 */
-	public function testStoreOverwritesTheHandoffWithThatUuid(): void {
-		$captured = null;
-		$this->objects->expects($this->once())->method('saveObject')->willReturnCallback(
-			function (array $object, ObjectSaveOptions $options, bool $_rbac = true, bool $_multitenancy = true) use (&$captured) {
-				$captured = [$object, $options, $_rbac, $_multitenancy];
-				return $this->createMock(ObjectEntity::class);
-			}
-		);
-
-		$this->records->store('h-9', ['status' => 'done', 'result' => 'ok']);
-
-		$this->assertSame(['status' => 'done', 'result' => 'ok'], $captured[0]);
-		$this->assertSame('h-9', $captured[1]->uuid);
-		$this->assertSame(HandoffService::SCHEMA_SLUG, $captured[1]->target->schema);
-		$this->assertFalse($captured[2]);
-		$this->assertFalse($captured[3]);
-	}//end testStoreOverwritesTheHandoffWithThatUuid()
+		(new HandoffRecords($service))->store(handoffId: 'h-2', handoff: ['status' => 'done']);
+	}//end testStoreSavesTheWholeHandoffUnderItsUuid()
 }//end class

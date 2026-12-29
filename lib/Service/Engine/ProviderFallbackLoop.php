@@ -525,6 +525,6 @@ final class ProviderFallbackLoop {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
 	 */
 	private function elapsedMs(float $startedAt): int {
-		return max(0, (int)round(($this->now() - $startedAt) * 1000));
+		return max(0, (int)round(($this->now() - $startedAt) * 1000.0));
 	}//end elapsedMs()
 }//end class

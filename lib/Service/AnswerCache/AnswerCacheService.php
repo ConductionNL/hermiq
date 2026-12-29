@@ -145,16 +145,27 @@ class AnswerCacheService {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-the-answer-cache-is-opt-in-per-agent-and-only-for-turns-without-tools-req-acache-001
 	 */
 	public function isEligible(ResponseTurnRun $run): bool {
-		if ($run->agent === null || $run->dryRun === true || $run->answerCacheBypass === true) {
+		if ($this->turnBypassesCache(run: $run) === true) {
 			return false;
 		}
 
-		if (empty($run->progress->functions) === false || $run->attachments !== []) {
-			return false;
-		}
-
-		return ($this->setting(run: $run)['enabled'] ?? false) === true;
+		return $this->setting(run: $run)->value(key: 'enabled', default: false) === true;
 	}//end isEligible()
+
+	/**
+	 * Whether the turn can never use the cache: no agent, a dry run, a bypass, tools or attachments.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return bool
+	 */
+	private function turnBypassesCache(ResponseTurnRun $run): bool {
+		if ($run->agent === null || $run->dryRun === true || $run->answerCacheBypass === true) {
+			return true;
+		}
+
+		return empty($run->progress->functions) === false || $run->attachments !== [];
+	}//end turnBypassesCache()
 
 	/**
 	 * The entry key: SHA-256 over the organisation, agent, agent version, provider,
@@ -251,7 +262,7 @@ class AnswerCacheService {
 		try {
 			$versionId = $this->versions->currentVersionId(agentUuid: (string)$run->agent?->getUuid());
 			$now       = $this->now();
-			$minutes   = $this->ttlMinutes(run: $run);
+			$minutes   = $this->setting(run: $run)->ttlMinutes(default: self::DEFAULT_TTL_MINUTES, max: self::MAX_TTL_MINUTES);
 			$entry     = [
 				'agentId' => (string)$run->agent?->getUuid(),
 				'agentVersionId' => (string)$versionId,
@@ -360,6 +371,24 @@ class AnswerCacheService {
 			return 0;
 		}
 
+		$removed = 0;
+		foreach ($this->entryIdsOf(agentId: $agentId) as $entryId) {
+			if ($this->objects->deleteObject(deletion: $this->deletion(entryId: $entryId), _rbac: false, _multitenancy: false) === true) {
+				$removed++;
+			}
+		}
+
+		return $removed;
+	}//end clearForAgent()
+
+	/**
+	 * The uuids of every stored entry of one agent, read page by page across organisations.
+	 *
+	 * @param string $agentId The agent's UUID.
+	 *
+	 * @return array<int, string>
+	 */
+	private function entryIdsOf(string $agentId): array {
 		$entryIds = [];
 		$offset   = 0;
 		do {
@@ -368,25 +397,13 @@ class AnswerCacheService {
 				_rbac: false,
 				_multitenancy: false
 			);
-			foreach ($page as $entry) {
-				if ($entry instanceof ObjectEntity === true && (string)(($entry->getObject())['agentId'] ?? '') === $agentId) {
-					$entryIds[] = (string)$entry->getUuid();
-				}
-			}
-
-			$offset += self::PURGE_PAGE;
+			$entryIds = array_merge($entryIds, (new AgentEntryIds())->onPage(page: $page, agentId: $agentId));
+			$offset  += self::PURGE_PAGE;
 			$fullPage = (count($page) === self::PURGE_PAGE);
 		} while ($fullPage === true);
 
-		$removed = 0;
-		foreach ($entryIds as $entryId) {
-			if ($this->objects->deleteObject(deletion: $this->deletion(entryId: $entryId), _rbac: false, _multitenancy: false) === true) {
-				$removed++;
-			}
-		}
-
-		return $removed;
-	}//end clearForAgent()
+		return $entryIds;
+	}//end entryIdsOf()
 
 	/**
 	 * The similarity layer's scope for this turn: `user`, `organisation`, or null when off.
@@ -401,7 +418,7 @@ class AnswerCacheService {
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-similar-questions-match-only-through-openregisters-vector-facade-req-acache-003
 	 */
 	public function similarityScope(ResponseTurnRun $run): ?string {
-		$scope = ($this->setting(run: $run)['similarity'] ?? 'off');
+		$scope = $this->setting(run: $run)->value(key: 'similarity', default: 'off');
 		if ($scope === 'user') {
 			return 'user';
 		}
@@ -515,35 +532,89 @@ class AnswerCacheService {
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-similar-questions-match-only-through-openregisters-vector-facade-req-acache-003
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) carried in with models-prompt-and-answer-cache; splitting
-	 * it is follow-up work, not part of this merge.
 	 */
 	private function findSimilar(ResponseTurnRun $run, ?string $versionId): ?array {
 		$scope = $this->similarityScope(run: $run);
-		if ($scope === null || $this->similar === null || $this->isFirstQuestion(run: $run) === false) {
+		$question = '';
+		if ($scope !== null) {
+			$question = $this->askableQuestion(run: $run);
+		}
+
+		if ($question === '') {
 			return null;
+		}
+
+		return $this->bestMatch(run: $run, lookup: ['question' => $question, 'versionId' => $versionId, 'scope' => $scope]);
+	}//end findSimilar()
+
+	/**
+	 * The redacted question to look up, or '' when this turn may not use the similarity layer.
+	 *
+	 * Only the first question of a conversation, with the facade wired and available.
+	 *
+	 * @param ResponseTurnRun $run The turn.
+	 *
+	 * @return string The redacted question, or ''.
+	 *
+	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-similar-questions-match-only-through-openregisters-vector-facade-req-acache-003
+	 */
+	private function askableQuestion(ResponseTurnRun $run): string {
+		if ($this->similar === null || $this->isFirstQuestion(run: $run) === false) {
+			return '';
 		}
 
 		$question = $this->redacted(question: $run->userMessage);
 		if ($question === null || $this->similar->isAvailable() === false) {
-			return null;
+			return '';
 		}
 
+		return $question;
+	}//end askableQuestion()
+
+	/**
+	 * The most similar facade row that passes every re-check, with its similarity.
+	 *
+	 * @param ResponseTurnRun                                                 $run    The turn.
+	 * @param array{question: string, versionId: string|null, scope: string} $lookup The redacted question, version and scope.
+	 *
+	 * @return array{entry: ObjectEntity, similarity: float}|null
+	 *
+	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-similar-questions-match-only-through-openregisters-vector-facade-req-acache-003
+	 */
+	private function bestMatch(ResponseTurnRun $run, array $lookup): ?array {
 		$best = null;
-		foreach ($this->similar->nearest(question: $question, limit: self::SIMILAR_LIMIT) as $row) {
-			$similarity = (float)($row['similarity'] ?? 0);
-			if (($row['entity_type'] ?? null) !== 'object' || $similarity < self::MIN_SIMILARITY || ($best !== null && $similarity <= $best['similarity'])) {
+		foreach ($this->similar->nearest(question: $lookup['question'], limit: self::SIMILAR_LIMIT) as $row) {
+			if ($this->outranks(row: $row, best: $best) === false) {
 				continue;
 			}
 
-			$entry = $this->similarEntry(run: $run, entityId: ($row['entity_id'] ?? null), versionId: $versionId, scope: $scope);
+			$entry = $this->similarEntry(run: $run, entityId: ($row['entity_id'] ?? null), versionId: $lookup['versionId'], scope: $lookup['scope']);
 			if ($entry !== null) {
-				$best = ['entry' => $entry, 'similarity' => $similarity];
+				$best = ['entry' => $entry, 'similarity' => (float)($row['similarity'] ?? 0)];
 			}
 		}
 
 		return $best;
-	}//end findSimilar()
+	}//end bestMatch()
+
+	/**
+	 * Whether a facade row is an object at least MIN_SIMILARITY close and closer than the best so far.
+	 *
+	 * @param array<string, mixed>      $row  The facade row.
+	 * @param array<string, mixed>|null $best The best match so far.
+	 *
+	 * @return bool True when the row is worth re-checking.
+	 *
+	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-similar-questions-match-only-through-openregisters-vector-facade-req-acache-003
+	 */
+	private function outranks(array $row, ?array $best): bool {
+		$similarity = (float)($row['similarity'] ?? 0);
+		if (($row['entity_type'] ?? null) !== 'object' || $similarity < self::MIN_SIMILARITY) {
+			return false;
+		}
+
+		return $best === null || $similarity > $best['similarity'];
+	}//end outranks()
 
 	/**
 	 * The cache entry a facade row points at, when it passes every re-check; else null.
@@ -554,11 +625,6 @@ class AnswerCacheService {
 	 * @param string          $scope     `user` or `organisation`.
 	 *
 	 * @return ObjectEntity|null
-	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) carried in with models-prompt-and-answer-cache; splitting
-	 * it is follow-up work, not part of this merge.
-	 * @SuppressWarnings(PHPMD.NPathComplexity) carried in with models-prompt-and-answer-cache; splitting it
-	 * is follow-up work, not part of this merge.
 	 */
 	private function similarEntry(ResponseTurnRun $run, mixed $entityId, ?string $versionId, string $scope): ?ObjectEntity {
 		if ((is_string($entityId) === false || $entityId === '') && is_int($entityId) === false) {
@@ -574,26 +640,40 @@ class AnswerCacheService {
 			return null;
 		}
 
-		$data = $entry->getObject();
-		if ((string)($data['agentId'] ?? '') !== (string)$run->agent?->getUuid() || (string)($data['question'] ?? '') === '') {
-			return null;
-		}
-
-		if ((string)($entry->getOrganisation() ?? '') !== $this->organisationOf(run: $run)) {
-			return null;
-		}
-
-		if ((string)($data['agentVersionId'] ?? '') !== (string)$versionId || $this->expired(data: $data, now: $this->now()) === true) {
-			return null;
-		}
-
-		$userId = (string)$this->session->getUser()?->getUID();
-		if ($scope === 'user' && ($userId === '' || (string)($data['userId'] ?? '') !== $userId)) {
+		if ($this->entryPassesRechecks(entry: $entry, run: $run, versionId: $versionId, scope: $scope) === false) {
 			return null;
 		}
 
 		return $entry;
 	}//end similarEntry()
+
+	/**
+	 * Whether a cache entry belongs to this agent, organisation, version and (for user scope) user, and is unexpired.
+	 *
+	 * @param ObjectEntity    $entry     The cache entry.
+	 * @param ResponseTurnRun $run       The turn.
+	 * @param string|null     $versionId The agent's current version id.
+	 * @param string          $scope     `user` or `organisation`.
+	 *
+	 * @return bool
+	 */
+	private function entryPassesRechecks(ObjectEntity $entry, ResponseTurnRun $run, ?string $versionId, string $scope): bool {
+		$data = $entry->getObject();
+		if ((string)($data['agentId'] ?? '') !== (string)$run->agent?->getUuid() || (string)($data['question'] ?? '') === '') {
+			return false;
+		}
+
+		if ((string)($entry->getOrganisation() ?? '') !== $this->organisationOf(run: $run)) {
+			return false;
+		}
+
+		if ((string)($data['agentVersionId'] ?? '') !== (string)$versionId || $this->expired(data: $data, now: $this->now()) === true) {
+			return false;
+		}
+
+		$userId = (string)$this->session->getUser()?->getUID();
+		return !($scope === 'user' && ($userId === '' || (string)($data['userId'] ?? '') !== $userId));
+	}//end entryPassesRechecks()
 
 	/**
 	 * The deletion of one cache entry.
@@ -694,32 +774,11 @@ class AnswerCacheService {
 	 *
 	 * @param ResponseTurnRun $run The turn.
 	 *
-	 * @return array<string, mixed>
+	 * @return AnswerCacheSetting
 	 */
-	private function setting(ResponseTurnRun $run): array {
-		$setting = ($run->agentData()['answerCache'] ?? []);
-		if (is_array($setting) === false) {
-			return [];
-		}
-
-		return $setting;
+	private function setting(ResponseTurnRun $run): AnswerCacheSetting {
+		return new AnswerCacheSetting(agentData: $run->agentData());
 	}//end setting()
-
-	/**
-	 * The agent's lifetime in minutes, within 1 and the cap.
-	 *
-	 * @param ResponseTurnRun $run The turn.
-	 *
-	 * @return int
-	 */
-	private function ttlMinutes(ResponseTurnRun $run): int {
-		$minutes = ($this->setting(run: $run)['ttlMinutes'] ?? self::DEFAULT_TTL_MINUTES);
-		if (is_int($minutes) === false || $minutes < 1) {
-			return self::DEFAULT_TTL_MINUTES;
-		}
-
-		return min($minutes, self::MAX_TTL_MINUTES);
-	}//end ttlMinutes()
 
 	/**
 	 * Now, in UTC.

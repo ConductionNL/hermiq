@@ -167,6 +167,21 @@ class WorkspaceSnapshot {
 		}
 
 		$partial = $target . '.' . bin2hex(random_bytes(4)) . '.part';
+		$this->writeZip(partial: $partial, entries: $entries);
+		rename($partial, $target);
+	}//end store()
+
+	/**
+	 * Write the entries into a zip at a partial path; a failed write leaves no partial file behind.
+	 *
+	 * @param string                $partial The partial archive path.
+	 * @param array<string, string> $entries Absolute path by relative path.
+	 *
+	 * @return void
+	 *
+	 * @throws WorkspaceException When the archive cannot be written.
+	 */
+	private function writeZip(string $partial, array $entries): void {
 		$zip = new ZipArchive();
 		if ($zip->open($partial, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
 			throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'The build archive could not be written.');
@@ -183,7 +198,5 @@ class WorkspaceSnapshot {
 
 			throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'The build archive could not be written.');
 		}
-
-		rename($partial, $target);
-	}//end store()
+	}//end writeZip()
 }//end class

@@ -89,7 +89,7 @@ class OpenRegisterAttachmentTextSource implements AttachmentTextSource {
 	 *
 	 * @spec openspec/specs/chat-attachments/spec.md#requirement-a-model-without-the-capability-gets-the-text-and-the-person-is-told-req-catt-005
 	 */
-	public function extractText(int $fileId, string $userId): ?string {
+	public function extractText(int $fileId, string $userId): string|null {
 		$facade = $this->readyFacade();
 		$text   = null;
 		if ($facade !== null) {

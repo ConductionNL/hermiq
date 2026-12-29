@@ -34,18 +34,20 @@ use OCA\Hermiq\Service\Workspace\WorkspaceProvider;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for listing, opening and saving session workspace files.
  *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceFiles
- * @uses \OCA\Hermiq\Service\Workspace\WorkspacePathGuard
- * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  *
  * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceFiles::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspacePathGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class WorkspaceFilesTest extends TestCase {
 
 	private const KEY = 'session:agent-1:conv-1:alice';

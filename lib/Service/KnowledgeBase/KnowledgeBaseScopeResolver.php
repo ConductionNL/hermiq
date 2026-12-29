@@ -207,20 +207,32 @@ class KnowledgeBaseScopeResolver {
 				return;
 			}
 
-			if ($node->isReadable() === false) {
-				continue;
-			}
-
-			if ($node instanceof Folder) {
-				$this->collectFolder(folder: $node, files: $files);
-				continue;
-			}
-
-			if ($node instanceof File) {
-				$this->add(node: $node, files: $files);
-			}
+			$this->collectNode(node: $node, files: $files);
 		}
 	}//end collectFolder()
+
+	/**
+	 * Collect one readable node: recurse into a folder, add a file.
+	 *
+	 * @param Node            $node  The node.
+	 * @param array<int, int> $files The file ids so far, by reference.
+	 *
+	 * @return void
+	 */
+	private function collectNode(Node $node, array &$files): void {
+		if ($node->isReadable() === false) {
+			return;
+		}
+
+		if ($node instanceof Folder) {
+			$this->collectFolder(folder: $node, files: $files);
+			return;
+		}
+
+		if ($node instanceof File) {
+			$this->add(node: $node, files: $files);
+		}
+	}//end collectNode()
 
 	/**
 	 * Add one file's id, within the limit.

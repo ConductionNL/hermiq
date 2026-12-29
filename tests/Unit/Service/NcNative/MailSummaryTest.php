@@ -23,12 +23,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\NcNative;
 
 use OCA\Hermiq\Service\NcNative\MailSummary;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\NcNative\MailSummary
- */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\MailSummary::class)]
 class MailSummaryTest extends TestCase {
 
 	/**

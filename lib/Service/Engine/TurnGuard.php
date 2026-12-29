@@ -81,7 +81,7 @@ class TurnGuard {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-a-run-in-progress-stops-when-its-agent-is-switched-off-req-agoff-003
 	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-agent-stops-after-the-tool-calls-its-owner-allows-req-agoff-005
 	 */
-	public function admit(): ?string {
+	public function admit(): string|null {
 		if ($this->stopReason !== null) {
 			throw new TurnStoppedException($this->stopReason);
 		}
@@ -91,7 +91,7 @@ class TurnGuard {
 			return $this->stopReason;
 		}
 
-		if ($this->maxToolCalls !== null && $this->calls >= $this->maxToolCalls) {
+		if ($this->limitReached() === true) {
 			$this->stopReason = self::LIMIT_REACHED;
 			return $this->stopReason;
 		}
@@ -99,6 +99,15 @@ class TurnGuard {
 		$this->calls++;
 		return null;
 	}//end admit()
+
+	/**
+	 * Whether the turn has used up its tool-call limit.
+	 *
+	 * @return bool
+	 */
+	private function limitReached(): bool {
+		return $this->maxToolCalls !== null && $this->calls >= $this->maxToolCalls;
+	}//end limitReached()
 
 	/**
 	 * End the turn on purpose: the next tool call is refused and the turn closes.

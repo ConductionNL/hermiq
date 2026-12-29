@@ -20,13 +20,13 @@ namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 use OCA\Hermiq\Controller\Settings\ComputerTargetController;
 use OCA\Hermiq\Service\ComputerUse\ComputerTargetService;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The list, update and delete routes for computer targets.
- *
- * @covers \OCA\Hermiq\Controller\Settings\ComputerTargetController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\ComputerTargetController::class)]
 class ComputerTargetControllerCoverageTest extends TestCase {
 
 	public function testTheListAnswersEveryTarget(): void {

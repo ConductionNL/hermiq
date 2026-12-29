@@ -82,6 +82,20 @@ class ScheduleRunJob extends QueuedJob {
 			return;
 		}
 
+		$this->handleQueued(scheduleId: $scheduleId, occurrenceKey: $occurrenceKey);
+	}//end run()
+
+	/**
+	 * Run one queued occurrence, logging how it ended.
+	 *
+	 * @param string $scheduleId    The schedule's uuid.
+	 * @param string $occurrenceKey The occurrence's key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#requirement-each-occurrence-is-claimed-once-whatever-the-number-of-workers-req-prun-001
+	 */
+	private function handleQueued(string $scheduleId, string $occurrenceKey): void {
 		try {
 			$outcome = $this->scheduleService->runQueued(scheduleUuid: $scheduleId, occurrenceKey: $occurrenceKey);
 		} catch (Throwable $e) {
@@ -97,6 +111,5 @@ class ScheduleRunJob extends QueuedJob {
 			message: '[ScheduleRunJob] Queued scheduled run handled',
 			context: ['file' => __FILE__, 'line' => __LINE__, 'schedule' => $scheduleId, 'outcome' => $outcome]
 		);
-
-	}//end run()
+	}//end handleQueued()
 }//end class

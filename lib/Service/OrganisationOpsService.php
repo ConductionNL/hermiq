@@ -575,21 +575,44 @@ class OrganisationOpsService implements OrganisationOpsServiceInterface {
 				continue;
 			}
 
-			$logs = $this->auditTrailMapper->findAll(filters: ['object_uuid' => $uuid]);
-			foreach ($logs as $log) {
-				$created = $log->getCreated();
-				if ($created === null) {
-					continue;
-				}
-
-				if ($latest === null || $created > $latest) {
-					$latest = $created;
-				}
-			}
+			$created = self::latestCreated(logs: $this->auditTrailMapper->findAll(filters: ['object_uuid' => $uuid]));
+			$latest  = self::later(first: $latest, second: $created);
 		}
 
 		return $latest?->format('c');
 	}//end lastRunAt()
+
+	/**
+	 * The later of two optional instants.
+	 *
+	 * @param \DateTimeInterface|null $first  One instant, or null.
+	 * @param \DateTimeInterface|null $second The other, or null.
+	 *
+	 * @return \DateTimeInterface|null The later one, or null when both are null.
+	 */
+	private static function later(mixed $first, mixed $second): mixed {
+		if ($first === null || ($second !== null && $second > $first)) {
+			return $second;
+		}
+
+		return $first;
+	}//end later()
+
+	/**
+	 * The latest write time among audit entries; entries without one are skipped.
+	 *
+	 * @param array<int, mixed> $logs The audit entries.
+	 *
+	 * @return \DateTimeInterface|null
+	 */
+	private static function latestCreated(array $logs): mixed {
+		$latest = null;
+		foreach ($logs as $log) {
+			$latest = self::later(first: $latest, second: $log->getCreated());
+		}
+
+		return $latest;
+	}//end latestCreated()
 
 	/**
 	 * Shape an Incident object into a list/export row.

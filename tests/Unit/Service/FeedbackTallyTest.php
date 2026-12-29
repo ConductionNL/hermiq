@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\FeedbackTally;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The feedback tally.
- *
- * @covers \OCA\Hermiq\Service\FeedbackTally
  */
+#[CoversClass(\OCA\Hermiq\Service\FeedbackTally::class)]
 final class FeedbackTallyTest extends TestCase {
 
 	/**

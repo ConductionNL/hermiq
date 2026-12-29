@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Flow;
 
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCA\OpenRegister\Service\Flow\ICallFlowNode;
 use OCA\OpenRegister\Service\Flow\IFlowNodeLogActions;
@@ -326,15 +327,9 @@ class HermiqAgentNode implements ICallFlowNode, IFlowNodeLogActions {
 		// turn already have the supported way to say so — `onError:
 		// continue` on the step — and saying it there records the choice in
 		// the flow rather than hard-coding it for everyone.
-		$answer = $this->scheduleService->runAgentAsOwner(
-			owner: $run->owner,
-			agentId: $run->agentId(),
-			prompt: $this->promptFor(config: $run->config, json: $json),
-			organisation: $run->organisation(),
-			dryRun: false,
-			forceOwner: false,
-			anchor: null
-		);
+		$ownerRun = new OwnerRunRequest(owner: $run->owner, agentId: $run->agentId(), prompt: $this->promptFor(config: $run->config, json: $json));
+		$ownerRun->organisation = $run->organisation();
+		$answer = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 
 		$json[$run->outputKey()] = $this->decode(config: $run->config, answer: $answer);
 

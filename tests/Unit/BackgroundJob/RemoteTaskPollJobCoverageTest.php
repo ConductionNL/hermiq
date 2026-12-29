@@ -20,15 +20,15 @@ namespace OCA\Hermiq\Tests\Unit\BackgroundJob;
 use OCA\Hermiq\BackgroundJob\RemoteTaskPollJob;
 use OCA\Hermiq\Service\Handoff\HandoffSweep;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
 /**
  * The minute poll over remote handoffs.
- *
- * @covers \OCA\Hermiq\BackgroundJob\RemoteTaskPollJob
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\RemoteTaskPollJob::class)]
 class RemoteTaskPollJobCoverageTest extends TestCase {
 
 	public function testEachRunSweepsOnceOnAMinuteInterval(): void {

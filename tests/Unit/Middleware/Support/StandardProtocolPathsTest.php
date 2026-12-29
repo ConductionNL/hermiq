@@ -18,15 +18,15 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Middleware\Support;
 
 use OCA\Hermiq\Middleware\Support\StandardProtocolPaths;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Each protocol path is recognised by its exact shape, near misses are not, and
  * request paths are reduced to the part after the app root.
- *
- * @covers \OCA\Hermiq\Middleware\Support\StandardProtocolPaths
  */
+#[CoversClass(\OCA\Hermiq\Middleware\Support\StandardProtocolPaths::class)]
 class StandardProtocolPathsTest extends TestCase {
 
 	/**

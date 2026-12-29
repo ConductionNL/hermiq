@@ -25,13 +25,13 @@ use OCA\Hermiq\Service\KnowledgeBase\VectorFacadeProbe;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An upload request that carries no files.
- *
- * @covers \OCA\Hermiq\Controller\KnowledgeBaseController
  */
+#[CoversClass(\OCA\Hermiq\Controller\KnowledgeBaseController::class)]
 class KnowledgeBaseControllerCoverageTest extends TestCase {
 
 	public function testAnUploadWithoutFilesHandsOnNoUploads(): void {

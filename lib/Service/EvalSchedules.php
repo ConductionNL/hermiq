@@ -116,7 +116,7 @@ class EvalSchedules {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-dataset-can-run-against-an-agent-on-a-schedule-req-biaseval-003
 	 */
-	public function targets(ObjectEntity $schedule): ?array {
+	public function targets(ObjectEntity $schedule): array|null {
 		$owner = (string)$schedule->getOwner();
 		$data  = $schedule->getObject();
 		if ($owner === '') {
@@ -129,14 +129,26 @@ class EvalSchedules {
 			return null;
 		}
 
-		$ownsDataset = $this->seedCustody->actsAsOwner(owner: $dataset->getOwner(), uid: $owner);
-		$ownsAgent   = $this->seedCustody->actsAsOwner(owner: $agent->getOwner(), uid: $owner);
-		if ($ownsDataset === false || $ownsAgent === false) {
+		if ($this->ownsBoth(dataset: $dataset, agent: $agent, uid: $owner) === false) {
 			return null;
 		}
 
 		return ['dataset' => $dataset, 'agent' => $agent];
 	}//end targets()
+
+	/**
+	 * Whether the user acts as owner of both the dataset and the agent.
+	 *
+	 * @param ObjectEntity $dataset The dataset object.
+	 * @param Agent        $agent   The agent.
+	 * @param string       $uid     The schedule owner.
+	 *
+	 * @return bool
+	 */
+	private function ownsBoth(ObjectEntity $dataset, Agent $agent, string $uid): bool {
+		return $this->seedCustody->actsAsOwner(owner: $dataset->getOwner(), uid: $uid) === true
+			&& $this->seedCustody->actsAsOwner(owner: $agent->getOwner(), uid: $uid) === true;
+	}//end ownsBoth()
 
 	/**
 	 * A dataset by uuid, read as the system.

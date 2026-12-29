@@ -48,6 +48,15 @@ final class StartFields {
 	public const MAX_FIELDS = 10;
 
 	/**
+	 * Why an answer does not fit a typed field, per type.
+	 */
+	private const TYPE_PROBLEMS = [
+		'select' => 'not one of the options',
+		'number' => 'not a number',
+		'date' => 'not a date (YYYY-MM-DD)',
+	];
+
+	/**
 	 * A field key: lower case, starts with a letter, at most 32 characters.
 	 */
 	public const KEY_PATTERN = '/^[a-z][a-z0-9_]{0,31}$/';
@@ -231,28 +240,38 @@ final class StartFields {
 	 * @return string|null
 	 */
 	private function problemWith(array $field, string $answer): ?string {
-		if ($answer === '') {
-			if ($field['required'] === true) {
-				return 'required';
-			}
-
-			return null;
+		if ($answer !== '') {
+			return $this->typeProblem(field: $field, answer: $answer);
 		}
 
-		if ($field['type'] === 'select' && in_array($answer, $field['options'], true) === false) {
-			return 'not one of the options';
-		}
-
-		if ($field['type'] === 'number' && is_numeric($answer) === false) {
-			return 'not a number';
-		}
-
-		if ($field['type'] === 'date' && $this->isDate(value: $answer) === false) {
-			return 'not a date (YYYY-MM-DD)';
+		if ($field['required'] === true) {
+			return 'required';
 		}
 
 		return null;
 	}//end problemWith()
+
+	/**
+	 * Why a non-empty answer does not fit its field's type, or null.
+	 *
+	 * @param array{type: string, options: array<int, string>} $field  The field.
+	 * @param string                                            $answer The non-empty answer as text.
+	 *
+	 * @return string|null
+	 */
+	private function typeProblem(array $field, string $answer): ?string {
+		$fits = match ($field['type']) {
+			'select' => in_array($answer, $field['options'], true),
+			'number' => is_numeric($answer),
+			'date' => $this->isDate(value: $answer),
+			default => true,
+		};
+		if ($fits === true) {
+			return null;
+		}
+
+		return self::TYPE_PROBLEMS[$field['type']];
+	}//end typeProblem()
 
 	/**
 	 * Whether the text is a calendar date written YYYY-MM-DD.

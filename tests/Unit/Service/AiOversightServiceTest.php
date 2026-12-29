@@ -19,6 +19,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\AiOversightService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -207,9 +208,8 @@ class AiOversightServiceTest extends TestCase {
      * @param string $missing The key to drop.
      *
      * @return void
-     *
-     * @dataProvider requiredKeyProvider
      */
+    #[DataProvider('requiredKeyProvider')]
     public function testRecordMissingARequiredKeyIsRefused(string $missing): void {
         $this->objectService->expects($this->never())->method('saveObject');
 
@@ -462,6 +462,46 @@ class AiOversightServiceTest extends TestCase {
         $this->assertSame(1, $page['total']);
 
     }//end testListForSubjectNarrowsOnTypeAndRendersEntities()
+
+    /**
+     * When every row of a page is about the subject, the search filter was
+     * exact, so the rows beyond the window count towards the total; and rows
+     * from several app ids come back newest first whatever order the ids were
+     * read in.
+     *
+     * @return void
+     */
+    public function testListForSubjectCountsBeyondTheWindowAndSortsNewestFirst(): void {
+        $older = [
+            'sourceType'      => 'advisory',
+            'decidedAt'       => '2026-08-01T10:00:00+00:00',
+            'advisoryContext' => ['originApp' => 'dossiq', 'subjectType' => 'case', 'subjectId' => 'case-1'],
+        ];
+        $newer = [
+            'sourceType'      => 'advisory',
+            'decidedAt'       => '2026-10-20T10:00:00+00:00',
+            'advisoryContext' => ['originApp' => 'procest', 'subjectType' => 'case', 'subjectId' => 'case-1'],
+        ];
+
+        $this->objectService->method('setRegister')->willReturnSelf();
+        $this->objectService->method('setSchema')->willReturnSelf();
+        $this->objectService->method('searchObjectsPaginated')
+            ->willReturnCallback(
+                static function (array $query) use ($older, $newer): array {
+                    if ($query['advisoryContext.originApp'] === 'procest') {
+                        return ['results' => [$newer], 'total' => 4];
+                    }
+
+                    return ['results' => [$older], 'total' => 3];
+                }
+            );
+
+        $page = $this->service->listForSubject(originApp: 'dossiq', subjectId: 'case-1', limit: 1);
+
+        $this->assertSame([$newer], $page['results']);
+        $this->assertSame(7, $page['total']);
+
+    }//end testListForSubjectCountsBeyondTheWindowAndSortsNewestFirst()
 
 
 }//end class

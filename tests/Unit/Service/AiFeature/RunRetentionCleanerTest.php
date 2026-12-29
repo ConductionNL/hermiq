@@ -323,7 +323,7 @@ class RunRetentionCleanerTest extends TestCase {
 	public function testAFailedTombstoneIsLoggedAndNotCounted(): void {
 		$expiry = ['summary' => 'gone', 'retentionExpiresAt' => '2026-01-01T00:00:00+00:00'];
 		$entries = [$this->entry(uuid: 'run-1', changed: $expiry), $this->entry(uuid: 'run-2', changed: $expiry)];
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			static function (?int $limit = null, ?int $offset = null, ?array $filters = []) use ($entries): array {
 				if (($filters['action'] ?? '') === 'run') {
@@ -342,14 +342,14 @@ class RunRetentionCleanerTest extends TestCase {
 				return $entry;
 			}
 		);
-		$logger = $this->createMock(originalClassName: \Psr\Log\LoggerInterface::class);
+		$logger = $this->createMock(type: \Psr\Log\LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('warning')
 			->with(
 				'Hermiq could not tombstone an expired run entry: locked',
 				$this->callback(callback: static fn (array $context): bool => $context['entry'] === 'run-1')
 			);
-		$policy = $this->createMock(originalClassName: RunRetentionPolicy::class);
+		$policy = $this->createMock(type: RunRetentionPolicy::class);
 		$policy->expects($this->once())->method('recordCleanup')->with(1, $this->anything());
 
 		$cleaner = new RunRetentionCleaner(auditTrailMapper: $mapper, policy: $policy, logger: $logger);

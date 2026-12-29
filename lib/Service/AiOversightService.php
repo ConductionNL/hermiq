@@ -196,43 +196,83 @@ class AiOversightService implements AiOversightServiceInterface {
         $results = [];
         $total   = 0;
         foreach ($origins as $origin) {
-            $page = $this->searchSubject(
+            $part     = $this->aboutRowsUnder(
                 origin: $origin,
-                subjectId: $subjectId,
-                subjectType: $subjectType,
+                origins: $origins,
+                subject: ['id' => $subjectId, 'type' => $subjectType],
                 window: ($offset + $limit)
             );
+            $results  = array_merge($results, $part['rows']);
+            $total   += $part['total'];
+        }
 
-            $kept = array_values(
-                array_filter(
-                    $page['rows'],
-                    fn (array $data): bool => $this->isAbout(
-                        data: $data,
-                        origins: $origins,
-                        subjectId: $subjectId,
-                        subjectType: $subjectType
-                    )
+        return ['results' => array_slice($this->newestFirst(rows: $results), $offset, $limit), 'total' => $total];
+
+    }//end listForSubject()
+
+    /**
+     * Read one origin's rows about a subject and keep only those truly about it.
+     *
+     * The total counts the kept rows, plus the rows beyond the window when the
+     * whole page was about the subject (the search filter was exact).
+     *
+     * @param string                                  $origin  One origin app id.
+     * @param array<int, string>                      $origins Every alias of the origin app.
+     * @param array{id: string, type: string|null}    $subject The subject id and type.
+     * @param integer                                 $window  How many rows from the top to read.
+     *
+     * @return array{rows: array<int, array<string, mixed>>, total: integer}
+     */
+    private function aboutRowsUnder(string $origin, array $origins, array $subject, int $window): array
+    {
+        $page = $this->searchSubject(
+            origin: $origin,
+            subjectId: $subject['id'],
+            subjectType: $subject['type'],
+            window: $window
+        );
+
+        $kept = array_values(
+            array_filter(
+                $page['rows'],
+                fn (array $data): bool => $this->isAbout(
+                    data: $data,
+                    origins: $origins,
+                    subjectId: $subject['id'],
+                    subjectType: $subject['type']
                 )
-            );
+            )
+        );
 
-            $results = array_merge($results, $kept);
-            $total  += count($kept);
-            if (count($kept) === count($page['rows'])) {
-                $total += max(0, ($page['total'] - count($kept)));
-            }
-        }//end foreach
+        $total = count($kept);
+        if ($total === count($page['rows'])) {
+            $total += max(0, ($page['total'] - $total));
+        }
 
+        return ['rows' => $kept, 'total' => $total];
+
+    }//end aboutRowsUnder()
+
+    /**
+     * Sort oversight rows newest decision first.
+     *
+     * @param array<int, array<string, mixed>> $rows The rows.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function newestFirst(array $rows): array
+    {
         usort(
-            $results,
+            $rows,
             static fn (array $left, array $right): int => strcmp(
                 (string) ($right['decidedAt'] ?? ''),
                 (string) ($left['decidedAt'] ?? '')
             )
         );
 
-        return ['results' => array_slice($results, $offset, $limit), 'total' => $total];
+        return $rows;
 
-    }//end listForSubject()
+    }//end newestFirst()
 
     /**
      * Read the first rows about a subject under one origin app id, newest first.
@@ -326,13 +366,7 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return boolean True when the record may be written.
      */
     private function accepts(array $record): bool {
-        $missing = [];
-        foreach (self::REQUIRED as $key) {
-            if (isset($record[$key]) === false || (string) $record[$key] === '') {
-                $missing[] = $key;
-            }
-        }
-
+        $missing = $this->missingKeys(record: $record);
         if (empty($missing) === false) {
             // Refused, not silently stored half-formed: an oversight entry that
             // cannot say WHICH decision it records is worse than no entry,
@@ -367,6 +401,24 @@ class AiOversightService implements AiOversightServiceInterface {
     }//end accepts()
 
     /**
+     * The required keys the record leaves out or leaves empty.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<int, string> The missing keys, in required order.
+     */
+    private function missingKeys(array $record): array {
+        $missing = [];
+        foreach (self::REQUIRED as $key) {
+            if (isset($record[$key]) === false || (string) $record[$key] === '') {
+                $missing[] = $key;
+            }
+        }
+
+        return $missing;
+    }//end missingKeys()
+
+    /**
      * Build the advisory Approval object from an accepted record.
      *
      * @param array<string, mixed> $record    The decision record.
@@ -375,20 +427,6 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return array<string, mixed> The object to persist.
      */
     private function toApproval(array $record, string $decidedAt): array {
-        // Both numbers stay NULL when the caller did not report them: a
-        // confidence of 0.0 and "no confidence reported" are different facts,
-        // and coercing the second into the first would invent certainty the
-        // model never claimed.
-        $confidence = null;
-        if (isset($record['confidence']) === true) {
-            $confidence = (float) $record['confidence'];
-        }
-
-        $responseTimeMs = null;
-        if (isset($record['responseTimeMs']) === true) {
-            $responseTimeMs = (int) $record['responseTimeMs'];
-        }
-
         return [
             'status'      => self::ACTION_STATUS[(string) $record['humanAction']],
             'sourceType'  => 'advisory',
@@ -403,21 +441,73 @@ class AiOversightService implements AiOversightServiceInterface {
             'prompt'      => (string) ($record['prompt'] ?? ''),
             'reason'      => (string) ($record['reason'] ?? ''),
             'correlationId'   => (string) ($record['externalRef'] ?? ''),
-            'advisoryContext' => [
-                'originApp'      => (string) $record['originApp'],
-                'suggestionType' => (string) ($record['suggestionType'] ?? ''),
-                'action'         => (string) ($record['action'] ?? ''),
-                'subjectType'    => (string) $record['subjectType'],
-                'subjectId'      => (string) $record['subjectId'],
-                'model'          => (string) ($record['model'] ?? ''),
-                'suggestion'     => (string) ($record['suggestion'] ?? ''),
-                'confidence'     => $confidence,
-                'actualValue'    => (string) ($record['actualValue'] ?? ''),
-                'responseTimeMs' => $responseTimeMs,
-                'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
-            ],
+            'advisoryContext' => $this->advisoryContext(record: $record),
         ];
 
     }//end toApproval()
+
+    /**
+     * Build the advisory context block of an Approval from a decision record.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<string, mixed> The advisory context.
+     */
+    private function advisoryContext(array $record): array {
+        $numbers = $this->reportedNumbers(record: $record);
+
+        return $this->originContext(record: $record) + [
+            'confidence'     => $numbers['confidence'],
+            'actualValue'    => (string) ($record['actualValue'] ?? ''),
+            'responseTimeMs' => $numbers['responseTimeMs'],
+            'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
+        ];
+
+    }//end advisoryContext()
+
+    /**
+     * Where an advisory suggestion came from and what it said.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<string, string> The origin app, suggestion type, action, subject, model and suggestion.
+     */
+    private function originContext(array $record): array {
+        return [
+            'originApp'      => (string) $record['originApp'],
+            'suggestionType' => (string) ($record['suggestionType'] ?? ''),
+            'action'         => (string) ($record['action'] ?? ''),
+            'subjectType'    => (string) $record['subjectType'],
+            'subjectId'      => (string) $record['subjectId'],
+            'model'          => (string) ($record['model'] ?? ''),
+            'suggestion'     => (string) ($record['suggestion'] ?? ''),
+        ];
+
+    }//end originContext()
+
+    /**
+     * The confidence and response time the caller reported.
+     *
+     * Both stay NULL when the caller did not report them: a confidence of 0.0
+     * and "no confidence reported" are different facts, and coercing the
+     * second into the first would invent certainty the model never claimed.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array{confidence: float|null, responseTimeMs: int|null}
+     */
+    private function reportedNumbers(array $record): array {
+        $numbers = ['confidence' => null, 'responseTimeMs' => null];
+        if (isset($record['confidence']) === true) {
+            $numbers['confidence'] = (float) $record['confidence'];
+        }
+
+        if (isset($record['responseTimeMs']) === true) {
+            $numbers['responseTimeMs'] = (int) $record['responseTimeMs'];
+        }
+
+        return $numbers;
+
+    }//end reportedNumbers()
 
 }//end class

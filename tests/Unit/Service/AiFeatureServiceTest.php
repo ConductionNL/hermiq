@@ -26,6 +26,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Exception\HookStoppedException;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
@@ -33,10 +35,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for the AI-feature register: listing, DPO acknowledgement, publication and lifecycle.
- *
- * @covers \OCA\Hermiq\Service\AiFeatureService
- * @uses \OCA\Hermiq\Service\AiFeature\FeatureTransition
  */
+#[CoversClass(\OCA\Hermiq\Service\AiFeatureService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\FeatureTransition::class)]
 class AiFeatureServiceTest extends TestCase {
 
 	/**

@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Eval;
 
 use OCA\Hermiq\Service\Eval\JsonPathResolver;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Eval\JsonPathResolver
- */
+#[CoversClass(\OCA\Hermiq\Service\Eval\JsonPathResolver::class)]
 class JsonPathResolverTest extends TestCase {
 
 	/**

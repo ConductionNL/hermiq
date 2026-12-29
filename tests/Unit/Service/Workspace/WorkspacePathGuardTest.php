@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Workspace;
 
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\Hermiq\Service\Workspace\WorkspacePathGuard;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,9 +72,9 @@ final class WorkspacePathGuardTest extends TestCase {
 	}//end lexicalEscapes()
 
 	/**
-	 * @dataProvider lexicalEscapes
 	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-traversal-path-is-refused
 	 */
+	#[DataProvider('lexicalEscapes')]
 	public function testATraversalPathIsRefusedBeforeAnyFilesystemOperation(string $path): void {
 		try {
 			(new WorkspacePathGuard())->forWrite(root: $this->root, relativePath: $path);
@@ -241,9 +242,8 @@ final class WorkspacePathGuardTest extends TestCase {
 	/**
 	 * A name that is empty, looks like an option, climbs, ends in `.lock` or
 	 * `/`, holds other characters or runs past 200 characters is refused.
-	 *
-	 * @dataProvider invalidRefNames
 	 */
+	#[DataProvider('invalidRefNames')]
 	public function testAnInvalidRefNameIsRefused(string $value): void {
 		try {
 			(new WorkspacePathGuard())->refName(value: $value);

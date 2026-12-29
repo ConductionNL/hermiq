@@ -195,7 +195,7 @@ use OCA\Hermiq\Service\Graph\GraphTools;
 use OCA\Hermiq\Service\Intake\IntakeService;
 use OCA\Hermiq\Service\Intake\IntakeSettings;
 use OCA\Hermiq\Service\Literacy\LiteracyCourse;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
+use OCA\Hermiq\Service\Literacy\EngineFigures;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\Hermiq\Service\Llm\GovernedMcpEndpoint;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
@@ -324,7 +324,7 @@ final class ContractBindings {
 		$context->registerServiceAlias(FormFillEngineInterface::class, FormFillEngine::class);
 		$context->registerServiceAlias(LessonAuthoringEngineInterface::class, LessonAuthoringEngine::class);
 		$context->registerServiceAlias(LiteracyCourseInterface::class, LiteracyCourse::class);
-		$context->registerServiceAlias(LiteracyReportInterface::class, LiteracyReport::class);
+		$context->registerServiceAlias(LiteracyReportInterface::class, EngineFigures::class);
 		$context->registerServiceAlias(LiteracyRequirementInterface::class, LiteracyRequirement::class);
 		$context->registerServiceAlias(LlmSettingsHandlerInterface::class, LlmSettingsHandler::class);
 		$context->registerServiceAlias(MailReadServiceInterface::class, MailReadService::class);

@@ -25,15 +25,16 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\SessionSearchService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Two identities: alice's search never answers with bob's session or turns.
  *
- * @covers \OCA\Hermiq\Service\SessionSearchService
  *
  * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md#requirement-a-person-can-search-their-own-sessions-by-title-and-content-req-ssrch-001
  */
+#[CoversClass(\OCA\Hermiq\Service\SessionSearchService::class)]
 class SessionSearchServiceTest extends TestCase {
 
 	/**

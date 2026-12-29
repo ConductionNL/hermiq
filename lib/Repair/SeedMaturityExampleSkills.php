@@ -47,6 +47,8 @@ namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\Contracts\SeedFreshnessServiceInterface;
 use OCA\Hermiq\Repair\Seed\LearningsSeedTarget;
+use OCA\Hermiq\Repair\Seed\RefreshedSeedSkill;
+use OCA\Hermiq\Repair\Seed\SeedSkillRun;
 use OCA\Hermiq\Service\NamedObjectRows;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -65,6 +67,7 @@ use Throwable;
  */
 class SeedMaturityExampleSkills implements IRepairStep {
 	use \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
+	use \OCA\Hermiq\Repair\SavesRefreshedSeedSkill;
 
 	/**
 	 * OpenRegister register slug that holds Hermiq objects.
@@ -178,58 +181,7 @@ class SeedMaturityExampleSkills implements IRepairStep {
 			$name = (string)$seed['name'];
 
 			try {
-				$existing = $this->findByName(objectService: $objectService, name: $name);
-				if ($existing !== null) {
-					// Seed freshness: refresh lastActivityAt (and un-stale) for a
-					// __system__-owned seed still in active/stale; null = untouchable
-					// (human-owned, archived, or quarantined — those decisions win).
-					$refreshed = $this->freshness->refreshedPayload(skill: $existing);
-
-					if ($name === 'tender-summary') {
-						// Skill-learnings: an upgraded install already carries the
-						// tender-summary seed — add ONLY the missing demo learnings
-						// artifacts (files added only when absent; admin edits and
-						// any real l6 activity are never overwritten).
-						$this->ensureLearningsSeed(
-							objectService: $objectService,
-							target: new LearningsSeedTarget(
-								skill: $existing,
-								output: $output,
-								refreshed: $refreshed
-							)
-						);
-						continue;
-					}
-
-					if ($refreshed === null) {
-						$output->info($name . ' seed already present — skipped.');
-						continue;
-					}
-
-					$objectService->saveObject(
-						object: $refreshed,
-						options: new ObjectSaveOptions(
-							target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-							uuid: (string)$existing->getUuid()
-						),
-						_rbac: false,
-						_multitenancy: false
-					);
-					$output->info($name . ' seed already present — freshness refreshed.');
-					continue;
-				}//end if
-
-				// Written DIRECTLY (never via installFromSource): first-party trusted
-				// content, lands `active` immediately, never scanned/quarantined. The
-				// creation payload is stamped fresh so the Curator's staleness clock
-				// starts at seed time.
-				$objectService->saveObject(
-					object: $this->freshness->stampFresh(seed: $seed),
-					options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA)),
-					_rbac: false,
-					_multitenancy: false
-				);
-				$output->info($name . ' seed complete.');
+				$this->seedOne(run: new SeedSkillRun(objectService: $objectService, output: $output, name: $name), seed: $seed);
 			} catch (Throwable $e) {
 				$output->warning('Could not seed ' . $name . ' skill: ' . $e->getMessage());
 				$this->logger->error('[hermiq] ' . $name . ' seed failed: ' . $e->getMessage());
@@ -237,6 +189,71 @@ class SeedMaturityExampleSkills implements IRepairStep {
 		}//end foreach
 
 	}//end seedSkillRows()
+
+	/**
+	 * Seed one skill, or refresh it when it already exists.
+	 *
+	 * @param SeedSkillRun         $run  OpenRegister's ObjectService, progress reporting and the skill's name.
+	 * @param array<string, mixed> $seed The seed payload.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When a read or write fails; the caller reports it and goes on.
+	 */
+	private function seedOne(SeedSkillRun $run, array $seed): void {
+		$existing = $this->findByName(objectService: $run->objectService, name: $run->name);
+		if ($existing !== null) {
+			$this->refreshExisting(run: $run, existing: $existing);
+			return;
+		}
+
+		// Written DIRECTLY (never via installFromSource): first-party trusted
+		// content, lands `active` immediately, never scanned/quarantined. The
+		// creation payload is stamped fresh so the Curator's staleness clock
+		// starts at seed time.
+		$run->objectService->saveObject(
+			object: $this->freshness->stampFresh(seed: $seed),
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+		$run->output->info($run->name . ' seed complete.');
+	}//end seedOne()
+
+	/**
+	 * Refresh a seed skill that is already stored.
+	 *
+	 * @param SeedSkillRun $run      OpenRegister's ObjectService, progress reporting and the skill's name.
+	 * @param ObjectEntity $existing The stored skill.
+	 *
+	 * @return void
+	 *
+	 * @throws Throwable When a write fails.
+	 */
+	private function refreshExisting(SeedSkillRun $run, ObjectEntity $existing): void {
+		// Seed freshness: refresh lastActivityAt (and un-stale) for a
+		// __system__-owned seed still in active/stale; null = untouchable
+		// (human-owned, archived, or quarantined: those decisions win).
+		$refreshed = $this->freshness->refreshedPayload(skill: $existing);
+
+		if ($run->name === 'tender-summary') {
+			// Skill-learnings: an upgraded install already carries the
+			// tender-summary seed. Add ONLY the missing demo learnings
+			// artifacts (files added only when absent; admin edits and
+			// any real l6 activity are never overwritten).
+			$target = new LearningsSeedTarget(skill: $existing, output: $run->output, refreshed: $refreshed);
+			$this->ensureLearningsSeed(objectService: $run->objectService, target: $target);
+			return;
+		}
+
+		if ($refreshed === null) {
+			$run->output->info($run->name . ' seed already present — skipped.');
+			return;
+		}
+
+		$this->saveRefreshedSkill(objectService: $run->objectService, refreshed: new RefreshedSeedSkill(skill: $existing, payload: $refreshed));
+		$run->output->info($run->name . ' seed already present — freshness refreshed.');
+	}//end refreshExisting()
 
 	/**
 	 * The three seed skill payloads. Public + static so `SkillMaturityServiceTest` can

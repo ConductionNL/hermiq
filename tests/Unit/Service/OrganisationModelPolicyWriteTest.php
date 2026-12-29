@@ -26,6 +26,8 @@ use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\OrganisationModelPolicyService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -34,10 +36,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for upsert, update, lookup and the allow-list validation.
- *
- * @covers \OCA\Hermiq\Service\OrganisationModelPolicyService
- * @uses   \OCA\Hermiq\Service\EffectiveModelPolicy
  */
+#[CoversClass(\OCA\Hermiq\Service\OrganisationModelPolicyService::class)]
+#[UsesClass(\OCA\Hermiq\Service\EffectiveModelPolicy::class)]
 class OrganisationModelPolicyWriteTest extends TestCase {
 
 	/**

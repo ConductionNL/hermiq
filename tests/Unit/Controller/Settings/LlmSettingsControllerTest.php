@@ -414,9 +414,9 @@ class LlmSettingsControllerTest extends TestCase {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
 	 */
 	public function testUpdateValidatesTheModelDefaults(): void {
-		$refused = $this->createMock(originalClassName: IRequest::class);
+		$refused = $this->createMock(type: IRequest::class);
 		$refused->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama']]]]);
-		$handler = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$handler = $this->createMock(type: LlmSettingsHandler::class);
 		$handler->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$handler->expects($this->never())->method('updateLLMSettingsOnly');
 
@@ -424,11 +424,11 @@ class LlmSettingsControllerTest extends TestCase {
 		$this->assertSame(expected: Http::STATUS_UNPROCESSABLE_ENTITY, actual: $response->getStatus());
 		$this->assertSame(expected: 'A fallback names a provider that is not connected.', actual: $response->getData()['error']);
 
-		$accepted = $this->createMock(originalClassName: IRequest::class);
+		$accepted = $this->createMock(type: IRequest::class);
 		$accepted->method('getParam')->with('llm')->willReturn(
 			['modelDefaults' => ['fallbackChain' => [['provider' => ' openai ', 'model' => 'gpt-4o-mini']], 'attemptsBeforeSwitch' => 2]]
 		);
-		$saving = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$saving = $this->createMock(type: LlmSettingsHandler::class);
 		$saving->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$saving->expects($this->once())
 			->method('updateLLMSettingsOnly')
@@ -443,7 +443,7 @@ class LlmSettingsControllerTest extends TestCase {
 
 		$this->assertSame(expected: Http::STATUS_OK, actual: $this->controller(request: $accepted, handler: $saving)->update()->getStatus());
 
-		$broken = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$broken = $this->createMock(type: LlmSettingsHandler::class);
 		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
 		$this->assertSame(
 			expected: Http::STATUS_INTERNAL_SERVER_ERROR,

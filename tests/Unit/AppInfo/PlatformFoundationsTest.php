@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\AppInfo;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -33,9 +34,8 @@ use RecursiveIteratorIterator;
  * Asserts the EUPL 1.2 in the manifest and the licence file, and no own sign-in code in lib/.
  *
  * @spec openspec/specs/app-runtime-requirements/spec.md
- *
- * @coversNothing
  */
+#[CoversNothing]
 class PlatformFoundationsTest extends TestCase {
 
 	/**

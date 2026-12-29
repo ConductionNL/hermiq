@@ -27,15 +27,15 @@ use OCA\Hermiq\Service\ToolOversight\ToolGrantWrites;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * A request is only found for its own agent; a missing, foreign or unreadable
  * request looks the same, and a refused request writes no grant.
- *
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolGrantWrites
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolGrantWrites::class)]
 class ToolGrantWritesAccessRequestTest extends TestCase {
 
 	/**

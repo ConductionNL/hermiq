@@ -39,14 +39,18 @@ use OCA\Hermiq\Service\DeliveryResult;
 use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\RunDoneNotifier;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 
@@ -66,6 +70,7 @@ use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use DateTimeInterface;
 use PHPUnit\Framework\TestCase;
@@ -369,20 +374,22 @@ class ScheduleServiceTest extends TestCase {
 			config: $this->config,
 			logger: $this->createMock(LoggerInterface::class),
 			deliveryService: $this->deliveryService,
-			auditTrailMapper: $this->auditTrailMapper,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $this->auditTrailMapper,
+				agentVersionService: $this->agentVersionService,
+				skillVersionService: ($this->skillVersionService ?? $this->createMock(SkillVersionService::class)),
+				agentBuilds: $agentBuilds,
+				retentionPolicy: $retentionPolicy,
+				traceExportQueue: $this->traceExportQueue,
+			),
 			redactionService: $this->redactionService,
 			approvalService: $this->approvalService,
 			appConfig: $this->appConfig,
 			engine: $this->engine,
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->guardrailPolicyService,
-			agentVersionService: $this->agentVersionService,
-			skillVersionService: ($this->skillVersionService ?? $this->createMock(SkillVersionService::class)),
 			delegationContext: $this->delegationContext,
 			jobList: ($jobList ?? $this->createMock(IJobList::class)),
-			retentionPolicy: $retentionPolicy,
-			traceExportQueue: $this->traceExportQueue,
-			agentBuilds: $agentBuilds,
 		);
 
 	}//end makeService()
@@ -2135,11 +2142,11 @@ class ScheduleServiceTest extends TestCase {
 
 		// The in-app Engine runs the turn against the created conversation UUID.
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->expects($this->once())->method('processMessage')->with(
+		$this->engine->expects($this->once())->method('processMessage')->with(EngineTurnArgs::matches(
 			$this->equalTo('conv-uuid-1'),
 			$this->equalTo('alice'),
 			$this->equalTo('go')
-		)->willReturn(
+		))->willReturn(
 			[
 				'message' => 'engine output',
 				'usage' => [
@@ -2302,12 +2309,12 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 		$conversations = [];
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (string $conversationId) use (&$conversations): array {
 				$conversations[] = $conversationId;
 				return ['message' => 'engine output', 'usage' => []];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -2345,11 +2352,11 @@ class ScheduleServiceTest extends TestCase {
 			}
 		);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'goal-session');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'goal-session'));
 		$this->assertSame([], $created, 'a goal turn opens no new session');
 		$this->assertSame(['goal-session'], $conversations);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'bob-session');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'Continue working on the goal', continueSessionUuid: 'bob-session'));
 		$this->assertCount(1, $created, 'another person\'s session is never continued');
 		$this->assertSame(['goal-session', 'new-session'], $conversations);
 
@@ -2371,7 +2378,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (
 				string $conversationId,
 				string $userId,
@@ -2392,7 +2399,7 @@ class ScheduleServiceTest extends TestCase {
 
 				return ['message' => 'engine output', 'usage' => []];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -2454,7 +2461,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (
 				string $conversationId,
 				string $userId,
@@ -2480,7 +2487,7 @@ class ScheduleServiceTest extends TestCase {
 
 				return ['message' => 'engine output', 'usage' => []];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -2681,10 +2688,10 @@ class ScheduleServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider deliveryChannelNameProvider
 	 *
 	 * @spec openspec/changes/delivery-channels/specs/run-audit-log/spec.md#requirement-the-delivery-trace-step-reflects-the-channel-actually-used-mvp
 	 */
+	#[DataProvider('deliveryChannelNameProvider')]
 	public function testDeliveryStepNameReflectsChannelUsed(string $channel, string $expectedName): void {
 		$this->deliveryService = $this->createMock(DeliveryService::class);
 		$this->deliveryService->method('deliver')->willReturn(
@@ -2755,11 +2762,11 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig->method('getValueString')->willReturn('true');
 
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->expects($this->once())->method('processMessage')->with(
+		$this->engine->expects($this->once())->method('processMessage')->with(EngineTurnArgs::matches(
 			$this->equalTo('conv-uuid-1'),
 			$this->equalTo('svc-bot'),
 			$this->equalTo('go')
-		)->willReturn(['message' => 'engine output', 'usage' => []]);
+		))->willReturn(['message' => 'engine output', 'usage' => []]);
 		$this->service = $this->makeService();
 
 		$agentObject = new ObjectEntity();
@@ -4184,12 +4191,12 @@ class ScheduleServiceTest extends TestCase {
 
 		$capturedPrompt = null;
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (string $conversationId, string $userId, string $userMessage) use (&$capturedPrompt): array {
 				$capturedPrompt = $userMessage;
 				return ['message' => 'replay output'];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$result = $this->service->replayRun(
@@ -4220,12 +4227,12 @@ class ScheduleServiceTest extends TestCase {
 
 		$engineDryRun = null;
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (string $conversationId, string $userId, string $userMessage, array $selectedViews = [], array $selectedTools = [], array $ragSettings = [], array $context = [], $channel = null, $trace = null, bool $dryRun = false) use (&$engineDryRun): array {
 				$engineDryRun = $dryRun;
 				return ['message' => 'replay output'];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$this->service->replayRun(
@@ -4239,6 +4246,34 @@ class ScheduleServiceTest extends TestCase {
 		$this->assertTrue($this->auditCalls[0]['context']['dryRun']);
 
 	}//end testReplayRunIsAlwaysARecordedDryRun()
+
+	/**
+	 * An eval half's skill-set override reaches the engine turn unchanged on the
+	 * in-app engine path.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#requirement-the-engine-run-loop-exposes-the-effective-skill-set-to-a-run
+	 */
+	public function testASkillSetOverrideReachesTheEngineTurn(): void {
+		$this->wireEngineEnabled(['message' => 'eval output']);
+
+		$seen = 'unset';
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->method('processMessage')->willReturnCallback(
+			static function (EngineTurnRequest $request) use (&$seen): array {
+				$seen = $request->skillSetOverride;
+				return ['message' => 'eval output'];
+			}
+		);
+		$this->service = $this->makeService();
+
+		$output = $this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'go', skillSetOverride: ['skill-a']));
+
+		$this->assertSame('eval output', $output);
+		$this->assertSame(['skill-a'], $seen);
+
+	}//end testASkillSetOverrideReachesTheEngineTurn()
 
 	/**
 	 * The replay diff reports a changed tool sequence position-by-position
@@ -4255,7 +4290,7 @@ class ScheduleServiceTest extends TestCase {
 			]
 		);
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (string $conversationId, string $userId, string $userMessage, array $selectedViews = [], array $selectedTools = [], array $ragSettings = [], array $context = [], $channel = null, $trace = null): array {
 				$trace?->startStep(type: 'context', name: 'Context retrieval');
 				$token = $trace?->startStep(type: 'tool', name: 'app.a');
@@ -4264,7 +4299,7 @@ class ScheduleServiceTest extends TestCase {
 				$trace?->endStep(token: $token, outcome: 'would-have-called');
 				return ['message' => 'replay output'];
 			}
-		);
+		));
 		$this->service = $this->makeService();
 
 		$result = $this->service->replayRun(
@@ -4410,7 +4445,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->service->run();
 
-		$this->assertGreaterThan(expected: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
+		$this->assertGreaterThan(minimum: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
 
 	}//end testAnUndelegatedScheduleKeepsTheLocalClock()
 
@@ -4756,7 +4791,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->expectException(AgentSwitchedOffException::class);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-off', prompt: 'go');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-off', prompt: 'go'));
 
 	}//end testRunAgentAsOwnerRefusesASwitchedOffAgent()
 
@@ -4977,7 +5012,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->expectException(GuardrailBlockedException::class);
 
-		$this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'go');
+		$this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'go'));
 
 	}//end testABlockingInputFilterRefusesTheLegacyRunBeforeAnyConversation()
 
@@ -5006,7 +5041,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->service = $this->makeService();
 		$this->objectService->method('findAll')->willReturn([]);
 
-		$output = $this->service->runAgentAsOwner(owner: 'alice', agentId: 'agent-uuid', prompt: 'mail jan@example.nl');
+		$output = $this->service->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-uuid', prompt: 'mail jan@example.nl'));
 
 		$this->assertSame('done', $output);
 
@@ -5043,11 +5078,11 @@ class ScheduleServiceTest extends TestCase {
 		$this->appConfig = $this->createMock(IAppConfig::class);
 		$this->appConfig->method('getValueString')->willReturn('true');
 		$this->engine = $this->createMock(Engine::class);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (string $conversationId, string $userId, string $userMessage, array $views = [], array $tools = [], array $rag = [], array $context = [], mixed $channel = null, ?RunTraceCollector $trace = null) use ($answer): array {
 				return ['message' => $answer($userMessage, $trace), 'usage' => []];
 			}
-		);
+		));
 		$agent = new ObjectEntity();
 		$agent->setUuid('agent-uuid');
 		$agent->setObject(['name' => 'Reporter']);
@@ -5137,7 +5172,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->deliveryService->expects($this->never())->method('deliver');
 		$this->approvalService = $this->createMock(ApprovalService::class);
 		$this->approvalService->expects($this->once())->method('ensurePendingQuestion')
-			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isType('string'));
+			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isString());
 		$this->approvalService->expects($this->never())->method('ensurePendingDraft');
 		$this->service = $this->makeService();
 
@@ -5203,15 +5238,17 @@ class ScheduleServiceTest extends TestCase {
 			config: $this->config,
 			logger: $this->createMock(LoggerInterface::class),
 			deliveryService: $this->deliveryService,
-			auditTrailMapper: $this->auditTrailMapper,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $this->auditTrailMapper,
+				agentVersionService: $this->agentVersionService,
+				skillVersionService: $this->createMock(SkillVersionService::class),
+			),
 			redactionService: $this->redactionService,
 			approvalService: $this->approvalService,
 			appConfig: $this->appConfig,
 			engine: $this->engine,
 			budgetService: $this->budgetService,
 			guardrailPolicyService: $this->guardrailPolicyService,
-			agentVersionService: $this->agentVersionService,
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: $this->delegationContext,
 			jobList: $this->createMock(IJobList::class),
 			runDoneNotifier: $notifier,

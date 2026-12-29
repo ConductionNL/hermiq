@@ -19,19 +19,21 @@ namespace OCA\Hermiq\Tests\Unit\Flow;
 
 use OCA\Hermiq\Flow\HermiqAgentNode;
 use OCA\Hermiq\Service\ScheduleService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Service\Flow\FlowNodeCall;
 use OCP\IL10N;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use UnexpectedValueException;
 
-/**
- * @covers \OCA\Hermiq\Flow\HermiqAgentNode
- * @uses \OCA\Hermiq\Flow\AgentStepRun
- * @uses \OCA\Hermiq\Flow\FlowItemSlot
- * @uses \OCA\Hermiq\Flow\ItemPlaceholders
- */
+#[CoversClass(\OCA\Hermiq\Flow\HermiqAgentNode::class)]
+#[UsesClass(\OCA\Hermiq\Flow\AgentStepRun::class)]
+#[UsesClass(\OCA\Hermiq\Flow\FlowItemSlot::class)]
+#[UsesClass(\OCA\Hermiq\Flow\ItemPlaceholders::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
 class HermiqAgentNodeFailureTest extends TestCase {
 
 	private const AGENT_ID = '352f552f-0000-0000-0000-000000000001';
@@ -215,13 +217,13 @@ class HermiqAgentNodeFailureTest extends TestCase {
 	 */
 	private function nodeRecordingOwner(array &$seen): HermiqAgentNode {
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (...$args) use (&$seen): string {
 				$seen[] = ($args[0] ?? null);
 
 				return 'ok';
 			}
-		);
+		));
 
 		$l10n = $this->createMock(IL10N::class);
 		$l10n->method('t')->willReturnArgument(0);

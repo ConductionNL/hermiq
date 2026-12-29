@@ -21,16 +21,18 @@ namespace OCA\Hermiq\Tests\Unit\Service\Redaction;
 
 use OCA\Hermiq\Service\Redaction\AssignmentRedactor;
 use OCA\Hermiq\Service\Redaction\TokenMasker;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Each assignment shape masks the value and keeps the name it was assigned to.
  *
- * @covers \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\TokenMasker
  *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[CoversClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
 class AssignmentRedactorTest extends TestCase {
 
 	/**

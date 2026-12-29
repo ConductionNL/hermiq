@@ -53,6 +53,7 @@ use Psr\Log\LoggerInterface;
  * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
  */
 #[CoversClass(SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(SessionCollaborators::class)]
 #[UsesClass(SessionSubject::class)]
 #[UsesClass(MemoryService::class)]
@@ -60,6 +61,7 @@ use Psr\Log\LoggerInterface;
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
 #[UsesClass(SessionArchive::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
 #[UsesClass(SessionBulk::class)]
 #[UsesClass(SessionProjects::class)]
 #[UsesClass(SessionSerializer::class)]

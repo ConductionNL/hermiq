@@ -28,14 +28,14 @@ use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
 /**
  * Which responses get the header, and with what value.
- *
- * @covers \OCA\Hermiq\Middleware\ApiVersionMiddleware
  */
+#[CoversClass(\OCA\Hermiq\Middleware\ApiVersionMiddleware::class)]
 class ApiVersionMiddlewareTest extends TestCase {
 
 	private function middleware(?string $path, string $version = '0.3.1'): ApiVersionMiddleware {

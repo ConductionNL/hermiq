@@ -19,38 +19,39 @@ use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCP\IAppConfig;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ToolLoop
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses   \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses   \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses   \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
- * @uses   \OCA\Hermiq\Service\Engine\ToolCall
- * @uses   \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses   \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses   \OCA\Hermiq\Service\Engine\ToolRefusal
- * @uses   \OCA\Hermiq\Service\Engine\ToolRefusals
- * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
- * @uses   \OCA\Hermiq\Service\ToolSearchService
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
- * @uses   \OCA\Hermiq\Service\Engine\GrantArgumentConstraints
- * @uses   \OCA\Hermiq\Service\Engine\RunArgumentInjector
- * @uses   \OCA\Hermiq\Service\Engine\ToolTraceExtra
- * @uses   \OCA\Hermiq\Service\Engine\ToolStepRecord
- * @uses   \OCA\Hermiq\Service\Engine\DryRunPreview
- * @uses   \OCA\Hermiq\Service\Engine\HeldMessageDraft
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolLoop::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FunctionInfoBuilder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolSearchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
 final class ToolLoopCoverageTest extends TestCase {
 
 	/**
@@ -164,7 +165,7 @@ final class ToolLoopCoverageTest extends TestCase {
 	 * @return array<string, mixed> The decoded answer.
 	 */
 	private static function runFlow(ToolLoop $loop, ?ObjectEntity $agent): array {
-		$infos = $loop->buildFunctionInfos(functions: [self::RUN_FLOW], agent: $agent);
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [self::RUN_FLOW], agent: $agent));
 		return (array)json_decode((string)$infos[0]->callWithArguments(['flowId' => 'f-1']), true);
 	}//end runFlow()
 
@@ -246,7 +247,7 @@ final class ToolLoopCoverageTest extends TestCase {
 			->willReturn(['toolPolicy' => [['toolId' => 'openregister.runFlow', 'classification' => 'deny']]]);
 		$loop = $this->loop(facade: $this->facade(), session: $this->session(uid: 'bob'), guardrails: $guardrails);
 
-		$infos = $loop->buildFunctionInfos(functions: [self::RUN_FLOW], agent: self::agent(), organisation: 'org-x');
+		$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [self::RUN_FLOW], agent: self::agent(), organisation: 'org-x'));
 		$answer = (array)json_decode((string)$infos[0]->callWithArguments(['flowId' => 'f-1']), true);
 
 		$this->assertSame([], $this->invoked);

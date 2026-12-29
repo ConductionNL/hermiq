@@ -40,6 +40,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -52,18 +54,19 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the turn list.
  *
- * @covers \OCA\Hermiq\Controller\SessionController
- * @uses   \OCA\Hermiq\Service\Chat\SessionCollaborators
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Chat\SessionArchive
- * @uses   \OCA\Hermiq\Service\Chat\SessionBulk
- * @uses   \OCA\Hermiq\Service\Chat\SessionProjects
- * @uses   \OCA\Hermiq\Service\Chat\SessionResponses
- * @uses   \OCA\Hermiq\Service\Chat\SessionSerializer
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
  */
+#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionArchive::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionBulk::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionProjects::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSerializer::class)]
 class SessionMessagesGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/session-messages.json';
@@ -157,16 +160,16 @@ class SessionMessagesGoldenTest extends TestCase {
 	 * @return SessionController
 	 */
 	private function controller(?string $caller, array $params, array &$calls, AbstractLogger $logger): SessionController {
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$user = null;
 		if ($caller !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($caller);
 		}
 
 		$session->method('getUser')->willReturn($user);
 
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getPathInfo')->willReturn('/apps/hermiq/api/sessions/s1/messages');
 		$request->method('getParams')->willReturn($params);
 
@@ -176,7 +179,7 @@ class SessionMessagesGoldenTest extends TestCase {
 		$total = $this->random->getInt(0, 40);
 		$schema = '';
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			function (mixed ...$args) use (&$calls, $conversation): mixed {
 				$args = LegacyObjectArgs::positional(method: 'find', args: $args);
@@ -222,17 +225,17 @@ class SessionMessagesGoldenTest extends TestCase {
 			}
 		);
 
-		$sessionRoom = $this->createMock(originalClassName: TalkSessionRoom::class);
+		$sessionRoom = $this->createMock(type: TalkSessionRoom::class);
 
 		return new SessionController(
 			request: $request,
-			engine: $this->createMock(originalClassName: Engine::class),
+			engine: $this->createMock(type: Engine::class),
 			objectService: $objectService,
 			userSession: $session,
 			logger: $logger,
 			collaborators: new SessionCollaborators(
 				sessionRoom: $sessionRoom,
-				agentAccess: $this->createMock(originalClassName: AgentAccessService::class),
+				agentAccess: $this->createMock(type: AgentAccessService::class),
 				subject: new SessionSubject(objectService: $objectService),
 				pendingApprovals: $this->createMock(SessionPendingApprovals::class)
 			)

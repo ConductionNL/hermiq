@@ -20,15 +20,15 @@ namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 use OCA\Hermiq\Controller\Settings\SpeechVoiceSettingsController;
 use OCA\Hermiq\Service\Speech\SpeechVoiceMap;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of saving the voice map.
- *
- * @covers \OCA\Hermiq\Controller\Settings\SpeechVoiceSettingsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\SpeechVoiceSettingsController::class)]
 class SpeechVoiceSettingsControllerCoverageTest extends TestCase {
 
 	public function testAFailingSaveIsALogged500(): void {

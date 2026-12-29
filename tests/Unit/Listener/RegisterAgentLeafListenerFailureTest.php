@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Listener;
 use OCA\Hermiq\Listener\RegisterAgentLeafListener;
 use OCA\OpenRegister\Event\RegisterLeafProvidersEvent;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -32,10 +33,10 @@ use RuntimeException;
 /**
  * Tests that a failing registration is logged and skipped.
  *
- * @covers \OCA\Hermiq\Listener\RegisterAgentLeafListener
  *
  * @spec openspec/changes/hermiq-agent-leaf/tasks.md#2-agent-render-leaf-adr-019
  */
+#[CoversClass(\OCA\Hermiq\Listener\RegisterAgentLeafListener::class)]
 class RegisterAgentLeafListenerFailureTest extends TestCase {
 
 	/**

@@ -195,27 +195,16 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 	 * @return array{tools: array<int, array<string, mixed>>, matched: int, distinct: int}
 	 */
 	private function collectMatches(array $catalog, AccessMatchQuery $query): array {
-		$uid = $query->uid;
 		$held = $query->held;
-		$tokens = $query->tokens;
 		$out = [];
 		$matched = 0;
-		$seen = [];
+		$unique = $this->uniqueById(catalog: $catalog);
 
-		foreach ($catalog as $descriptor) {
-			$id = ($descriptor['mcpId'] ?? ($descriptor['name'] ?? null));
-			if (is_string($id) === false || $id === '' || isset($seen[$id]) === true) {
-				continue;
-			}
-
-			$seen[$id] = true;
-
-			if ($this->userMaySee(uid: $uid, toolId: $id) === false) {
-				continue;
-			}
-
-			$description = (string)($descriptor['description'] ?? '');
-			if ($this->matchesTokens(haystack: strtolower($id . ' ' . $description), tokens: $tokens) === false) {
+		foreach ($unique as $key => $descriptor) {
+			// PHP turns an all-digit id into an integer key.
+			$id = (string)$key;
+			$description = $this->matchingDescription(id: $id, descriptor: $descriptor, query: $query);
+			if ($description === null) {
 				continue;
 			}
 
@@ -233,10 +222,53 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 				'reach' => $this->reachOf(descriptor: $descriptor),
 				'held' => isset($held[$id]),
 			];
-		}//end foreach
+		}
 
-		return ['tools' => $out, 'matched' => $matched, 'distinct' => count($seen)];
+		return ['tools' => $out, 'matched' => $matched, 'distinct' => count($unique)];
 	}//end collectMatches()
+
+	/**
+	 * The catalogue's descriptors by tool id, the first one for an id winning.
+	 *
+	 * @param array<int, array<string, mixed>> $catalog The tool catalogue.
+	 *
+	 * @return array<string, array<string, mixed>> Descriptors keyed by id.
+	 */
+	private function uniqueById(array $catalog): array {
+		$unique = [];
+		foreach ($catalog as $descriptor) {
+			$id = ($descriptor['mcpId'] ?? ($descriptor['name'] ?? null));
+			if (is_string($id) === false || $id === '' || isset($unique[$id]) === true) {
+				continue;
+			}
+
+			$unique[$id] = $descriptor;
+		}
+
+		return $unique;
+	}//end uniqueById()
+
+	/**
+	 * A tool's description when the caller may see it and it matches the search terms.
+	 *
+	 * @param string               $id         The tool id.
+	 * @param array<string, mixed> $descriptor The tool's descriptor.
+	 * @param AccessMatchQuery     $query      Who asks and the search terms.
+	 *
+	 * @return string|null The description, or null when the tool is hidden or does not match.
+	 */
+	private function matchingDescription(string $id, array $descriptor, AccessMatchQuery $query): string|null {
+		if ($this->userMaySee(uid: $query->uid, toolId: $id) === false) {
+			return null;
+		}
+
+		$description = (string)($descriptor['description'] ?? '');
+		if ($this->matchesTokens(haystack: strtolower($id . ' ' . $description), tokens: $query->tokens) === false) {
+			return null;
+		}
+
+		return $description;
+	}//end matchingDescription()
 
 	/**
 	 * Whether a tool's searchable text hits any query token.
@@ -340,20 +372,7 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 
 		$existing = $this->findRequest(agentId: $agentId, toolId: $toolId);
 		if ($existing !== null) {
-			$status = (string)($existing['status'] ?? 'pending');
-
-			// A refusal stands. An agent that can re-ask will re-ask, and a
-			// persistent model against a tired human is an approval mechanism
-			// with a known outcome.
-			$message = 'A request for this tool is already pending with the owner.';
-			if ($status === 'refused') {
-				$message = 'This was already refused. Do not ask again — the owner must reopen it.';
-			}
-
-			return [
-				'status' => $status,
-				'message' => $message,
-			];
+			return $this->alreadyAsked(existing: $existing);
 		}
 
 		$saved = $this->save(data: [
@@ -374,6 +393,28 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 				. 'You still cannot use the tool. Tell the user you have asked.',
 		];
 	}//end request()
+
+	/**
+	 * The answer to a second request for the same tool. A refusal stands: an
+	 * agent that can re-ask will re-ask, and a persistent model against a tired
+	 * human is an approval mechanism with a known outcome.
+	 *
+	 * @param array<string, mixed> $existing The earlier request.
+	 *
+	 * @return array{status: string, message: string}
+	 */
+	private function alreadyAsked(array $existing): array {
+		$status  = (string)($existing['status'] ?? 'pending');
+		$message = 'A request for this tool is already pending with the owner.';
+		if ($status === 'refused') {
+			$message = 'This was already refused. Do not ask again — the owner must reopen it.';
+		}
+
+		return [
+			'status' => $status,
+			'message' => $message,
+		];
+	}//end alreadyAsked()
 
 	/**
 	 * The instance tool catalogue, or [] when OpenRegister is unavailable.

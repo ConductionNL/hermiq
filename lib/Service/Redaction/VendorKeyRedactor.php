@@ -130,18 +130,31 @@ final class VendorKeyRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			$this->prefixRegex,
-			function (array $matches) use ($fileRead): string {
-				if ($fileRead === true) {
-					return $this->maskTokenNonReusable(token: $matches[1]);
-				}
-
-				return $this->masker->mask(token: $matches[1]);
-			},
+			fn (array $matches): string => $this->maskMatch(token: $matches[1], fileRead: $fileRead),
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redact()
+
+	/**
+	 * Mask one matched credential: a non-reusable sentinel for file content, else the log mask.
+	 *
+	 * @param string $token    The prefix-matched credential.
+	 * @param bool   $fileRead Whether the text is file content returned to the agent.
+	 *
+	 * @return string The masked credential.
+	 */
+	private function maskMatch(string $token, bool $fileRead): string {
+		if ($fileRead === true) {
+			return $this->maskTokenNonReusable(token: $token);
+		}
+
+		return $this->masker->mask(token: $token);
+	}//end maskMatch()
 
 	/**
 	 * Redact a prefix-matched credential to a NON-REUSABLE sentinel.

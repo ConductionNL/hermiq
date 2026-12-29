@@ -23,13 +23,12 @@ namespace OCA\Hermiq\Tests\Unit\Service\Handoff;
 use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\Hermiq\Service\Handoff\HandoffSweep;
 use OCA\Hermiq\Service\RemoteAgent\RemoteTasks;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Handoff\HandoffSweep
- */
+#[CoversClass(\OCA\Hermiq\Service\Handoff\HandoffSweep::class)]
 class HandoffSweepCoverageTest extends TestCase {
 
 	/**

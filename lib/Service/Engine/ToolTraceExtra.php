@@ -202,11 +202,7 @@ class ToolTraceExtra {
 	 * @spec openspec/specs/custom-tools/spec.md#requirement-a-custom-tool-passes-the-same-governance-as-every-tool-req-custool-004
 	 */
 	private static function customToolTrace(string $toolId, mixed $result): array {
-		$meta = [];
-		if (is_array($result) === true && is_array($result['customTool'] ?? null) === true) {
-			$meta = $result['customTool'];
-		}
-
+		$meta = self::customToolMeta(result: $result);
 		$trace = ['id' => $toolId, 'name' => '', 'version' => '', 'target' => ''];
 		foreach (['name', 'version', 'target'] as $key) {
 			if (is_scalar($meta[$key] ?? null) === true) {
@@ -221,6 +217,21 @@ class ToolTraceExtra {
 
 		return $fragment;
 	}//end customToolTrace()
+
+	/**
+	 * The `customTool` block a tool result carries, or an empty list.
+	 *
+	 * @param mixed $result The tool result.
+	 *
+	 * @return array
+	 */
+	private static function customToolMeta(mixed $result): array {
+		if (is_array($result) === true && is_array($result['customTool'] ?? null) === true) {
+			return $result['customTool'];
+		}
+
+		return [];
+	}//end customToolMeta()
 
 	/**
 	 * Lift an `artefact` descriptor out of a tool result for the audit record.

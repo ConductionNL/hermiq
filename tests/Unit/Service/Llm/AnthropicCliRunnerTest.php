@@ -40,6 +40,8 @@ namespace OCA\AppAPI {
 namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 	use LLPhant\Chat\Message as LLPhantMessage;
+
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 	use OCA\Hermiq\Service\Credential\CredentialScopeResolver;
 	use OCA\Hermiq\Service\Llm\AnthropicCliRunner;
 	use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
@@ -209,13 +211,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		 * @return string The answer.
 		 */
 		private function turn(ProviderFactory $factory): string {
-			return $factory->callAnthropicChat(
+			return $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: 'cred-1',
 				model: 'claude-sonnet',
 				baseUrl: 'https://api.anthropic.com/v1',
 				messageHistory: [LLPhantMessage::system('Be brief.'), LLPhantMessage::user(''), LLPhantMessage::user('Hello')],
 				executionMode: 'cli'
-			);
+			));
 		}//end turn()
 
 		/**

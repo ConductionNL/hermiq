@@ -28,8 +28,6 @@ use PHPUnit\Framework\TestCase;
  * resolves at that moment. Added in register(), before any user is known, that
  * was the browser's language: an English user on a Dutch browser read Hermiq in
  * Dutch (pixel pass against HmAdmin, 30 Nov 2026).
- *
- * @covers \OCA\Hermiq\AppInfo\Application
  */
 class InitScriptsAtBootTest extends TestCase {
 
@@ -98,8 +96,8 @@ class InitScriptsAtBootTest extends TestCase {
 		$app->queue('-agent-leaf');
 		$app->queue('-companion');
 
-		$app->boot(context: $this->createMock(originalClassName: IBootContext::class));
-		$app->boot(context: $this->createMock(originalClassName: IBootContext::class));
+		$app->boot(context: $this->createMock(type: IBootContext::class));
+		$app->boot(context: $this->createMock(type: IBootContext::class));
 
 		$this->assertSame(expected: ['-agent-leaf', '-companion'], actual: $app->attached);
 	}//end testBootAddsEveryQueuedBundleInOrderOnce()

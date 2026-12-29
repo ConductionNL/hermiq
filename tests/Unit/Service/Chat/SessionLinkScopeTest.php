@@ -25,15 +25,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\Chat;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Service\Chat\SessionLinkScope;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The session list scoped to `subsidiebesluit.docx` (file 24753) is headed
  * with the label of the most recently used session linked to it.
- *
- * @covers \OCA\Hermiq\Service\Chat\SessionLinkScope
- * @uses   \OCA\Hermiq\Service\Chat\SessionLinks
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionLinkScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 final class SessionLinkScopeTest extends TestCase {
 
 	/**

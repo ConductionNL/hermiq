@@ -25,13 +25,13 @@ namespace OCA\Hermiq\Tests\Unit\Repair;
 use DateTimeImmutable;
 use DateTimeZone;
 use OCA\Hermiq\Repair\Seed\SeedClock;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The seed clock answers the current moment in UTC.
- *
- * @covers \OCA\Hermiq\Repair\Seed\SeedClock
  */
+#[CoversClass(\OCA\Hermiq\Repair\Seed\SeedClock::class)]
 final class SeedClockTest extends TestCase {
 
 	/**
@@ -46,8 +46,8 @@ final class SeedClockTest extends TestCase {
 
 		$this->assertStringEndsWith(suffix: '+00:00', string: $iso);
 		$moment = new DateTimeImmutable($iso);
-		$this->assertGreaterThanOrEqual(expected: $before, actual: $moment->getTimestamp());
-		$this->assertLessThanOrEqual(expected: $after, actual: $moment->getTimestamp());
+		$this->assertGreaterThanOrEqual(minimum: $before, actual: $moment->getTimestamp());
+		$this->assertLessThanOrEqual(maximum: $after, actual: $moment->getTimestamp());
 		$this->assertSame(
 			expected: (new DateTimeImmutable('@' . $moment->getTimestamp()))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d'),
 			actual: (new SeedClock())->now(format: 'Y-m-d')

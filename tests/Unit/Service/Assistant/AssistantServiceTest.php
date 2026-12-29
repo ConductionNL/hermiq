@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Assistant\AssistantService;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\GuardrailBlockedException;
@@ -40,6 +41,7 @@ use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -357,13 +359,13 @@ class AssistantServiceTest extends TestCase {
 		);
 		$this->historyHandler->expects($this->exactly(2))->method('storeMessage');
 
-		$this->responseHandler->method('generateResponse')->with(
+		$this->responseHandler->method('generateResponse')->with(ResponseTurnArgs::matches(
 			$this->anything(),
 			$this->anything(),
 			$this->anything(),
 			$this->anything(),
 			$this->equalTo([])
-		)->willReturn('The case is currently in review.');
+		))->willReturn('The case is currently in review.');
 		$this->responseHandler->lastUsage = ['promptTokens' => 10, 'completionTokens' => 5];
 
 		$result = $this->service()->converse(
@@ -377,6 +379,62 @@ class AssistantServiceTest extends TestCase {
 		$this->assertSame('The case is currently in review.', $result['reply']);
 		$this->assertSame(['promptTokens' => 10, 'completionTokens' => 5], $result['usage']);
 	}//end testHappyPathReturnsEnvelope()
+
+	/**
+	 * The guardrail's rewritten texts are the ones that travel: the model and the
+	 * stored user turn get the filtered input, the page context reaches the model,
+	 * and the caller gets the filtered reply.
+	 *
+	 * @return void
+	 */
+	public function testTheGuardrailsRewrittenTextsAreTheOnesThatTravel(): void {
+		$conversation = $this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1']);
+		$agent = $this->entity('agent-1', ['name' => 'Case Assistant (procest)', 'tools' => ['__none__']]);
+		$this->objectService->method('find')->willReturnCallback(
+			static fn (string $id): ?ObjectEntity => match ($id) {
+				'conv-1' => $conversation,
+				'agent-1' => $agent,
+				default => null,
+			}
+		);
+
+		$guardrail = $this->createMock(GuardrailPolicyService::class);
+		$guardrail->method('effectivePolicyFor')->willReturn([]);
+		$guardrail->method('filterInput')->willReturn(['text' => 'Status of [REDACTED]?', 'blocked' => false, 'reason' => null]);
+		$guardrail->method('filterOutput')->willReturn(['text' => 'In review, [REDACTED].', 'blocked' => false, 'reason' => null]);
+
+		$stored = [];
+		$this->historyHandler->method('storeMessage')->willReturnCallback(
+			function (string $conversationId, string $role, string $content) use (&$stored): ObjectEntity {
+				$stored[$role] = $content;
+				return new ObjectEntity();
+			}
+		);
+		$this->historyHandler->method('buildTurnHistory')->willReturnCallback(
+			static fn (string $conversationId, ObjectEntity $turn, string $text): array => ['history' => [], 'turnText' => $text]
+		);
+
+		$seen = [];
+		$this->responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
+			function (string $userMessage, array $context) use (&$seen): string {
+				$seen = ['userMessage' => $userMessage, 'context' => $context['text']];
+				return 'In review, Jan Jansen.';
+			}
+		));
+
+		$result = $this->service($guardrail)->converse(
+			userId: 'alice',
+			sessionId: 'conv-1',
+			message: 'Status of Jan Jansen?',
+			context: ['app' => 'procest', 'contextData' => ['status' => 'in review']]
+		);
+
+		$this->assertSame('Status of [REDACTED]?', $seen['userMessage']);
+		$this->assertStringContainsString('in review', $seen['context']);
+		$this->assertSame('Status of [REDACTED]?', $stored['user']);
+		$this->assertSame('In review, [REDACTED].', $stored['assistant']);
+		$this->assertSame('In review, [REDACTED].', $result['reply']);
+	}//end testTheGuardrailsRewrittenTextsAreTheOnesThatTravel()
 
 	/**
 	 * ToolLoop-pinned guarantee: an agent provisioned with the
@@ -534,12 +592,12 @@ class AssistantServiceTest extends TestCase {
 		);
 
 		$capturedMessage = null;
-		$this->responseHandler->method('generateResponse')->willReturnCallback(
+		$this->responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (string $userMessage) use (&$capturedMessage) {
 				$capturedMessage = $userMessage;
 				return '{"spans":[]}';
 			}
-		);
+		));
 		$this->responseHandler->lastUsage = [];
 
 		$this->service($guardrail)->detectPii(
@@ -836,10 +894,10 @@ class AssistantServiceTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider surfaces
 	 *
 	 * @spec openspec/specs/case-assistant-surface/spec.md#requirement-synchronous-conversational-endpoint
 	 */
+	#[DataProvider('surfaces')]
 	public function testAnUnknownOrDisabledAppIsRefusedAndCreatesNothing(string $surface): void {
 		$this->enabledApps = ['dossiq'];
 		$this->objectService->expects($this->never())->method('findAll');

@@ -234,17 +234,14 @@ The system MUST show, for a selected EvalRun, each case's input, expected summar
 output, pass/fail, and (for rubric cases) score/rationale, with failing cases visually
 distinguished, and MUST show a pass-rate trend across a dataset+agent's run history.
 
-@e2e exclude legacy agent-evals UI scenario predating this wave with no committed
-Playwright coverage of the run-detail case table; the paired-run rendering this wave
-added to the same surface IS browser-covered (`a-paired-run-renders-both-halves` in
-tests/e2e/skill-evals.spec.ts).
-
 #### Scenario: Failing case shows its actual output
 @e2e exclude not built: a case row shows only passed or failed and the start of its prompt (`caseOutcomeLabel` in EvalRunPanelWidget.vue); no actual output, `errorMessage` or judge rationale is rendered
 - GIVEN an EvalRun with at least one failing case
 - WHEN the operator opens that run's detail view
 - THEN the failing case's row shows its actual output and `errorMessage`/judge rationale,
   visually distinguished from passing rows
+
+@e2e exclude covered by tests/vitest/panel-widgets-rendered.spec.js: shows a failing case with its actual output and why it failed, apart from a passing case (vitest)
 
 ### Requirement: An EvalDataset links skills via skillRefs per the relation dialect
 

@@ -184,7 +184,8 @@ import {
 	NcTextArea,
 	NcTextField,
 } from '@nextcloud/vue'
-import { useAgentStore, usePublicChannelStore } from '../store/store.js'
+import { usePublicChannelStore } from '../store/store.js'
+import { fetchAgentList } from '../utils/agentList.js'
 import {
 	channelForm,
 	channelPayload,
@@ -209,16 +210,6 @@ export default {
 	},
 
 	mixins: [formDialogSlot],
-
-	props: {
-		/** Whether the modal is visible. */
-		show: {
-			type: Boolean,
-			default: false,
-		},
-	},
-
-	emits: ['close', 'saved'],
 
 	data() {
 		return {
@@ -342,16 +333,8 @@ export default {
 		 */
 		async fetchAgents() {
 			this.loadingAgents = true
-			try {
-				const store = useAgentStore()
-				store.registerObjectType('agent', 'agent', 'hermiq')
-				const agents = await store.fetchCollection('agent')
-				this.agents = Array.isArray(agents) ? agents : []
-			} catch {
-				this.agents = []
-			} finally {
-				this.loadingAgents = false
-			}
+			this.agents = await fetchAgentList()
+			this.loadingAgents = false
 		},
 
 		/**

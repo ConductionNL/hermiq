@@ -24,16 +24,17 @@ use OCA\Hermiq\Service\Llm\AnthropicChatRun;
 use OCA\Hermiq\Service\Llm\AnthropicToolLoop;
 use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the values these run objects derive at construction.
- *
- * @covers \OCA\Hermiq\Service\Llm\AnthropicToolLoop
- * @covers \OCA\Hermiq\Service\Llm\ChatDriverRequest
- * @covers \OCA\Hermiq\Service\Llm\ModelPolicyViolationException
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\AnthropicToolLoop::class)]
+#[CoversClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+#[CoversClass(\OCA\Hermiq\Service\Llm\ModelPolicyViolationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicChatRun::class)]
 class LlmRunValuesTest extends TestCase {
 
 	/**

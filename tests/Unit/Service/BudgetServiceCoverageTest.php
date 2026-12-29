@@ -28,16 +28,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\BudgetService
- * @uses   \OCA\Hermiq\Service\BudgetLimits
- * @uses   \OCA\Hermiq\Service\BudgetScopes
- * @uses   \OCA\Hermiq\Service\BudgetPayloadRules
- */
+#[CoversClass(\OCA\Hermiq\Service\BudgetService::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetLimits::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetScopes::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetPayloadRules::class)]
 final class BudgetServiceCoverageTest extends TestCase {
 
 	/**

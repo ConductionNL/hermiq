@@ -28,14 +28,15 @@ use OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler;
 use OCA\Hermiq\Service\Workspace\ForgeLocator;
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Slug validation, base URL defaulting and the egress verdict.
- *
- * @covers \OCA\Hermiq\Service\Workspace\ForgeLocator
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\ForgeLocator::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class ForgeLocatorTest extends TestCase {
 
 	/**

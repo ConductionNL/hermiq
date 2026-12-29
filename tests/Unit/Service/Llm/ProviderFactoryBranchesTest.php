@@ -24,6 +24,9 @@ declare(strict_types=1);
 
 namespace OCA\AppAPI {
 
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
+
 	if (class_exists(PublicFunctions::class) === false) {
 		/**
 		 * Stand-in so the factory sees AppAPI's public interface.
@@ -61,17 +64,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 	/**
 	 * The factory's guard and fallback branches, one decision per test.
-	 *
-	 * @covers \OCA\Hermiq\Service\Llm\ProviderFactory
-	 * @uses   \OCA\Hermiq\Service\Llm\AnthropicCliRunner
-	 * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
-	 * @uses   \OCA\Hermiq\Service\Llm\BrokerHttpClient
-	 * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
-	 * @uses   \OCA\Hermiq\Service\Llm\ChatDriverRequest
-	 * @uses   \OCA\Hermiq\Service\Llm\CliRunTokens
-	 * @uses   \OCA\Hermiq\Service\Llm\ModelPolicyViolationException
-	 * @uses \OCA\Hermiq\Service\Llm\ChatDriverGates
 	 */
+	#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderFactory::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicCliRunner::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\CliRunTokens::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\ModelPolicyViolationException::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverGates::class)]
 	final class ProviderFactoryBranchesTest extends TestCase {
 
 		/**

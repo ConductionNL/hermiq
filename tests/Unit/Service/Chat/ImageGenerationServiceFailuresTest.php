@@ -35,18 +35,19 @@ use OCP\SystemTag\ISystemTagObjectMapper;
 use OCP\TaskProcessing\IManager;
 use OCP\TaskProcessing\Task;
 use OCP\TaskProcessing\TaskTypes\TextToImage;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Failures fail closed: no provider, no feature, no image.
- *
- * @covers \OCA\Hermiq\Service\Chat\ImageGenerationService
- * @uses   \OCA\Hermiq\Service\Chat\ImageGenerationException
- * @uses   \OCA\Hermiq\Service\Chat\GeneratedImageFiles
- * @uses   \OCA\Hermiq\Service\NcNative\AgentArtefactMarker
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\ImageGenerationService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ImageGenerationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\GeneratedImageFiles::class)]
+#[UsesClass(\OCA\Hermiq\Service\NcNative\AgentArtefactMarker::class)]
 class ImageGenerationServiceFailuresTest extends TestCase {
 
 	/**

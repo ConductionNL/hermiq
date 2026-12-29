@@ -29,15 +29,15 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Default-consolidation and session-race coverage for the memory controller.
- *
- * @covers \OCA\Hermiq\Controller\MemoryController
  */
+#[CoversClass(\OCA\Hermiq\Controller\MemoryController::class)]
 class MemoryControllerCoverageTest extends TestCase {
 
 	private MemoryServiceInterface&MockObject $memory;

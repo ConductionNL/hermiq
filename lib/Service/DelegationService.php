@@ -54,6 +54,7 @@ use OCA\Hermiq\Service\Delegation\ParallelDelegation;
 use OCA\Hermiq\Service\Delegation\PassedDelegation;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\DelegationFrame;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use SplObjectStorage;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -241,7 +242,7 @@ class DelegationService implements DelegationServiceInterface {
 		}
 
 		$owner = (string)($this->userSession->getUser()?->getUID() ?? '');
-		if ($this->parallel === null || $slots->passed() < 2 || $this->parallel->maxParallel() < 2 || $owner === '') {
+		if ($this->canRunInParallel(slots: $slots, owner: $owner) === false) {
 			return [
 				'results' => $slots->results(
 					run: fn (PassedDelegation $passed): array => $this->runDelegatedTurn(targetAgent: $passed->targetAgent, turn: $passed->turn)
@@ -252,6 +253,18 @@ class DelegationService implements DelegationServiceInterface {
 		return ['results' => $this->runInParallel(slots: $slots, owner: $owner)];
 
 	}//end delegateMany()
+
+	/**
+	 * Whether the passed parts may run in parallel: a runner, two or more parts, room for two, an owner.
+	 *
+	 * @param DelegationSlots $slots The gated parts.
+	 * @param string          $owner The acting user id.
+	 *
+	 * @return bool
+	 */
+	private function canRunInParallel(DelegationSlots $slots, string $owner): bool {
+		return $this->parallel !== null && $slots->passed() >= 2 && $this->parallel->maxParallel() >= 2 && $owner !== '';
+	}//end canRunInParallel()
 
 	/**
 	 * Hand the passing parts to background workers and collect their outcomes in call order.
@@ -398,14 +411,11 @@ class DelegationService implements DelegationServiceInterface {
 		$startedAt     = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$status        = 'ok';
 		try {
-			$result = $this->scheduleService->runAgentAsOwner(
-				owner: (string)($record['owner'] ?? ''),
-				agentId: $targetAgentId,
-				prompt: (string)($record['task'] ?? ''),
-				organisation: (string)($record['organisation'] ?? ''),
-				forceOwner: true,
-				anchor: $anchor
-			);
+			$ownerRun = new OwnerRunRequest(owner: (string)($record['owner'] ?? ''), agentId: $targetAgentId, prompt: (string)($record['task'] ?? ''));
+			$ownerRun->organisation = (string)($record['organisation'] ?? '');
+			$ownerRun->forceOwner = true;
+			$ownerRun->anchor = $anchor;
+			$result = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$result = 'error: ' . $e->getMessage();
@@ -472,28 +482,18 @@ class DelegationService implements DelegationServiceInterface {
 	 *
 	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-self-delegation-and-delegation-cycles-are-refused
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) A fixed, ordered gate sequence
-	 *   (self/cycle → allowlist → depth/fan-out → same-organisation → model-policy →
-	 *   kill-switch → budget → approval); each gate's own logic lives in its own
-	 *   small private method, and this method only decides whether to go on.
-	 * @SuppressWarnings(PHPMD.NPathComplexity)      Same reasoning as above.
 	 */
 	private function gate(string $callerAgentId, string $targetAgentId, string $task, int $pending): PassedDelegation|array {
 		$callerFrame = $this->delegationContext->current();
 		$callerOrganisation = ($callerFrame->organisation ?? '');
 
-		$refusal = $this->chainGuard->checkSelfAndCycle(callerAgentId: $callerAgentId, targetAgentId: $targetAgentId);
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$callerAgent = $this->findAgent(agentId: $callerAgentId);
-		$refusal = $this->chainGuard->checkAllowlist(callerAgent: $callerAgent, targetAgentId: $targetAgentId);
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$refusal = $this->chainGuard->checkBounds(frame: $callerFrame, pending: $pending);
+		$refusal = $this->chainGuard->checkCaller(
+			callerAgentId: $callerAgentId,
+			targetAgentId: $targetAgentId,
+			frame: $callerFrame,
+			pending: $pending,
+			findCaller: fn (string $id): ?ObjectEntity => $this->findAgent(agentId: $id)
+		);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -506,9 +506,41 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
+		$refusal = $this->gateTarget(targetAgent: $targetAgent, targetAgentId: $targetAgentId, callerOrganisation: $callerOrganisation);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		// Agent-capability-reach: compute the delegation's EFFECTIVE reach last,
+		// after every refusal above. Placing it here is deliberate — a
+		// computation that ran earlier and returned `self` could not weaken a
+		// refusal, but a future edit that turned it into a decision could, and
+		// the ordering is the only thing that makes that impossible by
+		// construction.
+		return new PassedDelegation(
+			targetAgent: $targetAgent,
+			turn: new DelegatedTurn(
+				task: $task,
+				organisation: $callerOrganisation,
+				callerFrame: $callerFrame,
+				effectiveReach: $this->policyGuard->effectiveReachFor(targetData: $targetAgent->getObject(), grantResolver: $this->grantResolver)
+			)
+		);
+
+	}//end gate()
+
+	/**
+	 * The gates that look at the target: organisation, model policy, kill-switch, budget, approval.
+	 *
+	 * @param ObjectEntity $targetAgent        The resolved target agent.
+	 * @param string       $targetAgentId      The target agent's UUID.
+	 * @param string       $callerOrganisation The caller's organisation.
+	 *
+	 * @return array<string, mixed>|null The refusal envelope, or null when every target gate passes.
+	 */
+	private function gateTarget(ObjectEntity $targetAgent, string $targetAgentId, string $callerOrganisation): ?array {
 		$targetData = $targetAgent->getObject();
-		$targetOrganisation = (string)($targetAgent->getOrganisation() ?? '');
-		if ($targetOrganisation !== $callerOrganisation) {
+		if ((string)($targetAgent->getOrganisation() ?? '') !== $callerOrganisation) {
 			return $this->refuse(
 				code: 'delegation_cross_organisation',
 				message: 'Delegation refused: the target agent belongs to a different organisation.'
@@ -540,23 +572,9 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
-		// Agent-capability-reach: compute the delegation's EFFECTIVE reach last,
-		// after every refusal above. Placing it here is deliberate — a
-		// computation that ran earlier and returned `self` could not weaken a
-		// refusal, but a future edit that turned it into a decision could, and
-		// the ordering is the only thing that makes that impossible by
-		// construction.
-		return new PassedDelegation(
-			targetAgent: $targetAgent,
-			turn: new DelegatedTurn(
-				task: $task,
-				organisation: $callerOrganisation,
-				callerFrame: $callerFrame,
-				effectiveReach: $this->policyGuard->effectiveReachFor(targetData: $targetData, grantResolver: $this->grantResolver)
-			)
-		);
+		return null;
 
-	}//end gate()
+	}//end gateTarget()
 
 	/**
 	 * GATE 6 — the SAME budget hard-cap/soft-threshold check a scheduled or
@@ -626,14 +644,11 @@ class DelegationService implements DelegationServiceInterface {
 		$status = 'ok';
 		$result = '';
 		try {
-			$result = $this->scheduleService->runAgentAsOwner(
-				owner: $owner,
-				agentId: $targetAgentId,
-				prompt: $task,
-				organisation: $organisation,
-				forceOwner: true,
-				anchor: $anchor
-			);
+			$ownerRun = new OwnerRunRequest(owner: $owner, agentId: $targetAgentId, prompt: $task);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->forceOwner = true;
+			$ownerRun->anchor = $anchor;
+			$result = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$result = 'error: ' . $e->getMessage();

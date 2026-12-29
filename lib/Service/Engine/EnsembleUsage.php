@@ -51,11 +51,7 @@ final class EnsembleUsage {
 		$byModel = [];
 		foreach ($calls as $call) {
 			$usage = $call['usage'];
-			foreach ($usage as $key => $value) {
-				if (is_int($value) === true || is_float($value) === true) {
-					$total[$key] = (($total[$key] ?? 0) + $value);
-				}
-			}
+			self::addNumbers(total: $total, usage: $usage);
 
 			$byModel[] = ['provider' => $call['provider'], 'model' => $call['model'], 'usage' => $usage];
 		}
@@ -69,4 +65,36 @@ final class EnsembleUsage {
 		$total['usageByModel'] = $byModel;
 		return $total;
 	}//end sum()
+
+	/**
+	 * Add the numeric fields of one call's usage to the running totals.
+	 *
+	 * @param array $total The totals so far, by reference.
+	 * @param array $usage One call's usage.
+	 *
+	 * @return void
+	 */
+	private static function addNumbers(array &$total, array $usage): void {
+		foreach ($usage as $key => $value) {
+			if (is_int($value) === true || is_float($value) === true) {
+				$total[$key] = self::added(previous: ($total[$key] ?? 0), value: $value);
+			}
+		}
+	}//end addNumbers()
+
+	/**
+	 * Add a number to a running total: an integer sum stays an integer, anything else is a float.
+	 *
+	 * @param mixed     $previous The total so far.
+	 * @param int|float $value    The number to add.
+	 *
+	 * @return int|float The new total.
+	 */
+	private static function added(mixed $previous, int|float $value): int|float {
+		if (is_int($previous) === true && is_int($value) === true) {
+			return ($previous + $value);
+		}
+
+		return ((float) $previous + (float) $value);
+	}//end added()
 }//end class

@@ -71,7 +71,7 @@ class MirrorTaskCompletionTest extends TestCase {
 			$service = $this->taskService(refuse: $refuse);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($service): object {
 				$this->resolved[] = $id;
@@ -79,7 +79,7 @@ class MirrorTaskCompletionTest extends TestCase {
 			}
 		);
 
-		return new MirrorTaskCompletion(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new MirrorTaskCompletion(container: $container, logger: $this->createMock(type: LoggerInterface::class));
 	}//end completion()
 
 	/**
@@ -90,7 +90,7 @@ class MirrorTaskCompletionTest extends TestCase {
 	 * @return TaskService
 	 */
 	private function taskService(array $refuse): TaskService {
-		$tasks = $this->createMock(originalClassName: TaskService::class);
+		$tasks = $this->createMock(type: TaskService::class);
 		$tasks->method('claim')->willReturnCallback(
 			function (string $uuid, ?string $actor) use ($refuse): Task {
 				$this->calls[] = 'claim ' . $uuid . ' ' . $actor;
@@ -213,9 +213,9 @@ class MirrorTaskCompletionTest extends TestCase {
 		$completion = $this->completion(service: new stdClass());
 		$this->assertFalse(condition: $this->completeMirror(completion: $completion, outcome: 'approved', decider: 'bob'));
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('no task service'));
-		$completion = new MirrorTaskCompletion(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$completion = new MirrorTaskCompletion(container: $container, logger: $this->createMock(type: LoggerInterface::class));
 		$this->assertFalse(condition: $this->completeMirror(completion: $completion, outcome: 'approved', decider: 'bob'));
 	}//end testNothingToCompleteAnswersFalse()
 }//end class

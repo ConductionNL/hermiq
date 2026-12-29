@@ -21,14 +21,14 @@ use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Hermiq\Controller\Settings\ComputerTargetController
- * @uses   \OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal
- */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\ComputerTargetController::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal::class)]
 final class ComputerTargetControllerTest extends TestCase {
 
 	public function testEveryRouteIsAdminOnly(): void {

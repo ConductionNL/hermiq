@@ -15,11 +15,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\CodeSandbox;
 
 use OCA\Hermiq\Service\CodeSandbox\CodeRunTrace;
 use OCA\Hermiq\Service\RedactionService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\CodeRunTrace
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\CodeRunTrace::class)]
 class CodeRunTraceTest extends TestCase {
 
 	/**

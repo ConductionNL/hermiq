@@ -212,13 +212,9 @@ describe('EvalRunPanelWidget mounted', () => {
 		expect(w.vm.pairedModeLabel('joint')).toBe(
 			'Paired baseline: joint contribution of the linked set',
 		)
-		expect(w.vm.caseOutcomeLabel({ passed: true, prompt: 'Short' })).toBe(
-			'passed — Short',
-		)
-		expect(
-			w.vm.caseOutcomeLabel({ passed: false, prompt: 'x'.repeat(70) }),
-		).toBe(`failed — ${'x'.repeat(60)}…`)
-		expect(w.vm.caseOutcomeLabel({ passed: false })).toBe('failed — ')
+		expect(w.vm.hasDetails({ baselineMode: 'joint' })).toBe(true)
+		expect(w.vm.hasDetails({ results: [{ passed: true }] })).toBe(true)
+		expect(w.vm.hasDetails({ results: [] })).toBe(false)
 		expect(['failed', 'passed', null].map(w.vm.regressionLabel)).toEqual([
 			'Regressed',
 			'No regression',

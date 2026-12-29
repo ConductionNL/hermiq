@@ -144,22 +144,7 @@ class RestorePlanner {
 		$installed = (string)($descriptor['info']['version'] ?? '');
 
 		if ($point->kind === RestorePoint::KIND_BACKUP) {
-			$backup = $this->files->read(settings: $settings, name: $point->file);
-			$point = $point->withOrganisation(organisation: (string)($backup['manifest']['organisation'] ?? ''));
-			$version = (string)($backup['manifest']['registerVersion'] ?? '');
-			$plan = $this->emptyPlan(point: $point, registerVersion: $version);
-			if ($version !== '' && $installed !== '' && version_compare($version, $installed, '>') === true) {
-				$plan['refused'] = 'This backup was written by register version ' . $version
-					. ', newer than the installed ' . $installed . '. Update hermiq before restoring it.';
-				return $plan;
-			}
-
-			if ($point->organisation === '') {
-				$plan['refused'] = 'This backup names no organisation.';
-				return $plan;
-			}
-
-			return $this->planBackup(plan: $plan, point: $point, backup: $backup, descriptor: $descriptor);
+			return $this->planFromFile(point: $point, settings: $settings, descriptor: $descriptor);
 		}
 
 		$plan = $this->emptyPlan(point: $point, registerVersion: $installed);
@@ -167,6 +152,37 @@ class RestorePlanner {
 
 		return $this->planMoment(plan: $plan, point: $point, slugs: $slugs, properties: $this->propertiesBySlug(descriptor: $descriptor));
 	}//end plan()
+
+	/**
+	 * The plan of a restore from a backup file, refused when the file cannot be restored here.
+	 *
+	 * @param RestorePoint         $point      The backup's point.
+	 * @param BackupSettings       $settings   The backup settings (the folder).
+	 * @param array<string, mixed> $descriptor The register descriptor.
+	 *
+	 * @return array<string, mixed> The plan.
+	 *
+	 * @throws \RuntimeException When the backup file cannot be read.
+	 */
+	private function planFromFile(RestorePoint $point, BackupSettings $settings, array $descriptor): array {
+		$installed = (string)($descriptor['info']['version'] ?? '');
+		$backup    = $this->files->read(settings: $settings, name: $point->file);
+		$point     = $point->withOrganisation(organisation: (string)($backup['manifest']['organisation'] ?? ''));
+		$version   = (string)($backup['manifest']['registerVersion'] ?? '');
+		$plan      = $this->emptyPlan(point: $point, registerVersion: $version);
+		if ($version !== '' && $installed !== '' && version_compare($version, $installed, '>') === true) {
+			$plan['refused'] = 'This backup was written by register version ' . $version
+				. ', newer than the installed ' . $installed . '. Update hermiq before restoring it.';
+			return $plan;
+		}
+
+		if ($point->organisation === '') {
+			$plan['refused'] = 'This backup names no organisation.';
+			return $plan;
+		}
+
+		return $this->planBackup(plan: $plan, point: $point, backup: $backup, descriptor: $descriptor);
+	}//end planFromFile()
 
 	/**
 	 * Compare a backup file with the organisation's objects now.
@@ -537,7 +553,7 @@ class RestorePlanner {
 	 *
 	 * @return array<string, ObjectEntity>|null The objects, or null when the schema could not be read.
 	 */
-	private function liveObjects(string $slug, string $organisation, array &$foreign=[]): ?array {
+	private function liveObjects(string $slug, string $organisation, array &$foreign=[]): array|null {
 		$objects = [];
 		try {
 			for ($page = 0; $page < self::MAX_PAGES; $page++) {
