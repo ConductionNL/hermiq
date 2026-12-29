@@ -33,6 +33,8 @@ including its mobile apps, without shipping or modifying client code.
 
 #### Scenario: A user converses with an agent from Talk
 
+@e2e exclude answering in a Talk room needs a running Talk with the bot enabled, which no committed Playwright fixture provisions; covered by tests/Unit/Service/Talk/TalkTurnServiceTest.php::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (a turn from a room runs as the speaker, is recorded as typed in Talk and the answer is posted into that room under the room's agent) (phpunit)
+
 - GIVEN an agent opted in to Talk and a room where the Hermiq bot is enabled
 - WHEN a user addresses the agent in that room
 - THEN the system MUST answer in that room using Talk's normal message rendering
@@ -43,6 +45,8 @@ The system MUST bind a run's session to the Talk room its output was delivered i
 reply in that room continues that session rather than starting an empty one.
 
 #### Scenario: A cron report is answered from a phone
+
+@e2e exclude needs a running Talk and a scheduled run delivering into a room; covered by tests/Unit/Service/Talk/TalkTurnMirrorTest.php::testASessionWithARoomQueuesTheMirror (a session bound to a room queues the mirror of its question and answer) and tests/Unit/Service/Talk/TalkTurnServiceTest.php::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (a reply in the room runs a turn on the bound conversation) (phpunit)
 
 - GIVEN a scheduled agent run whose report was delivered to a Talk room
 - WHEN a user replies in that room asking a follow-up
@@ -217,7 +221,7 @@ binding rather than assuming a single result.
 - **WHEN** a participant sends an addressed message in that room
 - **THEN** the turn MUST be appended to that same conversation
 - **AND** the answer MUST be posted back into that room
-@e2e Live Talk round-trip: send a message in a bound room and assert the agent's answer appears in the same room and the turn is appended to the bound conversation.
+@e2e exclude a live Talk round-trip needs a running Talk with the bot enabled, which no committed Playwright fixture provisions; covered by tests/Unit/Service/Talk/TalkTurnServiceTest.php::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (the turn runs on the bound conversation as the speaker and the answer is posted into the same room) and tests/Unit/Service/Talk/TalkRoomBindingPerAgentTest.php::testEachAgentFindsItsOwnSession (a room token resolves to the session bound to it) (phpunit)
 
 #### Scenario: First contact opens and binds a session
 
