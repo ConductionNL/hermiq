@@ -189,29 +189,39 @@ class AnalyticsService implements AnalyticsServiceInterface
         // Ratings on the same boundary: only feedback on a visible agent counts.
         $rated = $this->feedbackStats->tally(visibleAgents: $visibleAgents, agentId: $agentId, perAgent: $totals['perAgent']);
 
-        return $this->assemble(totals: $totals, rated: $rated, agentId: $agentId);
+        return $this->scopeOf(agentId: $agentId) + $this->assemble(totals: $totals, rated: $rated);
 
     }//end computeAnalytics()
 
     /**
-     * Shape the analytics response from the run totals and the feedback tally.
+     * The scope of the response: the whole organisation, or the one agent the caller narrowed to.
      *
-     * @param array<string, mixed> $totals  The run totals from tallyRuns().
-     * @param array<string, mixed> $rated   The feedback tally with the per-agent rows.
-     * @param string|null          $agentId The agent the caller narrowed to, if any.
+     * @param string|null $agentId The agent the caller narrowed to, if any.
      *
-     * @return array<string, mixed> The analytics response.
+     * @return array{scope: string, agentId: string|null} The scope and the agent it names.
      */
-    private function assemble(array $totals, array $rated, ?string $agentId): array
+    private function scopeOf(?string $agentId): array
     {
         $scope = 'organisation';
         if ($agentId !== null && $agentId !== '') {
             $scope = 'agent';
         }
 
+        return ['scope' => $scope, 'agentId' => $agentId];
+
+    }//end scopeOf()
+
+    /**
+     * Shape the analytics figures from the run totals and the feedback tally.
+     *
+     * @param array<string, mixed> $totals The run totals from tallyRuns().
+     * @param array<string, mixed> $rated  The feedback tally with the per-agent rows.
+     *
+     * @return array<string, mixed> The analytics figures, without the scope.
+     */
+    private function assemble(array $totals, array $rated): array
+    {
         return [
-            'scope'           => $scope,
-            'agentId'         => $agentId,
             'totalRuns'       => $totals['totalRuns'],
             'successRuns'     => $totals['successRuns'],
             'successRate'     => $this->statistics->rate(numerator: $totals['successRuns'], denominator: $totals['totalRuns']),
@@ -219,14 +229,27 @@ class AnalyticsService implements AnalyticsServiceInterface
             'latency'         => $this->statistics->latency(durations: $totals['durations']),
             'perAgent'        => array_values($rated['perAgent']),
             'feedback'        => $rated['feedback'],
-            'tokens'          => $this->statistics->tokens(
-                recorded: $totals['tokensRecorded'],
-                prompt: $totals['promptTokens'],
-                completion: $totals['completionTokens']
-            ),
+            'tokens'          => $this->tokensOf(totals: $totals),
         ];
 
     }//end assemble()
+
+    /**
+     * The token figures of the run totals.
+     *
+     * @param array<string, mixed> $totals The run totals from tallyRuns().
+     *
+     * @return array<string, mixed> The token statistics.
+     */
+    private function tokensOf(array $totals): array
+    {
+        return $this->statistics->tokens(
+            recorded: $totals['tokensRecorded'],
+            prompt: $totals['promptTokens'],
+            completion: $totals['completionTokens']
+        );
+
+    }//end tokensOf()
 
     /**
      * Count the run entries of the visible agents.
