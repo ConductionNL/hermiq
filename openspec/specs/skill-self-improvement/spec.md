@@ -330,7 +330,7 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
 - THEN the skill's `frontmatter`/`body`/`files` MUST match version V's values
 - AND a brand-new version MUST be recorded, with version V's history entry unchanged
-- @e2e exclude covered by tests/Unit/Service/SkillVersionServiceTest.php::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit: the body is restored from the chosen version and exactly one new write is made) and ::testRollbackUnknownVersionThrowsWithoutWriting (an unknown version writes nothing)
+- @e2e tests/e2e/spec-coverage/skill-rollback.spec.ts; unit: tests/Unit/Service/SkillVersionServiceTest.php::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit: the body is restored from the chosen version and exactly one new write is made) and ::testRollbackUnknownVersionThrowsWithoutWriting (an unknown version writes nothing)
 
 #### Scenario: Rollback leaves non-versioned fields alone
 
@@ -339,7 +339,7 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner rolls back to version V
 - THEN `state`, `maturityLevel`, `levelEvidence`, and the GitHub provenance fields MUST
   retain their CURRENT values
-- @e2e exclude covered by tests/Unit/Service/SkillVersionServiceTest.php::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit: state, maturityLevel, levelEvidence, githubOwner and publishedAt keep their current values after the rollback)
+- @e2e tests/e2e/spec-coverage/skill-rollback.spec.ts; unit: tests/Unit/Service/SkillVersionServiceTest.php::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit: state, maturityLevel, levelEvidence, githubOwner and publishedAt keep their current values after the rollback)
 
 #### Scenario: Diff covers only the versioned field set
 

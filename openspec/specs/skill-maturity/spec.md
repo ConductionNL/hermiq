@@ -466,7 +466,7 @@ run's completion, and the displayed delta MUST NOT be conveyed by color alone.
 
 #### Scenario: No evidence shows an honest empty state
 
-- @e2e exclude covered by eval-and-maturity-mounted.spec.js::tells a skill with no evidence and no linked dataset how to get evidence, with no metric (vitest; the mounted card is read from its rendered text)
+- @e2e tests/e2e/spec-coverage/skill-evals.spec.ts; unit: eval-and-maturity-mounted.spec.js::tells a skill with no evidence and no linked dataset how to get evidence, with no metric (vitest; the mounted card is read from its rendered text)
 
 - GIVEN a skill with no `levelEvidence.l5` and no linked dataset
 - WHEN the owner opens `/skills/:id`
