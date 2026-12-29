@@ -1,10 +1,7 @@
 <?php
 
 /**
- * Unit tests for AnalyticsService::compareRuns() (observability-compare-two-runs).
- *
- * Two runs are compared only when both belong to agents the caller may see in the
- * run list; a run of any other agent is answered exactly like a run that does not exist.
+ * Unit tests for RunCompareService: the edge cases of comparing two runs that the AnalyticsService boundary test does not reach.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Service
