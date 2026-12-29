@@ -625,6 +625,9 @@ class EvalRunServiceTest extends TestCase {
 	/**
 	 * A pair case runs request A and request B as two turns, asks the judge once with both
 	 * answers, and keeps both answers and the reason on the case result (REQ-BIASEVAL-001).
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-pair-about-a-parking-permit-passes
+	 *
 	 * @return void
 	 */
 	public function testAPairCaseRunsTwoTurnsAndOneJudgeCall(): void {
