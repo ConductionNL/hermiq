@@ -2700,10 +2700,9 @@ class ScheduleService implements ScheduleServiceInterface {
 		$data = $record->data;
 		$dryRun = $record->dryRun;
 		try {
-			$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 			$agentId = (string)($data['agentId'] ?? '');
 
-			$context = $this->runAuditContext(record: $record, endedAt: $endedAt, agentId: $agentId);
+			$context = $this->runAuditContext(record: $record);
 
 			$this->persistRunAudit(schedule: $schedule, context: $context, agentId: $agentId);
 
@@ -2729,23 +2728,51 @@ class ScheduleService implements ScheduleServiceInterface {
 	}//end writeRunAudit()
 
 	/**
-	 * The audit entry's context: the run's outcome, timing, usage, steps and the
-	 * versions it ran against, with the summary and reference answers redacted
-	 * before the append-only write.
+	 * The audit entry's context: the run's outcome and timing, the state the run
+	 * left behind and what the record carries, merged into one entry.
 	 *
-	 * @param RunAuditRecord    $record  The run's record.
-	 * @param DateTimeImmutable $endedAt When the run ended.
-	 * @param string            $agentId The agent that ran.
+	 * @param RunAuditRecord $record The run's record.
 	 *
 	 * @return array<string, mixed> The context of the audit entry.
 	 */
-	private function runAuditContext(RunAuditRecord $record, DateTimeImmutable $endedAt, string $agentId): array {
+	private function runAuditContext(RunAuditRecord $record): array {
+		return array_merge(
+			$this->runOutcomeContext(record: $record),
+			$this->runStateContext(record: $record),
+			$this->runRecordContext(record: $record)
+		);
+	}//end runAuditContext()
+
+	/**
+	 * The run's status, agent and timing, measured at the moment the audit is written.
+	 *
+	 * @param RunAuditRecord $record The run's record.
+	 *
+	 * @return array<string, mixed> The outcome part of the audit context.
+	 */
+	private function runOutcomeContext(RunAuditRecord $record): array {
+		$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+
 		return [
 			'status' => (string)($record->data['lastStatus'] ?? 'unknown'),
-			'agentId' => $agentId,
+			'agentId' => (string)($record->data['agentId'] ?? ''),
 			'startedAt' => $record->startedAt->format('c'),
 			'endedAt' => $endedAt->format('c'),
 			'durationMs' => (((int)$endedAt->format('U') - (int)$record->startedAt->format('U')) * 1000),
+		];
+	}//end runOutcomeContext()
+
+	/**
+	 * What the run left behind: usage, identity, steps, provider, skills and version pins.
+	 *
+	 * @param RunAuditRecord $record The run's record.
+	 *
+	 * @return array<string, mixed> The run-state part of the audit context.
+	 */
+	private function runStateContext(RunAuditRecord $record): array {
+		$agentId = (string)($record->data['agentId'] ?? '');
+
+		return [
 			// Per-run LLM token/latency usage from OpenRegister's ChatService (run-analytics).
 			'usage' => $this->lastRunUsage,
 			// The identity that actually ran the turn — the schedule owner, unless
@@ -2756,11 +2783,6 @@ class ScheduleService implements ScheduleServiceInterface {
 			// frame) — lets a future delegation-tree view correlate a top-level
 			// run with any delegated sub-runs whose `parentRunId` references it.
 			'runId' => $this->lastRunId,
-			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
-			'summary' => $this->redactionService->redact($record->summary),
-			// Run-reliability: the attempt number within this occurrence's retry
-			// sequence (1 = first attempt), so run history can show each retry.
-			'attempt' => $record->attempt,
 			// Run-trace-observability: the run's ordered step timeline (empty for a
 			// gate-skip — no agent turn ran) and whether it includes any tool-type
 			// step (only ever true on the in-app Engine path; never fabricated).
@@ -2771,10 +2793,6 @@ class ScheduleService implements ScheduleServiceInterface {
 			'providerDisclosure' => $this->lastRunDisclosure,
 			// Models-several-models-per-turn: every attempt of the turn at a provider, in order.
 			'providerAttempts' => $this->lastRunProviderAttempts,
-			// Models-several-models-per-turn: the reference models' answers of an
-			// ensemble turn, kept on the run and never shown in the chat; redacted
-			// before the append-only write like the summary.
-			'referenceAnswers' => $this->redactedReferenceAnswers(),
 			// Skill-evals: the skill uuids the run-loop seam actually exposed to
 			// this run's context — persisted for EVERY run (not just evals) so
 			// skill-learnings can later attribute run outcomes to skills.
@@ -2783,6 +2801,27 @@ class ScheduleService implements ScheduleServiceInterface {
 			// (tools-agent-workspace-and-installed-tools): the versions as they stood
 			// when the run STARTED (skillVersions, agentVersion, buildId).
 			...$this->runAuditWriter->versionPins(agentId: $agentId, skillUuids: $this->lastRunSkillsUsed, startedAt: $record->startedAt),
+		];
+	}//end runStateContext()
+
+	/**
+	 * What the run's record carries: the redacted summary and answers, the attempt, the prompt and the dry-run marks.
+	 *
+	 * @param RunAuditRecord $record The run's record.
+	 *
+	 * @return array<string, mixed> The record part of the audit context.
+	 */
+	private function runRecordContext(RunAuditRecord $record): array {
+		return [
+			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
+			'summary' => $this->redactionService->redact($record->summary),
+			// Run-reliability: the attempt number within this occurrence's retry
+			// sequence (1 = first attempt), so run history can show each retry.
+			'attempt' => $record->attempt,
+			// Models-several-models-per-turn: the reference models' answers of an
+			// ensemble turn, kept on the run and never shown in the chat; redacted
+			// before the append-only write like the summary.
+			'referenceAnswers' => $this->redactedReferenceAnswers(),
 			// Run-replay-and-dry-run: the exact prompt text used for THIS run,
 			// persisted so a later replay is unaffected by any subsequent edit to
 			// the schedule's own `prompt` field — recorded for every run (real,
@@ -2794,7 +2833,7 @@ class ScheduleService implements ScheduleServiceInterface {
 			'dryRun' => $record->dryRun,
 			'replayOf' => $record->replayOf,
 		];
-	}//end runAuditContext()
+	}//end runRecordContext()
 
 	/**
 	 * Stamp the retention this run was promised, then write the audit entry.
