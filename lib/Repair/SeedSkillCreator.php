@@ -40,6 +40,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\Contracts\SeedFreshnessServiceInterface;
+use OCA\Hermiq\Repair\Seed\RefreshedSeedSkill;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
@@ -159,7 +160,7 @@ class SeedSkillCreator implements IRepairStep {
 					return;
 				}
 
-				$this->saveRefreshedSkill(objectService: $objectService, existing: $existing, refreshed: $refreshed);
+				$this->saveRefreshedSkill(objectService: $objectService, refreshed: new RefreshedSeedSkill(skill: $existing, payload: $refreshed));
 				$output->info('skill-creator seed already present — freshness refreshed.');
 				return;
 			}
