@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 
@@ -38,6 +39,7 @@ use PHPUnit\Framework\TestCase;
  * Alice's session through a share and Carol, who has no share, is refused.
  */
 #[CoversClass(SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 final class SessionReadAccessTest extends TestCase {
 
 	/**
