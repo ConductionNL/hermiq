@@ -114,6 +114,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 
 #### Scenario: Only one CLI process is spawned on the reply path
 
+@e2e exclude covered in part by `EngineTest::testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt` (phpunit): the first message of an untitled conversation gets its reply with no call to `generateConversationTitle` or `ensureUniqueTitle` on the reply's path and the naming is queued as a `ConversationTitleJob`, so the title's process is not spawned there. Not asserted: that exactly one `claude` process is spawned for the reply, because the response handler is doubled in that test
+
 - **GIVEN** one user message
 - **WHEN** the turn runs
 - **THEN** exactly one `claude` process MUST be spawned on the reply's critical path
