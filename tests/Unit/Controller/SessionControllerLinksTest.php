@@ -46,6 +46,7 @@ use Psr\Log\NullLogger;
  * Alice has sessions about `subsidiebesluit.docx` (file 24753) and one about
  * nothing; Bob owns one about it too and shares it with her.
  */
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
