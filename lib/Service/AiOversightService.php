@@ -454,20 +454,6 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return array<string, mixed> The advisory context.
      */
     private function advisoryContext(array $record): array {
-        // Both numbers stay NULL when the caller did not report them: a
-        // confidence of 0.0 and "no confidence reported" are different facts,
-        // and coercing the second into the first would invent certainty the
-        // model never claimed.
-        $confidence = null;
-        if (isset($record['confidence']) === true) {
-            $confidence = (float) $record['confidence'];
-        }
-
-        $responseTimeMs = null;
-        if (isset($record['responseTimeMs']) === true) {
-            $responseTimeMs = (int) $record['responseTimeMs'];
-        }
-
         return [
             'originApp'      => (string) $record['originApp'],
             'suggestionType' => (string) ($record['suggestionType'] ?? ''),
@@ -476,12 +462,29 @@ class AiOversightService implements AiOversightServiceInterface {
             'subjectId'      => (string) $record['subjectId'],
             'model'          => (string) ($record['model'] ?? ''),
             'suggestion'     => (string) ($record['suggestion'] ?? ''),
-            'confidence'     => $confidence,
             'actualValue'    => (string) ($record['actualValue'] ?? ''),
-            'responseTimeMs' => $responseTimeMs,
             'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
-        ];
+        ] + $this->reportedNumbers(record: $record);
 
     }//end advisoryContext()
+
+    /**
+     * The two numbers a caller may report with a suggestion.
+     *
+     * Both stay NULL when the caller did not report them: a confidence of 0.0 and
+     * "no confidence reported" are different facts, and coercing the second into
+     * the first would invent certainty the model never claimed.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array{confidence: float|null, responseTimeMs: int|null} The reported numbers.
+     */
+    private function reportedNumbers(array $record): array {
+        return [
+            'confidence'     => (isset($record['confidence']) === true) ? (float) $record['confidence'] : null,
+            'responseTimeMs' => (isset($record['responseTimeMs']) === true) ? (int) $record['responseTimeMs'] : null,
+        ];
+
+    }//end reportedNumbers()
 
 }//end class
