@@ -268,19 +268,15 @@
       <code><![CDATA[agentData]]></code>
       <code><![CDATA[cnAiContextFor]]></code>
       <code><![CDATA[createAgent]]></code>
-      <code><![CDATA[detectPiiSystemPrompt]]></code>
       <code><![CDATA[existingAgent]]></code>
       <code><![CDATA[filteredInput]]></code>
       <code><![CDATA[findOrCreateAgent]]></code>
       <code><![CDATA[findOrCreateDetectorAgent]]></code>
-      <code><![CDATA[hasSpanShape]]></code>
-      <code><![CDATA[parseDetectPiiReply]]></code>
       <code><![CDATA[provisionAgent]]></code>
       <code><![CDATA[renderContextData]]></code>
       <code><![CDATA[replyTo]]></code>
       <code><![CDATA[resolveConversation]]></code>
       <code><![CDATA[resolveGuardrailPolicy]]></code>
-      <code><![CDATA[validSpan]]></code>
       <code><![CDATA[validateContext]]></code>
       <code><![CDATA[validateDetectText]]></code>
       <code><![CDATA[validateMessage]]></code>
