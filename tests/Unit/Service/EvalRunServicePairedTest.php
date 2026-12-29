@@ -696,6 +696,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * skill) and both skillResults entries share the same joint numbers.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-joint-mode-yields-a-joint-delta-for-multiple-linked-skills
 	 */
 	public function testJointModeTwoSkillsShareJointNumbers(): void {
 		$overrides = [];
@@ -815,6 +817,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * object is never written at all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-completing-a-paired-run-stamps-l5-on-the-linked-skill
 	 */
 	public function testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward(): void {
 		$skillPayload = [
@@ -874,6 +878,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * written, and NO l5 evidence lands (failed runs write nothing).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-crash-between-halves-never-strips-the-agent
 	 */
 	public function testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence(): void {
 		$overrides = [];
@@ -929,6 +935,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * A gate-blocked paired run executes neither half and writes no evidence.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-blocked-paired-run-executes-neither-half
 	 */
 	public function testGateBlockedPairedRunExecutesNeitherHalf(): void {
 		$overrides = [];
@@ -957,6 +965,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * linked skill's evidence unchanged (scenario "A gate-blocked run writes no evidence").
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-gate-blocked-run-writes-no-evidence
 	 */
 	public function testKillSwitchBlockedPairedRunWritesNoEvidence(): void {
 		$overrides = [];
@@ -1009,6 +1019,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * run at 0.90 vs a paired with-half at 0.75 fails the 10pp gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-paired-run-regression-compares-against-a-previous-plain-run
 	 */
 	public function testRegressionGateComparesWithHalfAgainstPreviousPlainRun(): void {
 		$previous = $this->entity(
