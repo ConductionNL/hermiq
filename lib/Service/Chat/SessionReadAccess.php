@@ -69,22 +69,8 @@ class SessionReadAccess {
 	public function listReadable(string $userId): array {
 		$sessions = [];
 		foreach (['userId', 'participants'] as $field) {
-			$found = $this->objectService
-				->setRegister(SessionSchemas::REGISTER_SLUG)
-				->setSchema(SessionSchemas::CONVERSATION_SCHEMA)
-				->findAll(
-					config: [
-						'filters' => [$field => $userId],
-						'sort' => ['_updated' => 'DESC'],
-						'limit' => SessionSchemas::MAX_CONVERSATION_SCAN,
-					]
-				);
-			foreach ($found as $session) {
-				if (($session instanceof ObjectEntity) === true
-					&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
-				) {
-					$sessions[(string)$session->getUuid()] = $session;
-				}
+			foreach ($this->readableBy(field: $field, userId: $userId) as $session) {
+				$sessions[(string)$session->getUuid()] = $session;
 			}
 		}
 
@@ -96,6 +82,33 @@ class SessionReadAccess {
 
 		return $sessions;
 	}//end listReadable()
+
+	/**
+	 * The sessions whose given field names the user, kept only where the user may take a turn.
+	 *
+	 * @param string $field  The session field to match: `userId` or `participants`.
+	 * @param string $userId The caller.
+	 *
+	 * @return ObjectEntity[] The sessions the user may read.
+	 */
+	private function readableBy(string $field, string $userId): array {
+		$found = $this->objectService
+			->setRegister(SessionSchemas::REGISTER_SLUG)
+			->setSchema(SessionSchemas::CONVERSATION_SCHEMA)
+			->findAll(
+				config: [
+					'filters' => [$field => $userId],
+					'sort' => ['_updated' => 'DESC'],
+					'limit' => SessionSchemas::MAX_CONVERSATION_SCAN,
+				]
+			);
+
+		return array_filter(
+			$found,
+			fn ($session): bool => ($session instanceof ObjectEntity) === true
+				&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
+		);
+	}//end readableBy()
 
 	/**
 	 * How the caller reads the session through a share. `owner` covers the
