@@ -274,25 +274,45 @@ class SessionController extends Controller {
 	 */
 	private function buildHelpers(): array {
 		$archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
-		$serializer = new SessionSerializer(
+		$serializer = $this->buildSerializer();
+		$responses = new SessionResponses(logger: $this->logger);
+		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
+		$linkScope = new SessionLinkScope();
+		$projects = new SessionProjects(memoryService: $this->memoryService);
+		$readAccess = $this->buildReadAccess(archive: $archive);
+
+		return [$archive, $serializer, $responses, $bulk, $linkScope, $projects, $readAccess];
+	}//end buildHelpers()
+
+	/**
+	 * Build the serializer that turns a session into its response shape.
+	 *
+	 * @return SessionSerializer
+	 */
+	private function buildSerializer(): SessionSerializer {
+		return new SessionSerializer(
 			participation: $this->participation,
 			subject: $this->subject,
 			provenanceWriter: $this->provenanceWriter,
 			shares: $this->shares
 		);
-		$responses = new SessionResponses(logger: $this->logger);
-		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
-		$linkScope = new SessionLinkScope();
-		$projects = new SessionProjects(memoryService: $this->memoryService);
-		$readAccess = new SessionReadAccess(
+	}//end buildSerializer()
+
+	/**
+	 * Build the read access that decides which sessions the caller may list and open.
+	 *
+	 * @param SessionArchive $archive The session archive the read access looks sessions up in.
+	 *
+	 * @return SessionReadAccess
+	 */
+	private function buildReadAccess(SessionArchive $archive): SessionReadAccess {
+		return new SessionReadAccess(
 			objectService: $this->objectService,
 			participation: $this->participation,
 			archive: $archive,
 			shares: $this->shares
 		);
-
-		return [$archive, $serializer, $responses, $bulk, $linkScope, $projects, $readAccess];
-	}//end buildHelpers()
+	}//end buildReadAccess()
 
 	/**
 	 * List conversations for the current user.
