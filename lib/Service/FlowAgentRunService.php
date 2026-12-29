@@ -164,12 +164,6 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 	 *
 	 * @return bool Whether the agent run executed.
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) Gate-by-gate dispatch mirrors
-	 *   ScheduleService::dispatch()'s spec-mandated gate order in one linear method.
-	 * @SuppressWarnings(PHPMD.NPathComplexity)      Each branch is one oversight gate
-	 *   (subject identity, kill-switch, budget, approval) — the spec's own decision
-	 *   points, kept together so the ordering stays auditable.
-	 *
 	 * @spec openspec/changes/archive/2026-09-06-flow-agent-listener/tasks.md#2-flowagentrunservice-governed-dispatch
 	 */
 	private function dispatch(array $payload, bool $bypassApprovalGate): bool {
@@ -181,48 +175,59 @@ class FlowAgentRunService implements FlowAgentRunServiceInterface {
 		$organisation = (string)($object->getOrganisation() ?? '');
 		$agentId = (string)($payload['agent'] ?? '');
 
-		// GATE 1 — KILL-SWITCH (same TenantControl data source ScheduleService reads).
-		if ($organisation !== '' && $this->scheduleService->isOrganisationEngaged(organisation: $organisation) === true) {
-			$this->writeRunAudit(
-				object: $object,
-				outcome: new AgentRunOutcome(
-					status: 'skipped_killswitch',
-					summary: '',
-					payload: $payload
-				)
-			);
-			return false;
-		}
-
-		// GATE 1b — THE AGENT'S DEPARTMENT IS SWITCHED OFF (oversight-switch-ai-off-per-department).
-		if ($this->scheduleService->isAgentDepartmentOff(agentId: $agentId) === true) {
-			$this->writeRunAudit(
-				object: $object,
-				outcome: new AgentRunOutcome(
-					status: DepartmentSwitch::SKIPPED_STATUS,
-					summary: '',
-					payload: $payload
-				)
-			);
-			return false;
-		}
-
-		// GATE 2 — BUDGET HARD CAP (cost-guardrails), applied even to an authorised
-		// approval-bypass occurrence.
-		if ($this->budgetBlocks(organisation: $organisation, agentId: $agentId) === true) {
-			$this->writeRunAudit(object: $object, outcome: new AgentRunOutcome(status: 'skipped_budget', summary: '', payload: $payload));
+		$skipped = $this->skippedStatus(organisation: $organisation, agentId: $agentId);
+		if ($skipped !== null) {
+			$this->writeRunAudit(object: $object, outcome: new AgentRunOutcome(status: $skipped, summary: '', payload: $payload));
 			return false;
 		}
 
 		// GATE 3 — HUMAN APPROVAL (Art. 14). A gated, unauthorised occurrence does not run.
-		$requiresApproval = (bool)($payload['requiresApproval'] ?? false);
-		if ($bypassApprovalGate === false && $requiresApproval === true) {
+		if ($bypassApprovalGate === false && (bool)($payload['requiresApproval'] ?? false) === true) {
 			$this->holdForApproval(object: $object, payload: $payload);
 			return false;
 		}
 
 		return $this->runAgentAndWriteBack(object: $object, input: new FlowRunInput(payload: $payload, organisation: $organisation));
 	}//end dispatch()
+
+	/**
+	 * The audit status of the first gate that stops the run, or null when none does.
+	 *
+	 * @param string $organisation The triggering object's organisation.
+	 * @param string $agentId      The agent the payload names.
+	 *
+	 * @return string|null The skipped status, or null to go on to the approval gate.
+	 */
+	private function skippedStatus(string $organisation, string $agentId): ?string {
+		// GATE 1 — KILL-SWITCH (same TenantControl data source ScheduleService reads).
+		if ($this->killSwitchOn(organisation: $organisation) === true) {
+			return 'skipped_killswitch';
+		}
+
+		// GATE 1b — THE AGENT'S DEPARTMENT IS SWITCHED OFF (oversight-switch-ai-off-per-department).
+		if ($this->scheduleService->isAgentDepartmentOff(agentId: $agentId) === true) {
+			return DepartmentSwitch::SKIPPED_STATUS;
+		}
+
+		// GATE 2 — BUDGET HARD CAP (cost-guardrails), applied even to an authorised
+		// approval-bypass occurrence.
+		if ($this->budgetBlocks(organisation: $organisation, agentId: $agentId) === true) {
+			return 'skipped_budget';
+		}
+
+		return null;
+	}//end skippedStatus()
+
+	/**
+	 * Whether the organisation's kill-switch is engaged.
+	 *
+	 * @param string $organisation The triggering object's organisation, '' when it has none.
+	 *
+	 * @return bool
+	 */
+	private function killSwitchOn(string $organisation): bool {
+		return $organisation !== '' && $this->scheduleService->isOrganisationEngaged(organisation: $organisation) === true;
+	}//end killSwitchOn()
 
 	/**
 	 * The triggering object named by the payload, read without RBAC. A payload
