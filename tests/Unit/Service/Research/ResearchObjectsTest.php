@@ -31,6 +31,8 @@ use RuntimeException;
 
 /**
  * Tests for ResearchObjects.
+ *
+ * @covers \OCA\Hermiq\Service\Research\ResearchObjects
  */
 class ResearchObjectsTest extends TestCase {
 
