@@ -109,6 +109,13 @@ final class McpRunControllerTest extends TestCase {
 	private ?RunToolCallCounter $toolCallCounter = null;
 
 	/**
+	 * The run step recorder the controller is built with; a fresh mock when a test sets none.
+	 *
+	 * @var RunStepBus|null
+	 */
+	private ?RunStepBus $stepBus = null;
+
+	/**
 	 * The throttler to build the controller with.
 	 *
 	 * @return IThrottler
@@ -152,7 +159,7 @@ final class McpRunControllerTest extends TestCase {
 		$userManager->method('get')->willReturn($user);
 		$userSession = $this->createMock(IUserSession::class);
 
-		return new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $search, $userManager, $userSession, $this->throttlerFor(), $this->createMock(RunStepBus::class), new NullLogger(), $body, $this->toolCallCounter) extends McpRunController {
+		return new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $search, $userManager, $userSession, $this->throttlerFor(), ($this->stepBus ?? $this->createMock(RunStepBus::class)), new NullLogger(), $body, $this->toolCallCounter) extends McpRunController {
 			// phpcs:ignore
 			public function __construct(
 				$request,
@@ -587,6 +594,94 @@ final class McpRunControllerTest extends TestCase {
 		$this->assertSame('text', $data['result']['content'][0]['type']);
 
 	}//end testToolsCallGrantedToolDispatchesAndMapsRefusal()
+
+	/**
+	 * A granted tool call runs through the governed invoker and is recorded on the run trace
+	 * with its tool name, arguments and the invoker's result.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
+	 */
+	public function testAGrantedToolCallIsRecordedOnTheRunTrace(): void {
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($this->catalog());
+
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('find')->willReturn($this->agent());
+
+		$functionInfo = new class {
+			public string $name = 'openregister_contact_search';
+			public function callWithArguments(array $args): string {
+				return '{"results":[{"name":"Ada"}]}';
+			}
+		};
+		$toolLoop = $this->createMock(ToolLoop::class);
+		$toolLoop->method('buildFunctionInfos')->willReturn([$functionInfo]);
+
+		$bus = $this->createMock(RunStepBus::class);
+		$bus->expects($this->once())->method('record')->with('', 'openregister_contact_search', ['q' => 'ada', 'agentId' => 'agent-1'], '{"results":[{"name":"Ada"}]}', $this->anything());
+		$this->stepBus = $bus;
+
+		$controller = $this->controller(
+			'Bearer good',
+			'{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"openregister_contact_search","arguments":{"q":"ada"}}}',
+			$this->tokens('good'),
+			$objects,
+			$facade,
+			$toolLoop,
+			$this->createMock(ToolSearchService::class)
+		);
+
+		$data = $controller->handle()->getData();
+		$this->assertFalse($data['result']['isError'] ?? false);
+		$this->assertStringContainsString('Ada', (string)json_encode($data['result']));
+
+	}//end testAGrantedToolCallIsRecordedOnTheRunTrace()
+
+	/**
+	 * A governed dispatch that throws is recorded as an error step and answered with a
+	 * generic message, so no exception detail reaches the model.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-a-tool-call-is-governed-not-passed-through
+	 */
+	public function testAThrowingToolDispatchIsRecordedAsAnErrorWithoutLeakingDetail(): void {
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($this->catalog());
+
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('find')->willReturn($this->agent());
+
+		$functionInfo = new class {
+			public string $name = 'openregister_contact_search';
+			public function callWithArguments(array $args): string {
+				throw new \RuntimeException('secret internal detail');
+			}
+		};
+		$toolLoop = $this->createMock(ToolLoop::class);
+		$toolLoop->method('buildFunctionInfos')->willReturn([$functionInfo]);
+
+		$bus = $this->createMock(RunStepBus::class);
+		$bus->expects($this->once())->method('record')->with('', 'openregister_contact_search', $this->anything(), 'The tool call could not be completed.', $this->anything(), 'error');
+		$this->stepBus = $bus;
+
+		$controller = $this->controller(
+			'Bearer good',
+			'{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"openregister_contact_search","arguments":{"q":"x"}}}',
+			$this->tokens('good'),
+			$objects,
+			$facade,
+			$toolLoop,
+			$this->createMock(ToolSearchService::class)
+		);
+
+		$data = $controller->handle()->getData();
+		$this->assertTrue($data['result']['isError']);
+		$this->assertStringNotContainsString('secret internal detail', (string)json_encode($data));
+
+	}//end testAThrowingToolDispatchIsRecordedAsAnErrorWithoutLeakingDetail()
 
 	/**
 	 * The agent's tool call cap holds on the CLI runner's MCP path: when the run

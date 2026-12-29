@@ -51,6 +51,8 @@ only through Hermiq's governed dispatch.
 
 #### Scenario: a tool call is governed, not passed through
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsCallGrantedToolDispatchesAndMapsRefusal (a granted call goes through the governed dispatch and a refusal comes back as isError), ::testAGrantedToolCallIsRecordedOnTheRunTrace (the call is recorded on the run trace with its tool, arguments and result) and ::testAThrowingToolDispatchIsRecordedAsAnErrorWithoutLeakingDetail (a failed dispatch is recorded as an error and shows no exception detail) (phpunit)
+
 - **GIVEN** a `cli`-mode run whose agent is granted a tool the org's guardrail policy classifies `confirm`
 - **WHEN** the CLI calls `tools/call` for that tool
 - **THEN** the call is routed through `FacadeToolInvoker` and the approval gate is enforced
