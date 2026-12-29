@@ -569,7 +569,11 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 
 		$reasons = [];
 		if ($passed === false) {
+			// Learnings exist but none were consolidated: name the missing step.
 			$reasons[] = 'no learnings activity';
+			if ($count > 0) {
+				$reasons = ['learnings not consolidated'];
+			}
 		}
 
 		return [
