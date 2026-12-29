@@ -68,6 +68,7 @@ success rate, average latency, and total tokens.
 - THEN the KPI widget calls the analytics endpoint with this agent's id
 - AND the displayed totals reflect only this agent's runs, not the tenant-wide totals shown
   on the `RunAnalytics` dashboard
+- @e2e exclude covered by tests/vitest/agent-detail-kpi-scope.spec.js 'scopes every tile to the current agent through the analytics endpoint' (vitest)
 
 ### Requirement: A skills attach or detach custom widget manages the agent's skill installs
 
