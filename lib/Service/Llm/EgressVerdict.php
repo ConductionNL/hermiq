@@ -111,28 +111,10 @@ class EgressVerdict {
 		// guard already has for the admin-configured search endpoint, on an EXACT
 		// host:port match, and `webFetch` is untouched — it calls the guard with its
 		// own arguments and never with this flag.
-		$verdict = $this->judge(host: $host, port: $port);
-
-		return [
-			'allowed' => $verdict['allowed'],
-			'code' => $verdict['code'],
-			'message' => $verdict['message'],
-		];
-	}//end policy()
-
-	/**
-	 * The guard's verdict on a destination under the admin's fetch lists.
-	 *
-	 * @param string $host The destination host.
-	 * @param int    $port The destination port.
-	 *
-	 * @return array<string, mixed> The guard's verdict.
-	 */
-	private function judge(string $host, int $port): array {
 		$isGovernanceOrigin = $this->mcpEndpoint->matches(host: $host, port: $port);
 		$config = $this->settingsHandler->getWebResearchSettingsOnly();
 
-		return $this->guard->assertSafe(
+		$verdict = $this->guard->assertSafe(
 			url: 'https://' . $host . ':' . $port . '/',
 			isAdminConfiguredEndpoint: $isGovernanceOrigin,
 			allowlist: (array)($config['fetchAllowlist'] ?? []),
@@ -140,5 +122,10 @@ class EgressVerdict {
 			allowInsecureHttp: (bool)($config['allowInsecureHttp'] ?? false)
 		);
 
-	}//end judge()
+		return [
+			'allowed' => $verdict['allowed'],
+			'code' => $verdict['code'],
+			'message' => $verdict['message'],
+		];
+	}//end policy()
 }//end class
