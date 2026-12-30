@@ -83,8 +83,31 @@ class RemoteAgentService {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
 	 */
 	public function register(array $input): array {
-		['name' => $name, 'source' => $source, 'slug' => $slug] = $this->registrable(input: $input);
+		$name   = trim((string) ($input['name'] ?? ''));
+		$source = trim((string) ($input['source'] ?? ''));
+		if ($name === '' || $source === '') {
+			throw new InvalidArgumentException('A remote agent needs a name and an integriq source.');
+		}
+
+		// The handle: lower case, letters, digits and dashes, and free.
+		$slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) ($input['slug'] ?? $name))), '-');
+		if ($slug === '' || $this->findBySlug(slug: $slug) !== null) {
+			throw new InvalidArgumentException(sprintf('The handle "%s" is taken or empty.', $slug));
+		}
+
 		$card = $this->a2a->fetchCard(sourceId: $source);
+
+		// The card as kept: name, description, url, version and the skills' ids, names and descriptions.
+		$skills = [];
+		foreach ((array) ($card['skills'] ?? []) as $skill) {
+			if (is_array($skill) === true) {
+				$skills[] = [
+					'id'          => (string) ($skill['id'] ?? ''),
+					'name'        => (string) ($skill['name'] ?? ''),
+					'description' => (string) ($skill['description'] ?? ''),
+				];
+			}
+		}
 
 		$saved = $this->objectService->saveObject(
 			object: [
@@ -92,7 +115,13 @@ class RemoteAgentService {
 				'slug'        => $slug,
 				'description' => trim((string) ($input['description'] ?? ($card['description'] ?? ''))),
 				'source'      => $source,
-				'agentCard'   => self::cardSnapshot(card: $card),
+				'agentCard'   => [
+					'name'        => (string) ($card['name'] ?? ''),
+					'description' => (string) ($card['description'] ?? ''),
+					'url'         => (string) ($card['url'] ?? ''),
+					'version'     => (string) ($card['version'] ?? ''),
+					'skills'      => $skills,
+				],
 				'enabled'     => false,
 			],
 			options: new ObjectSaveOptions(
@@ -104,30 +133,6 @@ class RemoteAgentService {
 
 		return self::toArray(object: $saved);
 	}//end register()
-
-	/**
-	 * The name, source and free handle of a registration, or a refusal.
-	 *
-	 * @param array<string, mixed> $input The registration fields.
-	 *
-	 * @return array{name: string, source: string, slug: string}
-	 *
-	 * @throws InvalidArgumentException When the name or source is missing, or the slug is taken.
-	 */
-	private function registrable(array $input): array {
-		$name   = trim((string) ($input['name'] ?? ''));
-		$source = trim((string) ($input['source'] ?? ''));
-		if ($name === '' || $source === '') {
-			throw new InvalidArgumentException('A remote agent needs a name and an integriq source.');
-		}
-
-		$slug = self::slugOf(value: (string) ($input['slug'] ?? $name));
-		if ($slug === '' || $this->findBySlug(slug: $slug) !== null) {
-			throw new InvalidArgumentException(sprintf('The handle "%s" is taken or empty.', $slug));
-		}
-
-		return ['name' => $name, 'source' => $source, 'slug' => $slug];
-	}//end registrable()
 
 	/**
 	 * Every registered remote agent.
@@ -243,45 +248,6 @@ class RemoteAgentService {
 
 		return null;
 	}//end findBySlug()
-
-	/**
-	 * The card as kept: name, description, url and the skills' names and descriptions.
-	 *
-	 * @param array<string, mixed> $card The fetched card.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private static function cardSnapshot(array $card): array {
-		$skills = [];
-		foreach ((array) ($card['skills'] ?? []) as $skill) {
-			if (is_array($skill) === true) {
-				$skills[] = [
-					'id'          => (string) ($skill['id'] ?? ''),
-					'name'        => (string) ($skill['name'] ?? ''),
-					'description' => (string) ($skill['description'] ?? ''),
-				];
-			}
-		}
-
-		return [
-			'name'        => (string) ($card['name'] ?? ''),
-			'description' => (string) ($card['description'] ?? ''),
-			'url'         => (string) ($card['url'] ?? ''),
-			'version'     => (string) ($card['version'] ?? ''),
-			'skills'      => $skills,
-		];
-	}//end cardSnapshot()
-
-	/**
-	 * A handle from a name: lower case, letters, digits and dashes.
-	 *
-	 * @param string $value The name or requested handle.
-	 *
-	 * @return string
-	 */
-	private static function slugOf(string $value): string {
-		return trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($value)), '-');
-	}//end slugOf()
 
 	/**
 	 * A remote agent by id, or null.
