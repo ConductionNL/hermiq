@@ -612,11 +612,6 @@
       <code><![CDATA[withMessage]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Intake/IntakeSettings.php">
-    <UnusedMethod>
-      <code><![CDATA[storedThreshold]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/KnowledgeBase/KnowledgeBaseScopeResolver.php">
     <UnusedMethod>
       <code><![CDATA[objectScope]]></code>
