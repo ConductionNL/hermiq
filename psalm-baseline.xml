@@ -617,11 +617,6 @@
       <code><![CDATA[storedThreshold]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/KnowledgeBase/KnowledgeBaseScopeResolver.php">
-    <UnusedMethod>
-      <code><![CDATA[objectScope]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/KnowledgeBase/KnowledgeBaseService.php">
     <UnusedMethod>
       <code><![CDATA[assertWithinLimits]]></code>
