@@ -33,6 +33,8 @@ function deniedBuiltins() {
 	return argv[at + 1].split(',')
 }
 
+// @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-denylist-is-unchanged-by-this-capability
+// @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-shell-built-in-would-expose-both-live-secrets
 test('every shell and filesystem built-in stays denied', () => {
 	const denied = deniedBuiltins()
 	for (const name of [
@@ -52,6 +54,7 @@ test('every shell and filesystem built-in stays denied', () => {
 	}
 })
 
+// @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-tool-search-stays-available
 test('tool search stays available, or the governed tools become unreachable', () => {
 	assert.equal(deniedBuiltins().includes('ToolSearch'), false)
 })

@@ -67,6 +67,8 @@ class AdminSettingsFormTest extends TestCase {
 	 * hermiq itself as its only parameter.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/admin-ui/spec.md#scenario-admin-opens-the-apps-settings-section
 	 */
 	public function testRendersTheAdminTemplateWithTheHermiqVersion(): void {
 		$appManager = $this->createMock(IAppManager::class);

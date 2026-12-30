@@ -54,6 +54,7 @@ agents within their organisation, and MUST NOT show data belonging to a differen
 - WHEN a tenant admin of organisation A opens the aggregated analytics view
 - THEN the system MUST show combined metrics for all three of organisation A's agents
 - AND the system MUST NOT include run data from any other organisation
+- @e2e exclude covered by AnalyticsServiceTest::testAggregatesAndScopesToCallersSchedules (phpunit: combined metrics across the caller's agents, a foreign schedule's runs left out) and AnalyticsFeedbackTest::testThePerAgentRowsCarryTheCountsOnTheTenantBoundary (phpunit)
 
 ### Requirement: A cross-agent run list, on the same tenant boundary as the metrics
 
@@ -97,6 +98,7 @@ the metrics and absent from every list.
 - **WHEN** the recipient follows that link
 - **THEN** the system MUST open a surface showing that schedule's runs
 - **AND** the system MUST NOT resolve the link to an unrelated page
+- @e2e exclude covered by DeliveryServiceNoticeGoldenTest::testScheduleAlerts and RunDoneNotifierTest::testTheOwnerWhoAskedIsToldTheAgentAndTheResult (phpunit: the delivered link is /apps/hermiq/runs?schedule=<uuid>, a route the manifest declares) and tests/vitest/tenant-ops-and-runs.spec.js::loads the first page and the agents, keeping a compare target from the route (vitest: the Runs page narrows its list to that schedule's runs)
 
 ### Requirement: Pre-run cost estimate derived from trailing per-agent run history
 The system MUST derive a pre-run cost/token estimate for a given agent from that agent's own
@@ -141,11 +143,13 @@ run (see `multi-tenant-ops`'s budget hard-cap requirement).
 - GIVEN the owner of "Permit helper", whose answers got three thumbs up and one thumbs down
 - WHEN they open the agent page
 - THEN the "Rated helpful" tile shows 75% with 3 up and 1 down
+- @e2e exclude the agent page widget is mounted without a browser; covered by tests/vitest/agent-ratings-widget.spec.js (shows the share rated helpful with the thumbs up and down)
 
 #### Scenario: The dashboard compares agents
 - GIVEN two agents with ratings
 - WHEN a user opens the dashboard
 - THEN the per-agent breakdown shows the thumbs up and thumbs down for each agent beside its runs
+- @e2e exclude the per-agent counts are computed server side; covered by AnalyticsFeedbackTest::testThePerAgentRowsCarryTheCountsOnTheTenantBoundary (phpunit)
 
 ### Requirement: An agent owner reads the latest low ratings (REQ-FBSTAT-002)
 
@@ -155,6 +159,7 @@ The agent page MUST list the last ten thumbs-down ratings that carry a comment, 
 - GIVEN a thumbs down on "Permit helper" with the comment "Gave the old opening hours"
 - WHEN the owner opens the agent page
 - THEN "Latest low ratings" lists "Gave the old opening hours" with its date
+- @e2e exclude the agent page widget is mounted without a browser; covered by tests/vitest/agent-ratings-widget.spec.js (lists the latest thumbs-down comments with their date, never the rater) and AnalyticsFeedbackTest::testLatestLowRatingsAreNewestFirstWithoutTheRater (phpunit)
 
 #### Scenario: A user without access
 - GIVEN a private agent the user may not read

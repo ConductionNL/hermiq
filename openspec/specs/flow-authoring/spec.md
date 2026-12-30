@@ -45,12 +45,18 @@ endpoints. It SHALL NOT define a flow store, a flow schema, a flow controller or
 a flow execution endpoint of its own.
 
 #### Scenario: The flow list comes from the engine's store
+@e2e exclude an API request and a register definition, nothing to click; covered by tests/vitest/flowStore.spec.js ('lists flows from the engine endpoint for this app and consults nothing else' and 'defines no flow schema in its register') (vitest)
+
+@e2e exclude covered by tests/vitest/flow-engine-store.spec.js ('is requested from the engine, scoped to this app' and 'consults no hermiq register or schema', vitest); a list request to another address or a hermiq flow schema fails it
 
 - **WHEN** hermiq lists flows
 - **THEN** it requests `/apps/openregister/api/flows?app=hermiq`
 - **AND** no hermiq register or schema is consulted
 
 #### Scenario: Running a flow uses the engine's endpoint
+@e2e exclude partly covered by tests/vitest/flowStore.spec.js ('has no flow controller and no flow route of its own') (vitest): no hermiq-owned flow or execution route exists. The post to /api/flows/{id}/run is made by the shared flow page and is not driven here.
+
+@e2e exclude covered by tests/vitest/flow-engine-store.spec.js ('has no route whose address is a flow address' and 'has no flow controller', vitest): hermiq owns no execution route, so a run goes to the engine; adding a hermiq flow route or controller fails it. That the engine's run endpoint is the one called is the engine's UI, not asserted here
 
 - **WHEN** a user runs a flow
 - **THEN** hermiq posts to `/apps/openregister/api/flows/{id}/run`
@@ -90,9 +96,11 @@ the role is expressed by the absence of the affordance and not only by colour.
 
 #### Scenario: A start node has no in-port
 
-- **GIVEN** a node no edge points at
+- **GIVEN** a node whose step type is registered as a trigger
 - **WHEN** the flow is opened
 - **THEN** it has an out-port and no in-port
+- **AND** a step that no edge points at but is not a trigger keeps its in-port, so it can still be wired up
+@e2e exclude the canvas is nextcloud-vue's; the port rule is covered there by tests/components/CnFlowDetailPorts.spec.js 'gives a trigger an exit and no entry' and 'marks a step nothing is wired to on BOTH ends' (it keeps both ports), and tests/components/CnFlowPorts.spec.js 'gives a trigger NO entry — a run starts there' (jest, nextcloud-vue), and hermiq's own hand-off of a stored flow to that canvas by tests/e2e/flow-canvas-round-trip.spec.ts
 
 #### Scenario: An exit node cannot originate a connection
 
@@ -100,6 +108,7 @@ the role is expressed by the absence of the affordance and not only by colour.
 - **WHEN** the flow is opened
 - **THEN** it has an in-port and no out-port
 - **AND** no connection can be dragged out of it
+@e2e exclude the canvas is nextcloud-vue's; covered there by tests/components/CnFlowDetailPorts.spec.js 'gives an end step an entry and no exit' and tests/components/CnFlowPorts.spec.js 'gives an end step NO exit — the flow stops there' (jest, nextcloud-vue)
 
 ### Requirement: A routing node has one out-port per branch (REQ-FA-005)
 

@@ -1210,6 +1210,7 @@ class HermiqToolProviderTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-memory-tools/specs/agent-memory/spec.md#requirement-agent-self-service-memory-recall-tool
+	 * @spec openspec/specs/agent-memory/spec.md#scenario-an-agent-recalls-relevant-memory-and-history
 	 */
 	public function testRecallMemoryMergesEntriesAndSessionTurns(): void {
 		$memoryService = $this->createMock(MemoryService::class);

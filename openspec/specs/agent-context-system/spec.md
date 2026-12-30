@@ -61,3 +61,4 @@ system prompt, ahead of the per-turn RAG/CnAiContext content.
 - **WHEN** the agent processes a chat turn
 - **THEN** the system prompt MUST contain T
 - **AND** T MUST appear before the turn's RAG context block
+- @e2e exclude the system prompt is not visible in a page; covered by EngineTest::testTheAssembledContextIsHandedToTheResponseAsThePreamble, TurnSystemPromptTest::testRetrievedContextIsAppendedLast and ContextAssemblerTest::testAssembleForAgentConcatenatesAndNoOps (phpunit)

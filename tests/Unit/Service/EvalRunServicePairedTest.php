@@ -330,9 +330,9 @@ class EvalRunServicePairedTest extends TestCase {
 	 *
 	 * @return ScheduleService
 	 */
-	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a'): ScheduleService {
+	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a', bool $engaged = false): ScheduleService {
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->method('isOrganisationEngaged')->willReturn(false);
+		$schedule->method('isOrganisationEngaged')->willReturn($engaged);
 		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (
 				string $owner,
@@ -629,6 +629,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * records the exposed skill uuids as skillsUsed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-both-halves-tokens-land-in-one-budget-sum
 	 */
 	public function testJointPairedRunRecordsBothHalvesAndDelta(): void {
 		$overrides = [];
@@ -694,6 +696,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * skill) and both skillResults entries share the same joint numbers.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-joint-mode-yields-a-joint-delta-for-multiple-linked-skills
 	 */
 	public function testJointModeTwoSkillsShareJointNumbers(): void {
 		$overrides = [];
@@ -737,6 +741,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * halves' tokens land in the ONE budget sum; l5 carries mode per-skill.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-per-skill-halves-all-land-in-one-budget-sum
 	 */
 	public function testPerSkillModeRunsOneWithoutHalfPerSkill(): void {
 		$overrides = [];
@@ -811,6 +817,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * object is never written at all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-completing-a-paired-run-stamps-l5-on-the-linked-skill
 	 */
 	public function testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward(): void {
 		$skillPayload = [
@@ -870,6 +878,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * written, and NO l5 evidence lands (failed runs write nothing).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-crash-between-halves-never-strips-the-agent
 	 */
 	public function testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence(): void {
 		$overrides = [];
@@ -925,6 +935,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * A gate-blocked paired run executes neither half and writes no evidence.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-blocked-paired-run-executes-neither-half
 	 */
 	public function testGateBlockedPairedRunExecutesNeitherHalf(): void {
 		$overrides = [];
@@ -947,6 +959,37 @@ class EvalRunServicePairedTest extends TestCase {
 		$this->assertCount(0, $objectService->savesFor('agentskill'));
 
 	}//end testGateBlockedPairedRunExecutesNeitherHalf()
+
+	/**
+	 * A paired run the kill-switch blocks executes neither half and leaves every
+	 * linked skill's evidence unchanged (scenario "A gate-blocked run writes no evidence").
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-gate-blocked-run-writes-no-evidence
+	 */
+	public function testKillSwitchBlockedPairedRunWritesNoEvidence(): void {
+		$overrides = [];
+		$schedule = $this->scheduleService($overrides, engaged: true);
+
+		$budget = $this->createMock(BudgetService::class);
+		$budget->expects($this->never())->method('isBlocked');
+
+		$objectService = new RecordingObjectService(
+			objects: [
+				'agent-uuid' => $this->entity('agent-uuid', ['name' => 'demo-agent', 'skillInstalls' => []]),
+			]
+		);
+		$service = $this->service(objectService: $objectService, schedule: $schedule, budget: $budget);
+
+		$result = $service->run($this->dataset($this->cases(2), skillRefs: ['skill-a', 'skill-b']), $this->agent(), baseline: true);
+
+		$this->assertSame('blocked_killswitch', $result['status']);
+		$this->assertCount(0, $overrides);
+		$this->assertCount(0, $objectService->savesFor('agentskill'));
+		$this->assertCount(0, $objectService->savesFor('agent'));
+
+	}//end testKillSwitchBlockedPairedRunWritesNoEvidence()
 
 	/**
 	 * Baseline mode on a dataset without linked skills is rejected before any
@@ -976,6 +1019,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * run at 0.90 vs a paired with-half at 0.75 fails the 10pp gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-paired-run-regression-compares-against-a-previous-plain-run
 	 */
 	public function testRegressionGateComparesWithHalfAgainstPreviousPlainRun(): void {
 		$previous = $this->entity(

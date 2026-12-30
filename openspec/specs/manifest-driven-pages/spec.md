@@ -12,18 +12,22 @@ reserved empty grid cells (ADR-062).
 
 #### Scenario: Visiting an agent's detail route renders the grid
 
+
 - GIVEN an authenticated user with access to an agent
 - WHEN they navigate to `/agents/:id`
 - THEN `CnPageRenderer` dispatches to `CnDetailPage` with `config.register:"hermiq"` and
   `config.schema:"agent"`
 - AND every widget in `config.layout[]` occupies exactly its declared `gridWidth` ×
   `gridHeight` with no widget left without a `gridHeight` sized to its content
+- e2e: `tests/e2e/spec-coverage/agent-detail-route.spec.ts`
+- e2e: `tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts`
 
 #### Scenario: A missing or inaccessible agent still shows a graceful empty state
 
 - GIVEN an agent id that does not exist or is not visible to the caller
 - WHEN the page loads
 - THEN the page shows an empty/not-found state instead of throwing an unhandled error
+- e2e: `tests/e2e/spec-coverage/agent-detail-route.spec.ts`
 
 ### Requirement: Agent core config fields are editable via a data widget with tools excluded
 
@@ -41,6 +45,7 @@ this widget's `content.include[]`.
 - THEN the change is persisted through the same `agentStore` save path the widget already
   uses
 - AND the `tools` field does NOT appear in this widget
+- e2e: `tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts`
 
 #### Scenario: Editing tools uses the existing Edit-agent modal
 
@@ -63,6 +68,7 @@ success rate, average latency, and total tokens.
 - THEN the KPI widget calls the analytics endpoint with this agent's id
 - AND the displayed totals reflect only this agent's runs, not the tenant-wide totals shown
   on the `RunAnalytics` dashboard
+- @e2e exclude covered by tests/vitest/agent-detail-kpi-scope.spec.js 'scopes every tile to the current agent through the analytics endpoint' (vitest)
 
 ### Requirement: A skills attach or detach custom widget manages the agent's skill installs
 
@@ -115,6 +121,7 @@ reveal); and shows the last dry-run/replay preview outcome.
 - WHEN the user clicks "Dry run"
 - THEN every side-effecting tool call is reported as `would-have-called`, never invoked
 - AND the preview outcome renders in this same widget
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'renders a dry-run preview and dismisses it' (vitest): a `would-have-called` step shows as "would have called", under the note "Nothing was changed: side-effecting tools were reported, not executed.", in the same widget. That the engine invokes no tool in a dry run is the server's rule, covered on the PHP side.
 
 #### Scenario: Run now surfaces a graceful error without breaking the page
 
@@ -122,6 +129,7 @@ reveal); and shows the last dry-run/replay preview outcome.
 - WHEN the user clicks "Run now"
 - THEN the error renders as a dismissible note within this widget
 - AND the run is still recorded in run history (REQ-007)
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'shows a run error and dismisses it' (vitest): an error answer renders as a note in the widget and Dismiss clears it. That the run is still recorded in history is the server's side and is not asserted by this test.
 
 ### Requirement: A run-history custom widget MUST show run history with per-row trace expand, re-run, and replay
 
@@ -147,6 +155,7 @@ dry run.
 - THEN a "Re-run" action is shown
 - AND it dispatches through the same run-now path as the widget's page-level "Run now"
   action (no separate endpoint)
+@e2e exclude a rendered-widget behaviour with a mocked API; covered by tests/vitest/run-widgets-rendered.spec.js 'offers Re-run only on a dead-lettered run and runs the schedule from it' (vitest), which counts one Re-run button among the rows and checks it calls the schedule's run-now (`runScheduleNow`), and fails when the dead-letter condition in AgentRunHistoryWidget.vue is changed.
 
 ### Requirement: Header actions open their modal via a registry-resolved open-modal action
 
@@ -233,6 +242,7 @@ history (pass rate, regression-gate result, status).
 
 #### Scenario: The dataset list has no per-row run controls
 
+
 - GIVEN the eval dataset list page
 - WHEN it renders
 - THEN no agent picker or "Run" control appears in the list itself — those controls exist
@@ -246,6 +256,8 @@ leave an orphaned `customComponents.js`/`registry.js` import after a `type:"cust
 removed.
 
 #### Scenario: Removing a custom page removes its registry entry in the same commit
+@e2e exclude a repository rule about files, nothing to click; covered by tests/vitest/manifestPageShapes.spec.js ('has no custom component entry and no view file') (vitest). That check:registry passes is run by CI, not by this test.
+
 
 - GIVEN `AgentDetail`'s manifest page entry changes from `type:"custom"` to `type:"detail"`
 - WHEN the change is committed

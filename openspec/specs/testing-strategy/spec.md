@@ -24,3 +24,5 @@ makes assertions — not a documentation-screenshot skeleton excluded via `testI
   checked for a corresponding `*ControllerTest.php`
 - **THEN** each MUST have one, with at least 3 test methods per ADR-008's minimum
 
+@e2e exclude a repository check, not a browser flow; covered by tests/Unit/Controller/SkillMarketplaceControllerTest.php and MemoryControllerTest.php (21 test methods each), and by OrganisationOpsControllerTest.php (22), OrganisationOpsControllerUncoveredPathsTest.php (10) and OrganisationOpsControllerAccessGoldenTest.php (3) (phpunit). `TenantOpsController` was renamed `OrganisationOpsController`; the requirement text still uses the old name.
+

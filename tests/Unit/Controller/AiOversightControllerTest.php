@@ -98,6 +98,8 @@ class AiOversightControllerTest extends TestCase {
      * An allowed reader gets the subject's records.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testAllowedReaderGetsTheRecords(): void {
         $this->signIn(uid: 'alice');
@@ -119,6 +121,8 @@ class AiOversightControllerTest extends TestCase {
      * A denied reader gets 403 and nothing is read.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testDeniedReaderGetsForbiddenAndNothingIsRead(): void {
         $this->signIn(uid: 'mallory');
