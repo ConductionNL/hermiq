@@ -770,11 +770,6 @@
       <code><![CDATA[noun]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Research/ResearchStarter.php">
-    <UnusedMethod>
-      <code><![CDATA[ownRun]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/RunComparator.php">
     <UnusedMethod>
       <code><![CDATA[align]]></code>
