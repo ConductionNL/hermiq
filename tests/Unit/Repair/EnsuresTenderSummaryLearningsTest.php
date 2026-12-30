@@ -19,9 +19,11 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\Attributes\CoversTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversTrait(\OCA\Hermiq\Repair\EnsuresTenderSummaryLearnings::class)]
+#[UsesClass(LearningsSeedTarget::class)]
 class EnsuresTenderSummaryLearningsTest extends TestCase {
 
 	/**
