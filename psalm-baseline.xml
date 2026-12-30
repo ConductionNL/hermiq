@@ -8,26 +8,11 @@
       <code><![CDATA[key]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/KnowledgeBase/KnowledgeBaseScopeResolver.php">
-    <UnusedMethod>
-      <code><![CDATA[objectScope]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
     <TaintedSSRF>
       <code><![CDATA[$loop->url]]></code>
       <code><![CDATA[$url]]></code>
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
-  </file>
-  <file src="lib/Service/Redaction/VendorKeyRedactor.php">
-    <UnusedMethod>
-      <code><![CDATA[extractLiteralPrefix]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Research/CitationCheck.php">
-    <UnusedMethod>
-      <code><![CDATA[noun]]></code>
-    </UnusedMethod>
   </file>
 </files>

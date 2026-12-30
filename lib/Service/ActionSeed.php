@@ -156,8 +156,10 @@ class ActionSeed {
 	 * The decoded seed file, or an empty array when it is missing or malformed.
 	 *
 	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/action-authorization/spec.md#requirement-an-administrator-edits-the-action-matrix-on-the-tenant-management-page-req-actmx-001
 	 */
-	private function seed(): array {
+	public function seed(): array {
 		if ($this->seed !== null) {
 			return $this->seed;
 		}
