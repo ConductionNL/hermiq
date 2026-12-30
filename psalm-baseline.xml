@@ -1092,11 +1092,6 @@
       <code><![CDATA[openRegisterAvailable]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ToolInvocationRows.php">
-    <UnusedMethod>
-      <code><![CDATA[bound]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ToolOversight/ToolCallMarks.php">
     <UnusedMethod>
       <code><![CDATA[marksOf]]></code>
