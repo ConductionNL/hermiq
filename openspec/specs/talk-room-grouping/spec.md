@@ -51,7 +51,7 @@ tag for a user who already has one.
 - **WHEN** two binds for the same user race to create the tag
 - **THEN** exactly one tag MUST exist afterwards
 - **AND** neither bind MUST fail
-@e2e exclude Requires a deliberate race that cannot be driven through the UI; asserted by a unit test on the resolver's conflict handling.
+@e2e exclude Requires a deliberate race that cannot be driven through the UI; covered by tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testAConflictingCreateUsesTheRacedTag (phpunit: a create that conflicts re-reads the tag the race made, files the room under it and logs nothing)
 
 ### Requirement: A bound agent room is filed under each participant's Hermiq tag
 
@@ -115,14 +115,14 @@ logged.
 - **WHEN** an agent room is bound
 - **THEN** the bind MUST succeed
 - **AND** grouping MUST be skipped without error
-@e2e exclude Requires an older Talk than the environment provides; asserted by unit test on the capability probe.
+@e2e exclude Requires an older Talk than the environment provides; covered in part by tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testUnsupportedOrEmptyTokenFilesNothing (phpunit: without tag support grouping files nothing and raises no error); that the bind itself still succeeds is the binding's own test and is not asserted here
 
 #### Scenario: A tag failure does not fail the bind
 
 - **GIVEN** a tag assignment that fails
 - **WHEN** an agent room is bound
 - **THEN** the bind MUST still succeed and the room MUST still function for chat
-@e2e exclude Requires an injected tag-API failure; asserted by unit test.
+@e2e exclude Requires an injected tag-API failure; covered in part by tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testAnUnreachableTagServiceIsLoggedPerUser and ::testAFailedCreateWithoutARaceIsLogged (phpunit: the failure is logged, grouping answers 0 and nothing is thrown); that the bind itself still succeeds is not asserted here
 
 ### Requirement: A room Hermiq creates for a session is filed at creation
 
