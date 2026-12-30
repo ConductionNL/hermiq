@@ -43,6 +43,7 @@ use Stringable;
  * @spec openspec/specs/settings-management/spec.md#req-cfg-003-reload-configuration-from-json-file-admin-only
  */
 #[CoversClass(\OCA\Hermiq\Service\SettingsService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\OpenRegisterAppImport::class)]
 class SettingsLoadConfigurationGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/settings-load-configuration.json';
