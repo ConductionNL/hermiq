@@ -1114,11 +1114,6 @@
       <code><![CDATA[dummyHash]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Workspace/ForgeEgressPolicy.php">
-    <UnusedMethod>
-      <code><![CDATA[findAgent]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
     <UnusedMethod>
       <code><![CDATA[folderFor]]></code>
