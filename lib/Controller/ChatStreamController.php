@@ -750,9 +750,28 @@ class ChatStreamController extends Controller {
 	 */
 	protected function emitSseEvent(string $eventType, array $payload): void {
 		echo 'event: ' . $eventType . "\n";
-		echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";
+		echo $this->sseDataLine(payload: $payload);
 		flush();
 	}//end emitSseEvent()
+
+	/**
+	 * Encode one SSE data line for a payload, ending the event with a blank line.
+	 *
+	 * The stream is served as text/event-stream with nosniff (emitSseHeaders), so a
+	 * browser never renders it as HTML; the client reads each line as JSON.
+	 *
+	 * @param array<string, mixed> $payload JSON-encodable payload.
+	 *
+	 * @return string The `data:` line followed by the event's closing blank line.
+	 *
+	 * @psalm-taint-escape html
+	 * @psalm-taint-escape has_quotes
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-2
+	 */
+	protected function sseDataLine(array $payload): string {
+		return 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";
+	}//end sseDataLine()
 
 	/**
 	 * Current wall-clock seconds as a float. Production returns
@@ -833,7 +852,7 @@ class ChatStreamController extends Controller {
 	}//end clearOutputBuffers()
 
 	/**
-	 * Emit the three SSE response headers. Extracted so tests can skip
+	 * Emit the SSE response headers. Extracted so tests can skip
 	 * (header() emits a "headers already sent" warning under PHPUnit
 	 * because the test runner has already written output).
 	 *
@@ -845,6 +864,7 @@ class ChatStreamController extends Controller {
 		header('Content-Type: text/event-stream');
 		header('Cache-Control: no-cache');
 		header('X-Accel-Buffering: no');
+		header('X-Content-Type-Options: nosniff');
 	}//end emitSseHeaders()
 
 	/**
