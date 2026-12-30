@@ -287,11 +287,6 @@
       <code><![CDATA[folderIn]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Chat/ChatCliWarmer.php">
-    <UnusedMethod>
-      <code><![CDATA[driverFor]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionArchive.php">
     <UnusedMethod>
       <code><![CDATA[parentKeyOf]]></code>
