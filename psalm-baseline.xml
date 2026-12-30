@@ -338,13 +338,6 @@
       <code><![CDATA[withCoverage]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ComputerUse/ComputerRunGrant.php">
-    <UnusedMethod>
-      <code><![CDATA[grantRecord]]></code>
-      <code><![CDATA[isApprovedAction]]></code>
-      <code><![CDATA[moment]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ComputerUse/ComputerTargetService.php">
     <UnusedMethod>
       <code><![CDATA[normalised]]></code>
