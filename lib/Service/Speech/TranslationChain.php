@@ -291,38 +291,13 @@ class TranslationChain {
 			$source = (string)($record['detectedLanguage'] ?? '');
 		}
 
-		$file = $this->saveSpoken(
-			uid: $uid,
-			audio: $audio,
-			source: $source,
-			target: (string)($record['targetLanguage'] ?? '')
-		);
-		$this->markSpoken(file: $file);
-
-		return [
-			'fileId' => (int)$file->getId(),
-			'name' => $file->getName(),
-			'path' => TranslatedAudioFiles::FOLDER . '/' . $file->getName(),
-			'mimeType' => 'audio/wav',
-			'size' => (int)$file->getSize(),
-		];
-	}//end keep()
-
-	/**
-	 * Write the spoken translation to the user's Files.
-	 *
-	 * @param string $uid    The user.
-	 * @param string $audio  The audio bytes.
-	 * @param string $source The source language.
-	 * @param string $target The target language.
-	 *
-	 * @return \OCP\Files\File The saved file.
-	 *
-	 * @throws SpeechTranslationException With not_saved.
-	 */
-	private function saveSpoken(string $uid, string $audio, string $source, string $target): \OCP\Files\File {
 		try {
-			return $this->files->save(uid: $uid, bytes: $audio, sourceLanguage: $source, targetLanguage: $target);
+			$file = $this->files->save(
+				uid: $uid,
+				bytes: $audio,
+				sourceLanguage: $source,
+				targetLanguage: (string)($record['targetLanguage'] ?? '')
+			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[TranslationChain] The spoken translation could not be saved',
@@ -330,18 +305,7 @@ class TranslationChain {
 			);
 			throw new SpeechTranslationException('not_saved', 'The spoken translation could not be saved in your Files.');
 		}
-	}//end saveSpoken()
 
-	/**
-	 * Mark the saved file as agent-authored, deleting it when the mark fails.
-	 *
-	 * @param \OCP\Files\File $file The saved file.
-	 *
-	 * @return void
-	 *
-	 * @throws SpeechTranslationException With marking_failed.
-	 */
-	private function markSpoken(\OCP\Files\File $file): void {
 		try {
 			$this->marker->markFile(fileId: (int)$file->getId());
 		} catch (ArtefactMarkingFailedException $e) {
@@ -352,7 +316,15 @@ class TranslationChain {
 				'The spoken translation could not be marked as agent-authored, so it was not kept.'
 			);
 		}
-	}//end markSpoken()
+
+		return [
+			'fileId' => (int)$file->getId(),
+			'name' => $file->getName(),
+			'path' => TranslatedAudioFiles::FOLDER . '/' . $file->getName(),
+			'mimeType' => 'audio/wav',
+			'size' => (int)$file->getSize(),
+		];
+	}//end keep()
 
 	/**
 	 * Refuse no audio, a recording above the transcript cap's audio budget, and malformed language codes.
