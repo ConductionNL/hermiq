@@ -55,7 +55,6 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionSharedViews::class)]
 #[CoversClass(SessionController::class)]
-#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(SessionCollaborators::class)]
 #[UsesClass(SessionSubject::class)]
 #[UsesClass(MemoryService::class)]

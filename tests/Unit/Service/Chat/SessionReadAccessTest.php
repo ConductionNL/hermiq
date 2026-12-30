@@ -40,7 +40,6 @@ use PHPUnit\Framework\TestCase;
  */
 #[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 #[CoversClass(SessionReadAccess::class)]
-#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 final class SessionReadAccessTest extends TestCase {
 
 	/**
