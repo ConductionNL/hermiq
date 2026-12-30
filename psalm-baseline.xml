@@ -1059,11 +1059,6 @@
       <code><![CDATA[reconstructAsOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Speech/SpeechVoiceMap.php">
-    <UnusedMethod>
-      <code><![CDATA[assertEntry]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Speech/TranslatedAudioFiles.php">
     <UnusedMethod>
       <code><![CDATA[fileName]]></code>
