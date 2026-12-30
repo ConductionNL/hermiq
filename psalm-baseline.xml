@@ -188,11 +188,6 @@
       <code><![CDATA[withoutSortKey]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/AnswerCache/AnswerCacheService.php">
-    <UnusedMethod>
-      <code><![CDATA[entryIdsOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/AppAssistantResolver.php">
     <UnusedMethod>
       <code><![CDATA[agentPage]]></code>
