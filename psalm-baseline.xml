@@ -78,13 +78,6 @@
       <code><![CDATA[filtered]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Agent/StartFields.php">
-    <UnusedMethod>
-      <code><![CDATA[isDate]]></code>
-      <code><![CDATA[problemWith]]></code>
-      <code><![CDATA[typeProblem]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/AgentBuildService.php">
     <UnusedMethod>
       <code><![CDATA[changedSince]]></code>
