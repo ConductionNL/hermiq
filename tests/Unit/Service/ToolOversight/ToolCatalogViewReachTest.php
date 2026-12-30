@@ -43,9 +43,9 @@ class ToolCatalogViewReachTest extends TestCase {
 	 * @return array<int, array<string, mixed>> The catalogue entries.
 	 */
 	private function entries(array $descriptors): array {
-		$registry = $this->createMock(originalClassName: ToolRegistryFacade::class);
+		$registry = $this->createMock(type: ToolRegistryFacade::class);
 		$registry->method('listTools')->willReturn($descriptors);
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueInt')->willReturn(30);
 
 		$agent = new ObjectEntity();

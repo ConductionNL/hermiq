@@ -35,11 +35,11 @@ final class TurnHandoffsTest extends TestCase {
 
 	public function testARunFlowResultGoesToTheFlowHandoffs(): void {
 		$turn  = new FlowTurn('agent-1', 'conversation-1', 'alice');
-		$flows = $this->createMock(originalClassName: FlowHandoffs::class);
+		$flows = $this->createMock(type: FlowHandoffs::class);
 		$flows->expects($this->once())->method('afterRunFlow')
 			->with(['flow' => 'f1'], ['ok' => true], $turn)
 			->willReturn('from-flows');
-		$remote = $this->createMock(originalClassName: RemoteTasks::class);
+		$remote = $this->createMock(type: RemoteTasks::class);
 		$remote->expects($this->never())->method('afterAsk');
 
 		$handoffs = new TurnHandoffs($flows, $remote);
@@ -49,9 +49,9 @@ final class TurnHandoffsTest extends TestCase {
 
 	public function testAnAskRemoteAgentResultGoesToTheRemoteTasks(): void {
 		$turn  = new FlowTurn('agent-1', 'conversation-1', 'alice');
-		$flows = $this->createMock(originalClassName: FlowHandoffs::class);
+		$flows = $this->createMock(type: FlowHandoffs::class);
 		$flows->expects($this->never())->method('afterRunFlow');
-		$remote = $this->createMock(originalClassName: RemoteTasks::class);
+		$remote = $this->createMock(type: RemoteTasks::class);
 		$remote->expects($this->once())->method('afterAsk')->with('answer', $turn)->willReturn('from-remote');
 
 		$handoffs = new TurnHandoffs($flows, $remote);
@@ -61,9 +61,9 @@ final class TurnHandoffsTest extends TestCase {
 
 	public function testAnyOtherToolResultPassesThroughUnchanged(): void {
 		$turn  = new FlowTurn('agent-1', 'conversation-1', 'alice');
-		$flows = $this->createMock(originalClassName: FlowHandoffs::class);
+		$flows = $this->createMock(type: FlowHandoffs::class);
 		$flows->expects($this->never())->method('afterRunFlow');
-		$remote = $this->createMock(originalClassName: RemoteTasks::class);
+		$remote = $this->createMock(type: RemoteTasks::class);
 		$remote->expects($this->never())->method('afterAsk');
 		$result = ['rows' => [1, 2]];
 
