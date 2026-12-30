@@ -1119,11 +1119,6 @@
       <code><![CDATA[findAgent]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Workspace/WorkspaceFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[folderFor]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Workspace/WorkspaceTree.php">
     <UnusedMethod>
       <code><![CDATA[assertArchivePaths]]></code>
