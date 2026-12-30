@@ -304,12 +304,6 @@
       <code><![CDATA[tenantBudgets]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/BundleSelection.php">
-    <UnusedMethod>
-      <code><![CDATA[capOrDuplicate]]></code>
-      <code><![CDATA[refusal]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/AttachmentStore.php">
     <UnusedMethod>
       <code><![CDATA[acceptedType]]></code>
