@@ -744,11 +744,6 @@
       <code><![CDATA[subscriptionTo]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Research/CitationCheck.php">
-    <UnusedMethod>
-      <code><![CDATA[noun]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/RunComparator.php">
     <UnusedMethod>
       <code><![CDATA[align]]></code>
