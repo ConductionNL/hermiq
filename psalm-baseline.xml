@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="7.17.0@b5ea40db593f3acc7a4a20cc1a9bd338ce3bd405">
-  <file src="lib/Middleware/Support/ApiPathAliases.php">
-    <UnusedMethod>
-      <code><![CDATA[alias]]></code>
-      <code><![CDATA[aliases]]></code>
-      <code><![CDATA[insertionPoint]]></code>
-      <code><![CDATA[key]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
     <TaintedSSRF>
       <code><![CDATA[$loop->url]]></code>

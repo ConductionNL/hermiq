@@ -87,7 +87,7 @@ is the approval's resolved reviewer.
 - **WHEN** a bot invocation arrives whose URL is not one of Hermiq's per-agent bot URLs
 - **THEN** neither listener MUST act on it
 - **AND** no turn and no approval decision MUST result
-@e2e exclude Requires dispatching a foreign bot invocation, which no UI can produce; asserted by unit tests on both listeners' guards.
+@e2e exclude Requires dispatching a foreign bot invocation, which no UI can produce; covered by tests/Unit/Listener/TalkBotInvokeListenerTest.php::testForeignBotIsIgnored and tests/Unit/Listener/TalkApprovalReactionListenerTest.php::testForeignBotIsIgnored (phpunit: neither listener acts)
 
 #### Scenario: A reaction still requires the resolved reviewer
 
@@ -156,7 +156,7 @@ not own. A rename failure MUST NOT fail the session rename.
 - **GIVEN** a session bound to a room Hermiq did not create
 - **WHEN** the session's title is changed
 - **THEN** the room's name MUST NOT change
-@e2e exclude Absence-of-mutation on a spreed-owned room; asserted by unit test on the rename path.
+@e2e exclude covered by tests/Unit/Service/Talk/TalkSessionRoomTest.php::testABoundRoomIsNeverRenamed (phpunit: a bound room, or one with no recorded origin, is never renamed and Talk is not called)
 
 ### Requirement: Room participants become session participants
 

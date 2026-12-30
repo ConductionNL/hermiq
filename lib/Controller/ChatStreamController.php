@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Controller;
 
+use OCA\Hermiq\Controller\Support\SseDataLine;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
@@ -752,28 +753,9 @@ class ChatStreamController extends Controller {
 	 */
 	protected function emitSseEvent(string $eventType, array $payload): void {
 		echo 'event: ' . $eventType . "\n";
-		echo $this->sseDataLine(payload: $payload);
+		echo SseDataLine::encode(payload: $payload);
 		flush();
 	}//end emitSseEvent()
-
-	/**
-	 * Encode one SSE data line for a payload, ending the event with a blank line.
-	 *
-	 * The stream is served as text/event-stream with nosniff (emitSseHeaders), so a
-	 * browser never renders it as HTML; the client reads each line as JSON.
-	 *
-	 * @param array<string, mixed> $payload JSON-encodable payload.
-	 *
-	 * @return string The `data:` line followed by the event's closing blank line.
-	 *
-	 * @psalm-taint-escape html
-	 * @psalm-taint-escape has_quotes
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-2
-	 */
-	protected function sseDataLine(array $payload): string {
-		return 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";
-	}//end sseDataLine()
 
 	/**
 	 * Current wall-clock seconds as a float. Production returns

@@ -822,6 +822,78 @@ class DeliveryServiceTest extends TestCase {
 	}//end testNotificationChannel()
 
 	/**
+	 * A report that lands in Note-to-self (no target room, no default room) leaves
+	 * the conversation it came from without a room binding.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/talk-delivery/spec.md#scenario-note-to-self-delivery-leaves-the-conversation-unbound
+	 */
+	public function testNoteToSelfDeliveryLeavesTheConversationUnbound(): void {
+		$this->talkBroker->method('hasBackend')->willReturn(true);
+
+		$manager = $this->createMock(Manager::class);
+		$manager->expects($this->never())->method('getRoomForUserByToken');
+
+		$noteToSelf = $this->createMock(NoteToSelfService::class);
+		$noteToSelf->expects($this->once())
+			->method('ensureNoteToSelfExistsForUser')
+			->with('alice')
+			->willReturn($this->createMock(Room::class));
+
+		$participantService = $this->createMock(ParticipantService::class);
+		$participantService->method('getParticipant')->willReturn($this->createMock(Participant::class));
+
+		$chatManager = $this->createMock(ChatManager::class);
+		$chatManager->expects($this->once())->method('sendMessage');
+
+		$this->services = [
+			Manager::class => $manager,
+			NoteToSelfService::class => $noteToSelf,
+			ParticipantService::class => $participantService,
+			ChatManager::class => $chatManager,
+		];
+
+		$this->talkRoomBinding->expects($this->never())->method('bindByUuid');
+
+		$result = $this->service->deliver(
+			channel: 'talk',
+			output: 'Note to self please',
+			schedule: $this->schedule(['deliver' => 'talk', 'deliverTarget' => '']),
+			conversationUuid: 'conv-1'
+		);
+
+		$this->assertTrue($result->isDelivered());
+		$this->assertSame('talk', $result->getChannel());
+
+	}//end testNoteToSelfDeliveryLeavesTheConversationUnbound()
+
+	/**
+	 * A report delivered as a notification leaves the conversation it came from
+	 * without a room binding.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/talk-delivery/spec.md#scenario-notification-delivery-leaves-the-conversation-unbound
+	 */
+	public function testNotificationDeliveryLeavesTheConversationUnbound(): void {
+		$this->notificationManager->method('createNotification')->willReturn($this->notificationMock());
+		$this->notificationManager->expects($this->once())->method('notify');
+		$this->talkRoomBinding->expects($this->never())->method('bindByUuid');
+
+		$result = $this->service->deliver(
+			channel: 'notification',
+			output: 'Weekly digest',
+			schedule: $this->schedule(['deliver' => 'notification']),
+			conversationUuid: 'conv-1'
+		);
+
+		$this->assertTrue($result->isDelivered());
+		$this->assertSame('notification', $result->getChannel());
+
+	}//end testNotificationDeliveryLeavesTheConversationUnbound()
+
+	/**
 	 * deliver=none performs no delivery.
 	 *
 	 * @return void
