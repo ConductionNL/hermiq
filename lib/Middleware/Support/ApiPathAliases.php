@@ -157,6 +157,8 @@ final class ApiPathAliases {
 	 *
 	 * @return array<string,array<array-key,mixed>> The declaration with the aliases added to `routes`.
 	 *
+	 * @psalm-api Called by appinfo/routes.php, which psalm does not scan.
+	 *
 	 * @spec openspec/specs/api-contract/spec.md
 	 */
 	public static function withVersionedAliases(array $routes): array {
@@ -192,20 +194,37 @@ final class ApiPathAliases {
 	/**
 	 * The `/api/v1/` aliases of the deprecated routes, minus those the app already declares.
 	 *
+	 * A renamed route's alias also yields to the alias of the route that has the
+	 * new name: the deprecated `/api/conversations` routes and the `/api/sessions`
+	 * routes would otherwise both register `/api/v1/sessions`.
+	 *
 	 * @param list<array<array-key,mixed>> $routes The declared routes.
 	 *
 	 * @return list<array<array-key,mixed>> The aliases, in the order of the routes they copy.
 	 */
 	private static function aliases(array $routes): array {
-		$declared = [];
+		$taken = [];
 		foreach ($routes as $route) {
-			$declared[self::key(route: $route)] = true;
+			$taken[self::key(route: $route)] = true;
+		}
+
+		foreach ($routes as $route) {
+			$url   = '/'.ltrim((string) ($route['url'] ?? ''), '/');
+			$alias = self::alias(route: $route);
+			if ($alias !== null && self::renamed(path: $url) === $url) {
+				$taken[self::key(route: $alias)] = true;
+			}
 		}
 
 		$aliases = [];
 		foreach ($routes as $route) {
 			$alias = self::alias(route: $route);
-			if ($alias !== null && isset($declared[self::key(route: $alias)]) === false) {
+			if ($alias === null) {
+				continue;
+			}
+
+			$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
+			if (self::renamed(path: $url) === $url || isset($taken[self::key(route: $alias)]) === false) {
 				$aliases[] = $alias;
 			}
 		}
@@ -230,7 +249,7 @@ final class ApiPathAliases {
 			$route,
 			[
 				'url'     => self::versioned(path: self::renamed(path: $url)),
-				'postfix' => ($route['postfix'] ?? '').'v1',
+				'postfix' => ($route['postfix'] ?? '').'V1',
 			]
 		);
 	}//end alias()
