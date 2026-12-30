@@ -42,7 +42,7 @@ arguments/results the original design was protecting against. -->
   `action`, `user`, `organisation`, timestamp, and a hash chained to the previous entry
 - AND that entry's step timeline MUST include one step per tool call, each carrying the
   tool name, start/end timestamps, duration, and outcome (`ok`/`error`)
-- @e2e exclude a scheduled run is a background job with no screen of its own; covered by ScheduleServiceTest::testSuccessfulRunWritesRunAuditEntry (exactly one entry, with action, status and timestamps) and ScheduleServiceTest::testEngineFlagOnCapturesToolStepsFromCollector (a step per tool call) (phpunit)
+- @e2e exclude A scheduled run is a background job with no screen of its own; covered by ScheduleServiceTest::testAScheduledRunWithTwoToolCallsIsAuditedOnceWithOneStepPerCall (one run entry, one step per tool call with name, start, end, duration and outcome), ScheduleServiceTest::testSuccessfulRunWritesRunAuditEntry (exactly one entry, with action, status and timestamps) and ScheduleServiceTest::testEngineFlagOnCapturesToolStepsFromCollector (a step per tool call) (phpunit). The user, organisation, timestamp and hash chain are stamped by OpenRegister's AuditTrail, not by hermiq, and are tested there.
 
 #### Scenario: A web-research tool call's trace step shows its target
 - GIVEN a scheduled agent run that calls `hermiq.webFetch` with a URL

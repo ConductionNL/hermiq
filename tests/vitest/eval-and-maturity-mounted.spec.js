@@ -61,12 +61,12 @@ function t(app, text, vars = {}) {
  * Mount a widget on the route of object x1 and let it load.
  *
  * @param {object} component The widget.
- * @param {object} stubs Child stubs to override; `{ Name: false }` renders that child for real.
+ * @param {object} stubs Child components to render (false) or stub, on top of shallowMount's.
  * @return {Promise<object>} The wrapper.
  */
 async function mountIt(component, stubs = {}) {
 	const w = shallowMount(component, {
-		global: { stubs, mocks: { t, $route: { params: { id: 'x1' } } } },
+		global: { mocks: { t, $route: { params: { id: 'x1' } } }, stubs },
 	})
 	await flushPromises()
 	return w
@@ -173,16 +173,8 @@ describe('EvalRunPanelWidget mounted', () => {
 						passRateWithout: 0.5,
 						baselineDelta: 0.3,
 						baselineResults: [
-							{
-								caseIndex: 0,
-								passed: true,
-								prompt: 'Summarise the memo',
-							},
-							{
-								caseIndex: 1,
-								passed: false,
-								prompt: 'List the deadlines',
-							},
+							{ caseIndex: 0, passed: true, prompt: 'Summarise the memo' },
+							{ caseIndex: 1, passed: false, prompt: 'List the deadlines' },
 						],
 					},
 				],
@@ -192,6 +184,7 @@ describe('EvalRunPanelWidget mounted', () => {
 				],
 			},
 		])
+		// The case lines are EvalCaseResultItem rows; render them so their text shows.
 		const w = await mountIt(EvalRunPanelWidget, { EvalCaseResultItem: false })
 		w.vm.toggleExpanded('r1')
 		await w.vm.$nextTick()
