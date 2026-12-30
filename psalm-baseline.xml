@@ -1097,13 +1097,6 @@
       <code><![CDATA[bound]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ToolOversight/ToolCallMarks.php">
-    <UnusedMethod>
-      <code><![CDATA[marksOf]]></code>
-      <code><![CDATA[newMark]]></code>
-      <code><![CDATA[saveMarks]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/WebResearch/WebResearchSettingsHandler.php">
     <UnusedMethod>
       <code><![CDATA[mergeSettings]]></code>
