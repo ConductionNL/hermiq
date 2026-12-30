@@ -584,11 +584,6 @@
       <code><![CDATA[runUuidOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Handoff/WebhookHandoffs.php">
-    <UnusedMethod>
-      <code><![CDATA[waitsWithToken]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Intake/IntakeService.php">
     <UnusedMethod>
       <code><![CDATA[abstentionReason]]></code>
