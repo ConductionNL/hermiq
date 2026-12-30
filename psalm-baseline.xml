@@ -693,11 +693,6 @@
       <code><![CDATA[warmupParams]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Llm/EgressVerdict.php">
-    <UnusedMethod>
-      <code><![CDATA[judge]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/GovernedMcpEndpoint.php">
     <UnusedMethod>
       <code><![CDATA[portOf]]></code>
