@@ -194,11 +194,11 @@ class AnalyticsService implements AnalyticsServiceInterface
     }//end computeAnalytics()
 
     /**
-     * The scope of the response: the whole organisation, or the one agent the caller narrowed to.
+     * The scope of an analytics response: the organisation, or the one agent the caller narrowed to.
      *
      * @param string|null $agentId The agent the caller narrowed to, if any.
      *
-     * @return array{scope: string, agentId: string|null} The scope and the agent it names.
+     * @return array{scope: string, agentId: string|null}
      */
     private function scopeOf(?string $agentId): array
     {
@@ -217,7 +217,7 @@ class AnalyticsService implements AnalyticsServiceInterface
      * @param array<string, mixed> $totals The run totals from tallyRuns().
      * @param array<string, mixed> $rated  The feedback tally with the per-agent rows.
      *
-     * @return array<string, mixed> The analytics figures, without the scope.
+     * @return array<string, mixed> The analytics figures, after the scope.
      */
     private function assemble(array $totals, array $rated): array
     {
@@ -239,7 +239,7 @@ class AnalyticsService implements AnalyticsServiceInterface
      *
      * @param array<string, mixed> $totals The run totals from tallyRuns().
      *
-     * @return array<string, mixed> The token statistics.
+     * @return array<string, mixed> The token figures.
      */
     private function tokensOf(array $totals): array
     {
@@ -446,7 +446,7 @@ class AnalyticsService implements AnalyticsServiceInterface
     ): array {
         $visibleAgents = $this->loadVisibleAgents(agentId: $agentId);
         if ($visibleAgents === []) {
-            return $this->runPage(results: [], total: 0, limit: $limit, offset: $offset);
+            return $this->runPage(results: [], paging: ['total' => 0, 'limit' => $limit, 'offset' => $offset]);
         }
 
         $rows = $this->newestFirst(rows: $this->runRows(visibleAgents: $visibleAgents, status: $status));
@@ -459,9 +459,7 @@ class AnalyticsService implements AnalyticsServiceInterface
 
         return $this->runPage(
             results: array_map($this->withoutSortKey(...), $paged),
-            total: $total,
-            limit: $limit,
-            offset: $offset
+            paging: ['total' => $total, 'limit' => $limit, 'offset' => $offset]
         );
 
     }//end listRuns()
@@ -469,21 +467,15 @@ class AnalyticsService implements AnalyticsServiceInterface
     /**
      * Wrap one page of run rows with its paging figures.
      *
-     * @param array<int, array<string, mixed>> $results The rows of this page.
-     * @param int                              $total   The run count before paging.
-     * @param int                              $limit   The page size asked for.
-     * @param int                              $offset  The rows skipped.
+     * @param array<int, array<string, mixed>>         $results The rows of this page.
+     * @param array{total: int, limit: int, offset: int} $paging  The run count before paging, the page size asked for
+     *                                                            and the rows skipped.
      *
      * @return array<string, mixed> The page envelope.
      */
-    private function runPage(array $results, int $total, int $limit, int $offset): array
+    private function runPage(array $results, array $paging): array
     {
-        return [
-            'results' => $results,
-            'total'   => $total,
-            'limit'   => $limit,
-            'offset'  => $offset,
-        ];
+        return ['results' => $results] + $paging;
 
     }//end runPage()
 

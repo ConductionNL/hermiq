@@ -602,34 +602,8 @@ class WebhookAgentRunService implements WebhookAgentRunServiceInterface {
 	 * @spec openspec/specs/agent-webhook-trigger/spec.md#requirement-the-webhook-payload-becomes-run-input-redacted-before-persistence
 	 */
 	private function writeRunAudit(ObjectEntity $agentObject, WebhookRunOutcome $outcome): void {
-		$status = $outcome->status;
-		$summary = $outcome->summary;
-		$context = $outcome->context;
-		$startedAt = $outcome->startedAt;
 		try {
-			$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
-			$started = ($startedAt ?? $endedAt);
-			$agentId = (string)($context['agentId'] ?? '');
-
-			$auditContext = [
-				'status' => $status,
-				'agentId' => $agentId,
-				'correlationId' => (string)($context['correlationId'] ?? ''),
-				'startedAt' => $started->format('c'),
-				'endedAt' => $endedAt->format('c'),
-				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
-				'summary' => $this->redactionService->redact($summary),
-				'payload' => $this->redactedPayload(context: $context),
-				// Agent-versioning: the version of the agent config that actually ran
-				// this occurrence, as of its start (null when unresolvable — never
-				// fatal to the run).
-				'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $started),
-				// Skill-self-improvement: which skills the run-loop seam exposed and
-				// each one's pinned version as of run start (never fatal).
-				'skillsUsed' => $this->scheduleService->getLastRunSkillsUsed(),
-				'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed(), at: $started),
-			];
-
+			$auditContext = $this->auditContextOf(outcome: $outcome, endedAt: new DateTimeImmutable('now', new DateTimeZone('UTC')));
 			$this->auditTrailMapper->recordObjectEvent(
 				event: new ObjectAuditEvent(
 					object: $agentObject,
@@ -639,15 +613,58 @@ class WebhookAgentRunService implements WebhookAgentRunServiceInterface {
 			);
 			$this->traceExportQueue?->enqueueRun(context: $auditContext, trigger: 'webhook');
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				sprintf(
-					'Hermiq could not write webhook-agent run audit for agent %s: %s',
-					(string)$agentObject->getUuid(),
-					$e->getMessage()
-				),
-				['exception' => $e]
-			);
-		}//end try
-
+			$this->logAuditFailure(agentObject: $agentObject, error: $e);
+		}
 	}//end writeRunAudit()
+
+	/**
+	 * The audit context of a finished run, with its payload and summary redacted.
+	 *
+	 * @param WebhookRunOutcome $outcome How the run ended.
+	 * @param DateTimeImmutable $endedAt When it ended.
+	 *
+	 * @return array<string, mixed> The context the audit entry and the trace export carry.
+	 */
+	private function auditContextOf(WebhookRunOutcome $outcome, DateTimeImmutable $endedAt): array {
+		$context = $outcome->context;
+		$started = ($outcome->startedAt ?? $endedAt);
+		$agentId = (string)($context['agentId'] ?? '');
+		return [
+			'status' => $outcome->status,
+			'agentId' => $agentId,
+			'correlationId' => (string)($context['correlationId'] ?? ''),
+			'startedAt' => $started->format('c'),
+			'endedAt' => $endedAt->format('c'),
+			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
+			'summary' => $this->redactionService->redact($outcome->summary),
+			'payload' => $this->redactedPayload(context: $context),
+			// Agent-versioning: the version of the agent config that actually ran
+			// this occurrence, as of its start (null when unresolvable — never
+			// fatal to the run).
+			'agentVersion' => $this->agentVersionService->versionIdAt(agentUuid: $agentId, at: $started),
+			// Skill-self-improvement: which skills the run-loop seam exposed and
+			// each one's pinned version as of run start (never fatal).
+			'skillsUsed' => $this->scheduleService->getLastRunSkillsUsed(),
+			'skillVersions' => $this->skillVersionService->pinsFor(skillUuids: $this->scheduleService->getLastRunSkillsUsed(), at: $started),
+		];
+	}//end auditContextOf()
+
+	/**
+	 * Log that the run audit could not be written; the run itself is not affected.
+	 *
+	 * @param ObjectEntity $agentObject The Agent's ObjectEntity.
+	 * @param Throwable    $error       What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logAuditFailure(ObjectEntity $agentObject, Throwable $error): void {
+		$this->logger->warning(
+			sprintf(
+				'Hermiq could not write webhook-agent run audit for agent %s: %s',
+				(string)$agentObject->getUuid(),
+				$error->getMessage()
+			),
+			['exception' => $error]
+		);
+	}//end logAuditFailure()
 }//end class
