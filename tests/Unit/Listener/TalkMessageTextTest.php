@@ -59,7 +59,7 @@ final class TalkMessageTextTest extends TestCase {
 	 */
 	#[DataProvider('rawPayloads')]
 	public function testRawPayloadIsReturnedUnchanged(string $raw): void {
-		self::assertSame($raw, (new TalkMessageText())->plainText($raw));
+		self::assertSame(expected: $raw, actual: (new TalkMessageText())->plainText(raw: $raw));
 	}
 
 	/**
@@ -68,9 +68,9 @@ final class TalkMessageTextTest extends TestCase {
 	 * @return void
 	 */
 	public function testEnvelopeYieldsItsMessage(): void {
-		$raw = json_encode(['message' => 'what is open today?', 'parameters' => []]);
+		$raw = json_encode(value: ['message' => 'what is open today?', 'parameters' => []]);
 
-		self::assertSame('what is open today?', (new TalkMessageText())->plainText($raw));
+		self::assertSame(expected: 'what is open today?', actual: (new TalkMessageText())->plainText(raw: $raw));
 	}
 
 	/**
@@ -79,9 +79,9 @@ final class TalkMessageTextTest extends TestCase {
 	 * @return void
 	 */
 	public function testNonArrayParametersLeaveTheMessageAlone(): void {
-		$raw = json_encode(['message' => 'hi {mention-user1}', 'parameters' => 'oops']);
+		$raw = json_encode(value: ['message' => 'hi {mention-user1}', 'parameters' => 'oops']);
 
-		self::assertSame('hi {mention-user1}', (new TalkMessageText())->plainText($raw));
+		self::assertSame(expected: 'hi {mention-user1}', actual: (new TalkMessageText())->plainText(raw: $raw));
 	}
 
 	/**
@@ -91,7 +91,7 @@ final class TalkMessageTextTest extends TestCase {
 	 */
 	public function testMentionPlaceholdersBecomeNames(): void {
 		$raw = json_encode(
-			[
+			value: [
 				'message'    => '{mention-user1} and {mention-user2} please look, {file}',
 				'parameters' => [
 					'mention-user1' => ['name' => 'Anna', 'id' => 'anna'],
@@ -103,8 +103,8 @@ final class TalkMessageTextTest extends TestCase {
 		);
 
 		self::assertSame(
-			'Anna and bob please look, {file}',
-			(new TalkMessageText())->plainText($raw)
+			expected: 'Anna and bob please look, {file}',
+			actual: (new TalkMessageText())->plainText(raw: $raw)
 		);
 	}
 }
