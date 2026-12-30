@@ -100,11 +100,6 @@
       <code><![CDATA[view]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Handoff/WebhookHandoffs.php">
-    <UnusedMethod>
-      <code><![CDATA[waitsWithToken]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
     <TaintedSSRF>
       <code><![CDATA[$loop->url]]></code>
@@ -185,11 +180,6 @@
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
     <UnusedMethod>
       <code><![CDATA[folderFor]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/WorkspaceTree.php">
-    <UnusedMethod>
-      <code><![CDATA[assertArchivePaths]]></code>
     </UnusedMethod>
   </file>
 </files>

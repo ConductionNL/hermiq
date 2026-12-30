@@ -563,39 +563,23 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 		// called on EVERY turn: a per-turn exception is an expensive way to
 		// learn a fact that does not change (ADR-083 rule 1 — the reach is
 		// optional, so availability is established before reaching).
-		if ($this->openRegisterAvailable() === false) {
+		try {
+			// Reached through the container, not injected: injecting it would
+			// make this service unconstructable without OpenRegister (ADR-083).
+			$openRegisterInstalled = $this->container->get(\OCP\App\IAppManager::class)->isInstalled('openregister');
+		} catch (Throwable $e) {
+			// Availability cannot be established, so report nothing pending.
+			unset($e);
+			$openRegisterInstalled = false;
+		}
+
+		if ($openRegisterInstalled === false) {
 			return [];
 		}
 
 		return $this->approvals()->collectPendingApprovals(agentId: $agentId);
 
 	}//end pendingApprovals()
-
-	/**
-	 * Whether OpenRegister is installed on this instance.
-	 *
-	 * The dependency is reached through the container rather than injected on
-	 * purpose: injecting it would make this whole service unconstructable on an
-	 * instance without OpenRegister, turning a clean empty result into a 500 —
-	 * which is the failure ADR-083 rule 3 exists to prevent. Establishing
-	 * availability first is what makes the deferred lookup the correct shape
-	 * rather than a hidden hard dependency.
-	 *
-	 * @return bool True when OpenRegister is installed.
-	 */
-	private function openRegisterAvailable(): bool {
-		try {
-			$appManager = $this->container->get(\OCP\App\IAppManager::class);
-			return $appManager->isInstalled('openregister');
-		} catch (Throwable $e) {
-			// Cannot establish availability ⇒ treat it as absent. Reporting
-			// "nothing pending" is correct here; guessing "available" would
-			// only move the failure one line down.
-			unset($e);
-			return false;
-		}//end try
-
-	}//end openRegisterAvailable()
 
 	/**
 	 * Persist a request record.
