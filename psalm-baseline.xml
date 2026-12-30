@@ -631,11 +631,6 @@
       <code><![CDATA[withPairs]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Llm/LlmSettingsHandler.php">
-    <UnusedMethod>
-      <code><![CDATA[mergeSettings]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/ModelCapabilityRegistry.php">
     <UnusedMethod>
       <code><![CDATA[assertAllowedProvider]]></code>
