@@ -97,8 +97,8 @@ class ApiPathAliasesTest extends TestCase {
 		$this->assertSame(
 			expected: [
 				$original['routes'][0],
-				['name' => 'things#index', 'url' => '/api/v1/things/{id}/parts', 'verb' => 'GET', 'requirements' => ['id' => '\d+'], 'postfix' => 'v1'],
-				['name' => 'things#update', 'url' => '/api/v1/things/all/parts', 'verb' => 'PUT', 'postfix' => 'putv1'],
+				['name' => 'things#index', 'url' => '/api/v1/things/{id}/parts', 'verb' => 'GET', 'requirements' => ['id' => '\d+'], 'postfix' => 'V1'],
+				['name' => 'things#update', 'url' => '/api/v1/things/all/parts', 'verb' => 'PUT', 'postfix' => 'putV1'],
 			],
 			actual: array_slice($declared['routes'], 0, 3)
 		);
