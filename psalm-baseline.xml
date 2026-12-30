@@ -1037,11 +1037,6 @@
       <code><![CDATA[summary]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/SkillSerializer.php">
-    <UnusedMethod>
-      <code><![CDATA[auxName]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/SkillService.php">
     <UnusedMethod>
       <code><![CDATA[agentWithInstalls]]></code>
