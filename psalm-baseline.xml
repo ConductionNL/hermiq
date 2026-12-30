@@ -762,11 +762,6 @@
       <code><![CDATA[stored]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ReportSimilarity/TermOverlapScorer.php">
-    <UnusedMethod>
-      <code><![CDATA[isSignificant]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ReportSubscriptions.php">
     <UnusedMethod>
       <code><![CDATA[find]]></code>
