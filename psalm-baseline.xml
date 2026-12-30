@@ -26,11 +26,6 @@
       <code><![CDATA[entryIdsOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Chat/ChatCliWarmer.php">
-    <UnusedMethod>
-      <code><![CDATA[driverFor]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionArchive.php">
     <UnusedMethod>
       <code><![CDATA[parentKeyOf]]></code>
@@ -145,11 +140,6 @@
   <file src="lib/Service/KnowledgeBase/KnowledgeBaseScopeResolver.php">
     <UnusedMethod>
       <code><![CDATA[objectScope]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/KnowledgeBase/VectorFacadeProbe.php">
-    <UnusedMethod>
-      <code><![CDATA[knownStates]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
