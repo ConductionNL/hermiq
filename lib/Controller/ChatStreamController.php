@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Controller;
 
+use OCA\Hermiq\Controller\Support\SseDataLine;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
@@ -750,7 +751,7 @@ class ChatStreamController extends Controller {
 	 */
 	protected function emitSseEvent(string $eventType, array $payload): void {
 		echo 'event: ' . $eventType . "\n";
-		echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";
+		echo SseDataLine::encode(payload: $payload);
 		flush();
 	}//end emitSseEvent()
 
@@ -833,7 +834,7 @@ class ChatStreamController extends Controller {
 	}//end clearOutputBuffers()
 
 	/**
-	 * Emit the three SSE response headers. Extracted so tests can skip
+	 * Emit the SSE response headers. Extracted so tests can skip
 	 * (header() emits a "headers already sent" warning under PHPUnit
 	 * because the test runner has already written output).
 	 *
@@ -845,6 +846,7 @@ class ChatStreamController extends Controller {
 		header('Content-Type: text/event-stream');
 		header('Cache-Control: no-cache');
 		header('X-Accel-Buffering: no');
+		header('X-Content-Type-Options: nosniff');
 	}//end emitSseHeaders()
 
 	/**

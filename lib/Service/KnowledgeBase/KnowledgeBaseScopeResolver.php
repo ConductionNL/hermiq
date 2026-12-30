@@ -104,8 +104,15 @@ class KnowledgeBaseScopeResolver {
 		$scopes = [];
 		foreach ($knowledgeBases as $knowledgeBase) {
 			foreach (self::sources(knowledgeBase: $knowledgeBase) as $source) {
-				$scope = self::objectScope(source: $source);
-				if ($scope !== null) {
+				if (($source['type'] ?? '') !== 'objects') {
+					continue;
+				}
+
+				$scope = [
+					'register' => trim((string)($source['register'] ?? '')),
+					'schema' => trim((string)($source['schema'] ?? '')),
+				];
+				if (in_array('', $scope, true) === false) {
 					$scopes[$scope['register'].'/'.$scope['schema']] = $scope;
 				}
 			}
@@ -113,29 +120,6 @@ class KnowledgeBaseScopeResolver {
 
 		return array_values($scopes);
 	}//end objectScopes()
-
-	/**
-	 * The register and schema of an `objects` source, or null for any other source.
-	 *
-	 * @param array<string, mixed> $source The source.
-	 *
-	 * @return array{register: string, schema: string}|null
-	 */
-	private static function objectScope(array $source): ?array {
-		if (($source['type'] ?? '') !== 'objects') {
-			return null;
-		}
-
-		$scope = [
-			'register' => trim((string)($source['register'] ?? '')),
-			'schema' => trim((string)($source['schema'] ?? '')),
-		];
-		if (in_array('', $scope, true) === true) {
-			return null;
-		}
-
-		return $scope;
-	}//end objectScope()
 
 	/**
 	 * A knowledge base's sources that are arrays.
