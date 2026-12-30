@@ -1,17 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <files psalm-version="7.17.0@b5ea40db593f3acc7a4a20cc1a9bd338ce3bd405">
-  <file src="lib/Controller/ChatStreamController.php">
-    <TaintedHtml>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-    </TaintedHtml>
-    <TaintedTextWithQuotes>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
-    </TaintedTextWithQuotes>
-  </file>
   <file src="lib/Middleware/Support/ApiPathAliases.php">
     <UnusedMethod>
       <code><![CDATA[alias]]></code>
@@ -99,13 +87,6 @@
       <code><![CDATA[normalised]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Connection/LlmConnectionReport.php">
-    <UnusedMethod>
-      <code><![CDATA[describeProvider]]></code>
-      <code><![CDATA[describeRunner]]></code>
-      <code><![CDATA[providerName]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Credential/SubscriptionLoginService.php">
     <UnusedMethod>
       <code><![CDATA[appApiMissing]]></code>
@@ -168,12 +149,6 @@
       <code><![CDATA[view]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Handoff/FlowHandoffs.php">
-    <UnusedMethod>
-      <code><![CDATA[labelOf]]></code>
-      <code><![CDATA[runUuidOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Handoff/WebhookHandoffs.php">
     <UnusedMethod>
       <code><![CDATA[waitsWithToken]]></code>
@@ -231,13 +206,6 @@
   <file src="lib/Service/Redaction/VendorKeyRedactor.php">
     <UnusedMethod>
       <code><![CDATA[extractLiteralPrefix]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/RemoteAgent/RemoteAgentService.php">
-    <UnusedMethod>
-      <code><![CDATA[cardSnapshot]]></code>
-      <code><![CDATA[registrable]]></code>
-      <code><![CDATA[slugOf]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ReportSubscriptions.php">
@@ -308,13 +276,6 @@
   <file src="lib/Service/ToolInvocationRows.php">
     <UnusedMethod>
       <code><![CDATA[bound]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/ToolOversight/ToolCallMarks.php">
-    <UnusedMethod>
-      <code><![CDATA[marksOf]]></code>
-      <code><![CDATA[newMark]]></code>
-      <code><![CDATA[saveMarks]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Workspace/WorkspaceFiles.php">
