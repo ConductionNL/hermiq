@@ -559,11 +559,6 @@
       <code><![CDATA[unavailable]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/GitHubCommitWriter.php">
-    <UnusedMethod>
-      <code><![CDATA[safeFiles]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/GoalService.php">
     <UnusedMethod>
       <code><![CDATA[activeGoalOf]]></code>
