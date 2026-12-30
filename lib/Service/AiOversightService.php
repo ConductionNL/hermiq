@@ -427,20 +427,6 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return array<string, mixed> The object to persist.
      */
     private function toApproval(array $record, string $decidedAt): array {
-        // Both numbers stay NULL when the caller did not report them: a
-        // confidence of 0.0 and "no confidence reported" are different facts,
-        // and coercing the second into the first would invent certainty the
-        // model never claimed.
-        $confidence = null;
-        if (isset($record['confidence']) === true) {
-            $confidence = (float) $record['confidence'];
-        }
-
-        $responseTimeMs = null;
-        if (isset($record['responseTimeMs']) === true) {
-            $responseTimeMs = (int) $record['responseTimeMs'];
-        }
-
         return [
             'status'      => self::ACTION_STATUS[(string) $record['humanAction']],
             'sourceType'  => 'advisory',
@@ -455,21 +441,73 @@ class AiOversightService implements AiOversightServiceInterface {
             'prompt'      => (string) ($record['prompt'] ?? ''),
             'reason'      => (string) ($record['reason'] ?? ''),
             'correlationId'   => (string) ($record['externalRef'] ?? ''),
-            'advisoryContext' => [
-                'originApp'      => (string) $record['originApp'],
-                'suggestionType' => (string) ($record['suggestionType'] ?? ''),
-                'action'         => (string) ($record['action'] ?? ''),
-                'subjectType'    => (string) $record['subjectType'],
-                'subjectId'      => (string) $record['subjectId'],
-                'model'          => (string) ($record['model'] ?? ''),
-                'suggestion'     => (string) ($record['suggestion'] ?? ''),
-                'confidence'     => $confidence,
-                'actualValue'    => (string) ($record['actualValue'] ?? ''),
-                'responseTimeMs' => $responseTimeMs,
-                'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
-            ],
+            'advisoryContext' => $this->advisoryContext(record: $record),
         ];
 
     }//end toApproval()
+
+    /**
+     * Build the advisory context block of an Approval from a decision record.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<string, mixed> The advisory context.
+     */
+    private function advisoryContext(array $record): array {
+        $numbers = $this->reportedNumbers(record: $record);
+
+        return $this->originContext(record: $record) + [
+            'confidence'     => $numbers['confidence'],
+            'actualValue'    => (string) ($record['actualValue'] ?? ''),
+            'responseTimeMs' => $numbers['responseTimeMs'],
+            'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
+        ];
+
+    }//end advisoryContext()
+
+    /**
+     * Where an advisory suggestion came from and what it said.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<string, string> The origin app, suggestion type, action, subject, model and suggestion.
+     */
+    private function originContext(array $record): array {
+        return [
+            'originApp'      => (string) $record['originApp'],
+            'suggestionType' => (string) ($record['suggestionType'] ?? ''),
+            'action'         => (string) ($record['action'] ?? ''),
+            'subjectType'    => (string) $record['subjectType'],
+            'subjectId'      => (string) $record['subjectId'],
+            'model'          => (string) ($record['model'] ?? ''),
+            'suggestion'     => (string) ($record['suggestion'] ?? ''),
+        ];
+
+    }//end originContext()
+
+    /**
+     * The confidence and response time the caller reported.
+     *
+     * Both stay NULL when the caller did not report them: a confidence of 0.0
+     * and "no confidence reported" are different facts, and coercing the
+     * second into the first would invent certainty the model never claimed.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array{confidence: float|null, responseTimeMs: int|null}
+     */
+    private function reportedNumbers(array $record): array {
+        $numbers = ['confidence' => null, 'responseTimeMs' => null];
+        if (isset($record['confidence']) === true) {
+            $numbers['confidence'] = (float) $record['confidence'];
+        }
+
+        if (isset($record['responseTimeMs']) === true) {
+            $numbers['responseTimeMs'] = (int) $record['responseTimeMs'];
+        }
+
+        return $numbers;
+
+    }//end reportedNumbers()
 
 }//end class

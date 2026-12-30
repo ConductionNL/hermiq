@@ -287,6 +287,7 @@ provider later MUST NOT change what earlier runs say.
 - **GIVEN** runs recorded while a provider was labelled `eu`
 - **WHEN** the provider is relabelled `outside-eu`
 - **THEN** those earlier runs MUST still read `eu`
+- @e2e exclude relabelling needs a provider declaration change between runs; covered by AnalyticsServiceTest::testARunRowKeepsTheResidencyRecordedAtRunTime (the run row reads the residency recorded on the run, never the current label) (phpunit)
 
 ### Requirement: A split deployment MUST be expressible as configuration
 

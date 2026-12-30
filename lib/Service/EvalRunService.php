@@ -336,7 +336,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	private function runTriggered(EvalRunTrigger $trigger): array {
 		// Paired mode requires linked skills — rejected BEFORE any gate-skip run is
 		// ever persisted (the controller mirrors this as a 400).
-		$linkedSkills = $this->linkedSkillIds(dataset: $trigger->dataset);
+		$linkedSkills = $trigger->linkedSkillIds();
 		if ($trigger->baseline === true && $linkedSkills === []) {
 			throw new InvalidArgumentException('Baseline mode requires a dataset with linked skills (skillRefs).');
 		}
@@ -557,26 +557,6 @@ class EvalRunService implements EvalRunServiceInterface {
 	}//end draftComparisonRecord()
 
 	/**
-	 * The dataset's linked skill uuids (`skillRefs`), filtered to non-empty strings.
-	 *
-	 * @param ObjectEntity $dataset The EvalDataset.
-	 *
-	 * @return array<int, string> The linked skill uuids (deduplicated, reindexed).
-	 *
-	 * @spec openspec/specs/agent-evals/spec.md#requirement-an-evaldataset-links-skills-via-skillrefs-per-the-relation-dialect
-	 */
-	private function linkedSkillIds(ObjectEntity $dataset): array {
-		$refs = ($dataset->getObject()['skillRefs'] ?? []);
-		if (is_array($refs) === false) {
-			return [];
-		}
-
-		$ids = array_filter($refs, static fn ($ref): bool => is_string($ref) === true && $ref !== '');
-
-		return array_values(array_unique($ids));
-	}//end linkedSkillIds()
-
-	/**
 	 * Execute every case in the dataset sequentially (never in parallel —
 	 * `IUserSession::setUser()` impersonation is not concurrency-safe, spec.md
 	 * Non-Functional Requirements), score each, compute the regression gate, persist
@@ -609,7 +589,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 */
 	private function runContext(EvalRunTrigger $trigger): array {
 		return [
-			'cases' => $this->datasetCases(dataset: $trigger->dataset),
+			'cases' => $trigger->cases(),
 			'owner' => $trigger->owner,
 			'agentId' => $trigger->agentId,
 			'organisation' => $trigger->organisation,
@@ -620,23 +600,6 @@ class EvalRunService implements EvalRunServiceInterface {
 		];
 
 	}//end runContext()
-
-	/**
-	 * The dataset's cases, or none when `cases` is not a list.
-	 *
-	 * @param ObjectEntity $dataset The EvalDataset.
-	 *
-	 * @return array<int|string, mixed>
-	 */
-	private function datasetCases(ObjectEntity $dataset): array {
-		$cases = ($dataset->getObject()['cases'] ?? []);
-		if (is_array($cases) === false) {
-			return [];
-		}
-
-		return $cases;
-
-	}//end datasetCases()
 
 	/**
 	 * Execute a PAIRED baseline run (skill-evals): the WITH half (installed ∪
@@ -821,27 +784,7 @@ class EvalRunService implements EvalRunServiceInterface {
 	 * @return ObjectEntity The persisted EvalRun.
 	 */
 	private function recordRun(array $run, array $outcome): ObjectEntity {
-		$saved = $this->store->persistEvalRun(
-			record: new EvalRunRecord(
-				subject: new EvalRunSubject(
-					datasetId: $run['datasetId'],
-					agentId: $run['agentId'],
-					organisation: $run['organisation'],
-					agentVersionId: $run['agentVersionId']
-				),
-				status: $outcome['status'],
-				startedAt: $run['startedAt'],
-				endedAt: $outcome['endedAt'],
-				scores: new EvalRunScores(
-					results: $outcome['results'],
-					passRate: $outcome['passRate'],
-					regressionGateResult: $outcome['regressionGateResult'],
-					previousPassRate: $outcome['previousPassRate'],
-					regressionThresholdPercent: $outcome['thresholdPercent']
-				),
-				extra: ($outcome['paired'] ?? [])
-			)
-		);
+		$saved = $this->store->persistEvalRun(record: $this->evalRunRecord(run: $run, outcome: $outcome));
 
 		$recorded = $this->store->recordedRun(evalRun: $saved, run: $run);
 		$recorded->status = $outcome['status'];
@@ -861,6 +804,48 @@ class EvalRunService implements EvalRunServiceInterface {
 
 		return $saved;
 	}//end recordRun()
+
+	/**
+	 * What one stored eval run records, from the run context and its outcome.
+	 *
+	 * @param array<string, mixed> $run     The run context (plain or paired).
+	 * @param array<string, mixed> $outcome The run's status, end time, results and gate
+	 *                                      verdict, plus `paired` for a paired run.
+	 *
+	 * @return EvalRunRecord The record to persist.
+	 */
+	private function evalRunRecord(array $run, array $outcome): EvalRunRecord {
+		return new EvalRunRecord(
+			subject: new EvalRunSubject(
+				datasetId: $run['datasetId'],
+				agentId: $run['agentId'],
+				organisation: $run['organisation'],
+				agentVersionId: $run['agentVersionId']
+			),
+			status: $outcome['status'],
+			startedAt: $run['startedAt'],
+			endedAt: $outcome['endedAt'],
+			scores: $this->evalRunScores(outcome: $outcome),
+			extra: ($outcome['paired'] ?? [])
+		);
+	}//end evalRunRecord()
+
+	/**
+	 * The scores of one eval run outcome.
+	 *
+	 * @param array<string, mixed> $outcome The run's results and gate verdict.
+	 *
+	 * @return EvalRunScores The scores.
+	 */
+	private function evalRunScores(array $outcome): EvalRunScores {
+		return new EvalRunScores(
+			results: $outcome['results'],
+			passRate: $outcome['passRate'],
+			regressionGateResult: $outcome['regressionGateResult'],
+			previousPassRate: $outcome['previousPassRate'],
+			regressionThresholdPercent: $outcome['thresholdPercent']
+		);
+	}//end evalRunScores()
 
 	/**
 	 * Read the agent register object's skill profile: its stored `skillInstalls`

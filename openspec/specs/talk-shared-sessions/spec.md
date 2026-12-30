@@ -68,6 +68,8 @@ the time, and MUST make that authorship available to the agent so it can disting
 
 #### Scenario: History survives a rename
 
+@e2e exclude covered by tests/Unit/Settings/TalkBridgeRegisterShapeTest.php::testADisplayNameSurvivesARename (phpunit)
+
 - GIVEN a stored turn recording a participant's display name
 - WHEN that participant's display name later changes
 - THEN the transcript MUST still show the name as captured
@@ -79,6 +81,8 @@ conversation owner, so that sharing a session never shares the participants' own
 other.
 
 #### Scenario: A participant cannot reach the owner's files
+
+@e2e exclude covered by tests/Unit/Service/Engine/EngineAttachmentsTest.php::testAParticipantCannotAttachAColleaguesFile (phpunit)
 
 - GIVEN a shared session whose agent references a file held only in the owner's folder
 - WHEN a participant who is not the owner takes a turn
@@ -145,6 +149,8 @@ transcript continues to show the name as it was when the message was sent.
 @e2e exclude Shape assertion on a persisted object; covered by unit test alongside the attributed-turn case.
 
 #### Scenario: A renamed user's history is unchanged
+
+@e2e exclude covered by tests/Unit/Settings/TalkBridgeRegisterShapeTest.php::testADisplayNameSurvivesARename (phpunit)
 
 - **GIVEN** a stored message carrying a captured `authorDisplayName`
 - **WHEN** that user's display name changes

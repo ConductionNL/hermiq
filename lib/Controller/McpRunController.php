@@ -687,7 +687,7 @@ class McpRunController extends Controller {
 				toolName: $functionInfo->name,
 				arguments: $shownArguments,
 				result: 'The tool call could not be completed.',
-				durationMs: (int)round((microtime(true) - $startedAt) * 1000),
+				durationMs: (int)round((microtime(true) - $startedAt) * 1000.0),
 				outcome: RunStepBusInterface::OUTCOME_ERROR
 			);
 
@@ -699,7 +699,7 @@ class McpRunController extends Controller {
 			toolName: $functionInfo->name,
 			arguments: $shownArguments,
 			result: $this->shownResult(policy: $policy, resultJson: $resultJson),
-			durationMs: (int)round((microtime(true) - $startedAt) * 1000)
+			durationMs: (int)round((microtime(true) - $startedAt) * 1000.0)
 		);
 
 		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));

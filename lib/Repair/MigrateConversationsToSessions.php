@@ -55,6 +55,7 @@ namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Repair\Migration\FamilyMigration;
 use OCA\Hermiq\Repair\Migration\MigratedConversation;
+use OCA\Hermiq\Repair\Migration\ProvenanceColumns;
 use OCA\Hermiq\Repair\Migration\ProvenanceTarget;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -136,6 +137,12 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 */
 	public const OUTCOME_DETAIL_KEY = 'session_migration_detail';
 
+	/**
+	 * Reads and writes the provenance columns the object API does not carry.
+	 *
+	 * @var ProvenanceColumns
+	 */
+	private readonly ProvenanceColumns $columns;
 
 	/**
 	 * Constructor.
@@ -153,9 +160,10 @@ class MigrateConversationsToSessions implements IRepairStep {
 		private readonly \OCP\App\IAppManager $appManager,
 		private readonly \OCP\IAppConfig $appConfig,
 		private readonly RegisterScopedSchema $schemas,
-		private readonly \OCP\IDBConnection $db,
+		\OCP\IDBConnection $db,
 		private readonly LoggerInterface $logger,
 	) {
+		$this->columns = new ProvenanceColumns(container: $container, schemas: $schemas, db: $db);
 	}//end __construct()
 
 	/**
@@ -527,7 +535,6 @@ class MigrateConversationsToSessions implements IRepairStep {
 			$data['@self'] = $self;
 		}
 
-
 		try {
 			$objectService->saveObject(
 				object: $data,
@@ -580,55 +587,14 @@ class MigrateConversationsToSessions implements IRepairStep {
 		$targetSchema = $target->targetSchema;
 		$uuid = $target->uuid;
 		try {
-			$sourceTable = $this->magicTableFor(schemaSlug: $sourceSchema);
-			$targetTable = $this->magicTableFor(schemaSlug: $targetSchema);
+			$sourceTable = $this->columns->tableFor(schemaSlug: $sourceSchema);
+			$targetTable = $this->columns->tableFor(schemaSlug: $targetSchema);
 			if ($sourceTable === null || $targetTable === null) {
 				throw new RuntimeException('a magic table could not be resolved');
 			}
 
-			// 🔴 READ FROM THE ROW, NOT FROM THE ENTITY. The entities
-			// `findDeletedAcrossAllMagicTables()` returns do NOT carry `deleted` hydrated,
-			// even though the query selects `*` — measured twice: the migration reported
-			// 10 of 10 copied and every archived object still arrived LIVE, with no error
-			// anywhere, because `getDeleted()` came back empty. The columns are the only
-			// honest source for this.
-			$read = $this->db->getQueryBuilder();
-			$read->select('_owner', '_organisation', '_created', '_updated', '_deleted')
-				->from($sourceTable)
-				->where($read->expr()->eq('_uuid', $read->createNamedParameter($uuid)));
-			$result = $read->executeQuery();
-			$row = $result->fetch();
-			$result->closeCursor();
-
-			if ($row === false || $row === null) {
-				throw new RuntimeException('the source row disappeared between read and write');
-			}
-
-			// 🔴 A DIRECT COLUMN WRITE, DELIBERATELY, and this is the one place this step
-			// leaves the object API. The spec requires uuid, owner, organisation, created,
-			// updated and the archive marker to survive EXACTLY, and the write path does
-			// not offer that:
-			//
-			//   - `saveObject()` ignores `@self.deleted`, so an archived object arrives
-			//     live. Measured: nine of ten, silently.
-			//   - it stamps `_owner` from the acting identity. Impersonating the owner
-			//     around the call was tried and did not take: every row landed as
-			//     `__system__` rather than `admin`.
-			//   - it stamps `_created`/`_updated` with now, so a thread from March claims
-			//     to have been written today.
-			//
-			// Soft-deleting the copy afterwards would be worse still: it rewrites
-			// `deletedAt`/`deletedBy` to today and to this migration, losing when and by
-			// whom something was really archived.
-			$write = $this->db->getQueryBuilder();
-			$write->update($targetTable)
-				->set('_owner', $write->createNamedParameter($row['_owner']))
-				->set('_organisation', $write->createNamedParameter($row['_organisation']))
-				->set('_created', $write->createNamedParameter($row['_created']))
-				->set('_updated', $write->createNamedParameter($row['_updated']))
-				->set('_deleted', $write->createNamedParameter($row['_deleted']))
-				->where($write->expr()->eq('_uuid', $write->createNamedParameter($uuid)));
-			$write->executeStatement();
+			$row = $this->columns->read(sourceTable: $sourceTable, uuid: $uuid);
+			$this->columns->write(targetTable: $targetTable, uuid: $uuid, row: $row);
 		} catch (Throwable $e) {
 			// Loud. An archived object silently arriving live, or history re-dated to
 			// today, is the failure this method exists to stop, and neither is visible
@@ -639,41 +605,6 @@ class MigrateConversationsToSessions implements IRepairStep {
 			);
 		}//end try
 	}//end carryProvenance()
-
-	/**
-	 * The unprefixed magic-table name backing one schema in hermiq's register.
-	 *
-	 * @param string $schemaSlug The schema slug.
-	 *
-	 * @return string|null The table name for the query builder, or null when unresolvable.
-	 *
-	 * @spec exclude Local table-name lookup for the archive-marker copy; no behavioural spec.
-	 */
-	private function magicTableFor(string $schemaSlug): ?string {
-		try {
-			$registerMapper = $this->container->get(\OCA\OpenRegister\Db\RegisterMapper::class);
-			$schemaMapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-			$mapper = $this->container->get(\OCA\OpenRegister\Db\MagicMapper::class);
-
-			// ⚠️ `find()`, not `findBySlug()` — see RegisterScopedSchema for the same trap.
-			$register = $registerMapper->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false);
-			$schemaId = $this->schemas->idFor(registerSlug: self::REGISTER_SLUG, schemaSlug: $schemaSlug);
-			if ($schemaId === null) {
-				return null;
-			}
-
-			$table = $mapper->getTableNameForRegisterSchema(
-				register: $register,
-				schema: $schemaMapper->find((int) $schemaId)
-			);
-
-			// The query builder adds the instance's own table prefix, so hand it the bare
-			// name rather than the `oc_`-prefixed one this accessor returns.
-			return preg_replace('/^oc_/', '', $table);
-		} catch (Throwable) {
-			return null;
-		}
-	}//end magicTableFor()
 
 	/**
 	 * The provenance block that travels with a migrated object.

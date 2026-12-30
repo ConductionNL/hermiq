@@ -303,7 +303,7 @@ class TraceExporter {
 			return $root['start'];
 		}
 
-		return max($root['start'], ($root['end'] - (int)round((float)$usage['llmSeconds'] * 1000000000)));
+		return max($root['start'], ($root['end'] - (int)round((float)$usage['llmSeconds'] * 1000000000.0)));
 
 	}//end modelStart()
 
@@ -462,7 +462,7 @@ class TraceExporter {
 			return $fallback;
 		}
 
-		return (int)round(microtime(true) * 1000000000);
+		return (int)round(microtime(true) * 1000000000.0);
 
 	}//end nanos()
 
@@ -475,7 +475,7 @@ class TraceExporter {
 	 */
 	private function parsed(mixed $value): int|null {
 		if (is_numeric($value) === true) {
-			return (int)round((float)$value * 1000000000);
+			return (int)round((float)$value * 1000000000.0);
 		}
 
 		if (is_string($value) === false || $value === '') {
@@ -500,7 +500,7 @@ class TraceExporter {
 	 * @return int Unix nanoseconds.
 	 */
 	private function seconds(mixed $value): int {
-		return (int)round(((float)($value ?? microtime(true))) * 1000000000);
+		return (int)round(((float)($value ?? microtime(true))) * 1000000000.0);
 
 	}//end seconds()
 }//end class

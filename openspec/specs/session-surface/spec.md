@@ -10,10 +10,12 @@ Every user-visible string, component name, store, route name and API call on the
 #### Scenario: A user reads the interface
 - **WHEN** a user opens the session surface in English or in Dutch
 - **THEN** no rendered string says "conversation", including strings that come from the Dutch catalogue rather than the English source
+- @e2e exclude covered by tests/session-word.spec.js 'no English string on the surface says "conversation"' and 'no Dutch string on the surface says "conversation", except for a Talk room' (node, in check:specs)
 
 #### Scenario: A developer greps the frontend
 - **WHEN** `grep -ri conversation src/` is run after the change
 - **THEN** the only hits are the Talk bridge, the chat and stream wire keys, the conversational-authoring spec name, and the comments explaining the deprecated API aliases
+- @e2e exclude a source property; covered on the session surface (the Chat page and its session modals) by tests/session-word.spec.js 'a grep for "conversation" finds only the allowed names' (node, in check:specs)
 
 ### Requirement: Starting a new session MUST produce a visible result
 
@@ -26,6 +28,7 @@ The new-session control MUST change something the user can see, whether or not a
 #### Scenario: No session is open
 - **WHEN** no session is open and the user activates the new-session control
 - **THEN** the interface still changes visibly rather than appearing to ignore the click
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'moves focus to the first agent card and scrolls to the top when New session is used with no session open' (vitest); the focus move is the visible change
 
 ### Requirement: The empty state MUST invite starting a session
 
@@ -34,6 +37,7 @@ When no session is selected, the thread column MUST show a "Start a session" emp
 #### Scenario: No session selected
 - **WHEN** the user has no session selected
 - **THEN** the thread column shows a "Start a session" empty state rather than a bare grid of agent cards
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'shows the Start a session empty state while no session is selected, and not once one is' (vitest)
 
 #### Scenario: Agent cards are fully visible
 - **WHEN** the start-a-session surface renders its agent cards
@@ -46,10 +50,12 @@ Each row in the session list MUST show an icon for how the session started (by a
 #### Scenario: Reading the session list
 - **WHEN** the session list renders a row for a session whose agent is known
 - **THEN** the row shows the origin icon, the title, and the agent's name followed by the session's time, not a bare date
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'shows the origin icon, the title and the agent name followed by the time on a row' (vitest)
 
 #### Scenario: The agent has been deleted
 - **WHEN** the session list renders a row whose agent is not in the loaded agent list
 - **THEN** the row's meta line shows only the session's time
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'shows only the time when the row's agent is not in the loaded agent list' (vitest)
 
 ### Requirement: Session row actions MUST live in an action menu
 
@@ -58,14 +64,18 @@ Each session row MUST carry a "Session actions" menu instead of a single archive
 #### Scenario: Acting on an own session
 - **WHEN** the owner of a session opens its row's action menu on the Active tab
 - **THEN** Continue, Archive session and Delete session are offered, replacing the single archive button
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'offers Continue, Archive session and Delete session to the owner of an active session' (vitest)
 
 #### Scenario: Acting on an archived session
 - **WHEN** the owner opens the action menu of a row on the Archive tab
 - **THEN** Restore session is offered in place of Archive session
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'offers Restore session in place of Archive session on the Archive tab' (vitest)
 
 #### Scenario: A participant opens the menu
 - **WHEN** a user whose role in the session is participant opens the row's action menu
 - **THEN** Continue is offered and Archive session, Restore session and Delete session are not
+- @e2e exclude covered by tests/vitest/chat-session-action-menu.spec.js 'offers a participant Continue only, with no Archive, Restore or Delete' (vitest)
+- @e2e exclude a shared session needs a second user; covered by tests/vitest/chat-template-wiring.spec.js 'a participant row has no archive, restore, delete or invite action' (vitest)
 
 ### Requirement: Human and automated sessions MUST be listed separately
 
@@ -93,6 +103,7 @@ A UI claim about this surface MUST be made against a bundle confirmed to be the 
 #### Scenario: Verifying any of the above in a browser
 - **WHEN** a UI claim is about to be made
 - **THEN** the app version has been bumped and the served bundle has been confirmed to contain a string unique to the change, before the observation is trusted
+- @e2e exclude a rule for whoever verifies the UI by hand, not behaviour of the app; no test can assert it
 
 ### Requirement: A session may name the record it is about
 
@@ -144,7 +155,7 @@ Hermiq MUST accept a `search` term on `GET /api/sessions` and MUST return only t
 - GIVEN a shared session owned by a colleague in which the officer took part
 - WHEN the officer searches for a word only that session contains
 - THEN the search returns no result
-- @e2e exclude needs two identities and a shared session; covered by PHPUnit and a Newman call
+- @e2e exclude needs two identities and a shared session; covered by tests/Unit/Controller/SessionSearchAndBulkTest.php::testAColleaguesSessionNeverAnswers (phpunit: a turn of a colleague's session that matches the term gives no result and a total of 0).
 
 ### Requirement: A person can archive, restore or delete several sessions in one action (REQ-SSRCH-002)
 
@@ -160,7 +171,7 @@ Hermiq MUST offer `POST /api/sessions/bulk` with an action of `archive`, `restor
 - GIVEN a bulk request that names two of the caller's sessions and one of a colleague's
 - WHEN the caller sends it with action `delete`
 - THEN the two own sessions are deleted, the colleague's session is untouched, and its entry in the answer says `not_found`
-- @e2e exclude a crafted request body; covered by PHPUnit and Newman
+- @e2e exclude a crafted request body; covered by tests/Unit/Controller/SessionSearchAndBulkTest.php::testBulkDeleteSkipsAForeignSession (phpunit: the colleague's uuid answers `not_found`).
 
 ### Requirement: Deleting a session removes everything that belongs to it (REQ-SSRCH-003)
 
@@ -170,5 +181,5 @@ Every permanent delete of a session, single or bulk, MUST remove its feedback, t
 - GIVEN a session with two turns that carry thumbs-up feedback
 - WHEN its owner deletes it permanently
 - THEN no feedback object with that session's id remains
-- @e2e exclude orphan objects are not visible in the page; covered by PHPUnit on the shared routine
+- @e2e exclude orphan objects are not visible in the page; covered by tests/Unit/Controller/SessionControllerTest.php::testDestroyPermanentDeletesFeedbackThenMessagesThenConversation (phpunit: the feedback is deleted before the messages and the conversation).
 

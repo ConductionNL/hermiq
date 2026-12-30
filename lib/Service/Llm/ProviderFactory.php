@@ -820,13 +820,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @spec openspec/specs/agent-credentials/spec.md#requirement-a-pinned-credential-goes-first-and-is-never-bypassed-req-agcred-002
 	 */
 	private function resolveCredentialOverride(string $provider, ?string $organisation, ?array $pinned = null): ?string {
-		$hasPin = is_string($pinned[$provider] ?? null) === true && trim($pinned[$provider]) !== '';
+		$hasPin = self::hasPin(provider: $provider, pinned: $pinned);
 		if ($this->credentialResolver === null) {
-			if ($hasPin === true) {
-				throw new PinnedCredentialRefusedException(provider: $provider);
-			}
-
-			return null;
+			return self::withoutResolver(provider: $provider, hasPin: $hasPin);
 		}
 
 		if ($organisation === null && $hasPin === false) {
@@ -841,6 +837,36 @@ class ProviderFactory implements ProviderFactoryInterface {
 		);
 
 	}//end resolveCredentialOverride()
+
+	/**
+	 * Whether the agent pins a credential for the provider.
+	 *
+	 * @param string                     $provider The provider identifier.
+	 * @param array<string, string>|null $pinned   The agent's pinned credential per provider.
+	 *
+	 * @return bool
+	 */
+	private static function hasPin(string $provider, ?array $pinned): bool {
+		return is_string($pinned[$provider] ?? null) === true && trim($pinned[$provider]) !== '';
+	}//end hasPin()
+
+	/**
+	 * The override when no credential resolver is injected: none, and a pin nothing can check is refused.
+	 *
+	 * @param string $provider The provider identifier.
+	 * @param bool   $hasPin   Whether the agent pins a credential for it.
+	 *
+	 * @return null Always null when it does not throw.
+	 *
+	 * @throws PinnedCredentialRefusedException When the agent pins a credential for the provider.
+	 */
+	private static function withoutResolver(string $provider, bool $hasPin): null {
+		if ($hasPin === true) {
+			throw new PinnedCredentialRefusedException(provider: $provider);
+		}
+
+		return null;
+	}//end withoutResolver()
 
 	/**
 	 * Call Fireworks AI's chat completions endpoint directly with full message history.

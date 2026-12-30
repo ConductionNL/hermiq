@@ -165,6 +165,20 @@ class AnthropicCliCredentialDeclarationTest extends TestCase {
 	}//end testTheCatalogueEntryIsInjectOnlyWithNothingToProxy()
 
 	/**
+	 * The catalogue entry records that a subscription token is personal-scope only and refused at organisation scope.
+	 *
+	 * @return void
+	 */
+	public function testTheCatalogueEntryRecordsThePersonalScopeConstraint(): void {
+		$comment = (string) ($this->catalogue()[self::PROVIDER]['$comment'] ?? '');
+
+		$this->assertStringContainsString(needle: 'PERSONAL SCOPE ONLY', haystack: $comment);
+		$this->assertStringContainsString(needle: 'Anthropic Terms of Service', haystack: $comment);
+		$this->assertStringContainsString(needle: 'Max/Pro subscription', haystack: $comment);
+		$this->assertStringContainsString(needle: 'MUST be rejected at organisation scope', haystack: $comment);
+	}//end testTheCatalogueEntryRecordsThePersonalScopeConstraint()
+
+	/**
 	 * The OAuth provider stays on the proxy path, so the broker never hands out its secret.
 	 *
 	 * @return void

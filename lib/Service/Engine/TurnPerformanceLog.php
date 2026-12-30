@@ -117,10 +117,10 @@ final class TurnPerformanceLog {
 		$totalTime = microtime(true) - $run->progress->startTime;
 
 		return [
-			'total' => round($totalTime, 2) . 's',
-			'toolsLoading' => round($run->progress->toolsTime, 3) . 's',
-			'llmGeneration' => round($run->progress->llmTime, 2) . 's',
-			'overhead' => round($totalTime - $run->progress->llmTime - $run->progress->toolsTime, 3) . 's',
+			'total' => (string) round($totalTime, 2) . 's',
+			'toolsLoading' => (string) round($run->progress->toolsTime, 3) . 's',
+			'llmGeneration' => (string) round($run->progress->llmTime, 2) . 's',
+			'overhead' => (string) round($totalTime - $run->progress->llmTime - $run->progress->toolsTime, 3) . 's',
 		];
 	}//end turnTimings()
 }//end class

@@ -49,12 +49,16 @@ the SkillLearningsCaptureServiceTest suite keyed exclusively off `skillsUsed`.
 
 #### Scenario: An exercised skill is recorded
 
+@e2e exclude covered by tests/Unit/Service/Engine/ContextAssemblerTest.php::testAssembleSkillsExposesStoredInstallsWhenNoOverride (the exposed skill's uuid comes back as skillsUsed) and tests/Unit/Service/EvalRunServicePairedTest.php::testPlainRunRecordsSkillsUsedAndNoPairedFields (the run's audit entry records it) (phpunit); a context bundle and an audit entry, no browser path.
+
 - GIVEN an agent with an installed `active` skill whose content is injected into the
   run context
 - WHEN the run completes and its run record is persisted
 - THEN the run record's `skillsUsed` MUST contain that skill's uuid
 
 #### Scenario: An installed but unexercised skill gets nothing
+
+@e2e exclude covered by tests/Unit/Service/Engine/ContextAssemblerTest.php (a skill that is not exposed is absent from skillsUsed) and tests/Unit/Service/SkillLearningsCaptureEdgesTest.php::testMissingRunIdentityOrSkillsReadsNothing (a run with no used skills reads and writes nothing) (phpunit); no browser path.
 
 - GIVEN a skill installed on the agent whose content was not loaded into the run
   context for a given run
@@ -83,6 +87,8 @@ testBodyFrontmatterAndOtherFilesStayByteUnchanged).
 
 #### Scenario: Observations from a run are captured as candidates
 
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testGrammarSerializationIsPinned (date, section tag and run id on the line) and testBodyFrontmatterAndOtherFilesStayByteUnchanged (phpunit); asserted without a browser.
+
 - GIVEN a completed run whose `skillsUsed` contains skill S and whose trace is persisted
 - WHEN the capture pass processes the run
 - THEN S's `learning-candidates.md` MUST gain at least zero candidate lines, each with
@@ -90,6 +96,7 @@ testBodyFrontmatterAndOtherFilesStayByteUnchanged).
 - AND S's `body`, `frontmatter`, and all other `files` entries MUST be byte-unchanged
 
 #### Scenario: A repeated observation becomes a confirmation, not a duplicate
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testConfirmationExtendsRunIdListWithoutDuplicating (phpunit): the candidate line gains the run id, its date is refreshed and no second line appears; asserted without a browser
 
 - GIVEN skill S has a candidate line whose run-id list contains run R1
 - WHEN the capture pass for run R2 reports the same observation as a confirmation
@@ -111,6 +118,7 @@ browser — deterministically covered by
 SkillLearningsCaptureServiceTest::testOneSkillFailureNeverBlocksTheNext.
 
 #### Scenario: A provider outage during capture leaves the run untouched
+@e2e exclude covered by tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testOneSkillFailureNeverBlocksTheNext (phpunit): the first skill's provider failure does not stop the pass, and the second skill is still captured; asserted without a browser
 
 - GIVEN a completed, persisted run with two exercised skills
 - WHEN the capture pass's LLM call fails for the first skill
@@ -134,12 +142,16 @@ testCaptureUsageIsRecordedOnTheRunAuditChannel.
 
 #### Scenario: A run that exhausted the budget gets no capture pass
 
+@e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testBudgetBlockedScopeSkipsCaptureEntirely` (phpunit: with the scope blocked no provider call is made and nothing is saved). The skip being logged is not asserted there.
+
 - GIVEN an organisation whose budget hard cap is reached by a run
 - WHEN the post-run capture job for that run executes
 - THEN no LLM call MUST be made and no candidate MUST be written
 - AND the skip MUST be logged
 
 #### Scenario: Capture tokens count toward the budget window
+
+@e2e exclude covered by tests/Unit/Service/BudgetServiceCoverageTest.php::testACapturePassTokensCountTowardTheBudgetWindow (the status adds a skill-capture entry's tokens, mutation-checked) and tests/Unit/Service/SkillLearningsCaptureServiceTest.php::testCaptureUsageIsRecordedOnTheRunAuditChannel (the pass records it on that channel) (phpunit).
 
 - GIVEN a capture pass that consumed tokens for skill S after run R
 - WHEN the budget status for R's org/agent scope is computed for the current period
@@ -163,6 +175,8 @@ SkillLearningsCaptureServiceTest::testReprocessingSameRunIdMakesNoLlmCallAndNoWr
 - THEN S's `learning-candidates.md` MUST be byte-unchanged
 - AND no LLM call MUST be made for S
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testReprocessingSameRunIdMakesNoLlmCallAndNoWrite` (phpunit) re-runs a run id already in the candidates file and sees no model call and nothing written.
+
 ### Requirement: Learnings writes inherit the agent-memory redaction path and tool governance
 
 Every observation text MUST pass the existing `RedactionService` secret/PII redaction
@@ -183,16 +197,24 @@ HermiqToolProvider (structural negative, no routes added by this change).
 
 #### Scenario: A secret in a run trace never reaches the candidates file
 
+@e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testCredentialInObservationIsMaskedBeforePersist` (phpunit: the saved file carries the masked form and never the raw credential).
+
 - GIVEN a run trace containing a recognised credential pattern
 - WHEN the capture pass extracts an observation containing that credential
 - THEN the persisted candidate line MUST carry the masked form, never the raw credential
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testCredentialInObservationIsMaskedBeforePersist` (phpunit) has a model observation carry a credential and sees the masked form persisted and the raw value absent.
+
 #### Scenario: Redaction-empty means no write
+
+@e2e exclude Queued background pass with no browser surface; covered by `SkillLearningsCaptureServiceTest::testRedactionEmptyPassWritesNothing` (phpunit: when every observation is empty after redaction, the skill is not written at all, so no empty lines and no activity stamp).
 
 - GIVEN a capture pass whose every extracted observation is empty after redaction
 - WHEN the pass completes
 - THEN the skill's `files` and `levelEvidence.l6` MUST be unchanged (no empty lines, no
   activity stamp)
+
+@e2e exclude a background job with no screen of its own. `SkillLearningsCaptureServiceTest::testRedactionEmptyPassWritesNothing` (phpunit) sees no skill write at all when every observation is empty after redaction, so no empty lines and no activity stamp.
 
 #### Scenario: No agent-invocable capture surface exists
 
@@ -223,12 +245,18 @@ at all, making the no-LLM rule structural).
 
 #### Scenario: A thrice-confirmed candidate promotes to its section
 
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testThriceConfirmedCandidatePromotesToItsSection` (phpunit: the observation lands under Domain Knowledge and the candidate line is removed).
+
 - GIVEN a candidate tagged `{domain}` whose run-id list holds 3 distinct run ids
 - WHEN the promotion job runs
 - THEN the observation MUST appear under Domain Knowledge in `learnings.md`
 - AND the candidate line MUST be removed from `learning-candidates.md`
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsPromotionServiceTest::testThriceConfirmedCandidatePromotesToItsSection` (phpunit) promotes a candidate with three distinct run ids and sees the observation under Domain Knowledge and the candidate line removed.
+
 #### Scenario: A candidate explaining a failed eval case promotes immediately
+
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testEvalFailCandidatePromotesImmediately` (phpunit: a one-run candidate with a failed-eval marker lands under Mistakes to Avoid).
 
 - GIVEN a candidate with one run id but a failed-eval marker
 - WHEN the promotion job runs
@@ -236,16 +264,24 @@ at all, making the no-LLM rule structural).
 
 #### Scenario: A stale candidate is dropped
 
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testStaleCandidatesAreDroppedAndFreshUnparseableLinesKept` (phpunit: stale lines are removed and nothing enters learnings.md).
+
 - GIVEN a candidate whose date is older than the expiry window with fewer than 3
   distinct run ids and no failed-eval marker
 - WHEN the promotion job runs
 - THEN the candidate line MUST be removed without entering `learnings.md`
 
+@e2e exclude a background job with no screen of its own. `SkillLearningsPromotionServiceTest::testStaleCandidatesAreDroppedAndFreshUnparseableLinesKept` (phpunit) sees an old single-run candidate dropped from the candidates file and nothing written to `learnings.md`.
+
 #### Scenario: Promotion never calls an LLM
+
+@e2e exclude Daily background job with no browser trigger; covered by `SkillLearningsPromotionServiceTest`, which builds every case over a provider factory that fails on any `generateText` call, for example `::testThriceConfirmedCandidatePromotesToItsSection` (phpunit).
 
 - GIVEN a promotion pass over any set of skills
 - WHEN the job executes
 - THEN no LLM provider call MUST be made
+
+@e2e exclude a background job with no screen of its own. Every promotion test in `SkillLearningsPromotionServiceTest` builds its service over a provider factory that fails on any `generateText` call (`expects($this->never())`), so for example `testThriceConfirmedCandidatePromotesToItsSection` and `testPromoteAllIsolatesPerSkillFailures` (phpunit) see no model call during a promotion pass.
 
 ### Requirement: levelEvidence.l6 activity is written by the learnings subsystem only
 
@@ -277,6 +313,7 @@ tests/e2e/skill-learnings.spec.ts.
 - WHEN the skill is qualified via the skill-maturity qualify endpoint
 - THEN L6 MUST be reported failed with a learnings-activity reason referencing missing
   consolidation
+- @e2e exclude a server-side maturity rule read through the qualify endpoint, with no screen of its own; covered by PHPUnit tests/Unit/Service/SkillMaturityPromotionAloneTest.php::testPromotionWithoutConsolidationFailsLevelSix
 
 ### Requirement: Learnings files live in the files map and travel with the export
 
@@ -294,6 +331,8 @@ SkillLearningsPromotionServiceTest::testSerializerRoundTripWithLearningsAboard a
 SkillSerializerTest::testRoundTripIsByteForByte.
 
 #### Scenario: Learnings travel with the exported skill
+
+@e2e exclude Serializer property with no browser trigger; covered by `SkillLearningsPromotionServiceTest::testSerializerRoundTripWithLearningsAboard` (phpunit: after an export and re-import both learnings files are unchanged, and frontmatter and body round-trip byte for byte).
 
 - GIVEN a skill with populated `learnings.md` and `learning-candidates.md` entries
 - WHEN the skill is exported to an agentskills.io package and re-imported

@@ -79,7 +79,7 @@ class LiteracyLessonVersionListenerTest extends TestCase {
 	 * @return LiteracyLessonVersionListener
 	 */
 	private function listener(array $stored, array &$saved): LiteracyLessonVersionListener {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willReturn($stored);
@@ -93,9 +93,9 @@ class LiteracyLessonVersionListenerTest extends TestCase {
 
 		return new LiteracyLessonVersionListener(
 			objects: $objects,
-			schemaMapper: $this->createMock(originalClassName: SchemaMapper::class),
-			registerMapper: $this->createMock(originalClassName: RegisterMapper::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			schemaMapper: $this->createMock(type: SchemaMapper::class),
+			registerMapper: $this->createMock(type: RegisterMapper::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end listener()
 

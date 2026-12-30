@@ -2698,70 +2698,12 @@ class ScheduleService implements ScheduleServiceInterface {
 	 */
 	private function writeRunAudit(ObjectEntity $schedule, RunAuditRecord $record): void {
 		$data = $record->data;
-		$summary = $record->summary;
-		$startedAt = $record->startedAt;
-		$attempt = $record->attempt;
 		$dryRun = $record->dryRun;
-		$replayOf = $record->replayOf;
-		$promptOverride = $record->promptOverride;
 		try {
 			$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 			$agentId = (string)($data['agentId'] ?? '');
 
-			$context = [
-				'status' => (string)($data['lastStatus'] ?? 'unknown'),
-				'agentId' => $agentId,
-				'startedAt' => $startedAt->format('c'),
-				'endedAt' => $endedAt->format('c'),
-				'durationMs' => (((int)$endedAt->format('U') - (int)$startedAt->format('U')) * 1000),
-				// Per-run LLM token/latency usage from OpenRegister's ChatService (run-analytics).
-				'usage' => $this->lastRunUsage,
-				// The identity that actually ran the turn — the schedule owner, unless
-				// Agent.actingUser overrode it (agent-capability-profile).
-				'runAsUser' => $this->lastRunAsUser,
-				// Sub-agent-delegation: this run's own fresh run identifier (empty on
-				// the legacy ChatService path, which never pushes a DelegationContext
-				// frame) — lets a future delegation-tree view correlate a top-level
-				// run with any delegated sub-runs whose `parentRunId` references it.
-				'runId' => $this->lastRunId,
-				// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
-				'summary' => $this->redactionService->redact($summary),
-				// Run-reliability: the attempt number within this occurrence's retry
-				// sequence (1 = first attempt), so run history can show each retry.
-				'attempt' => $attempt,
-				// Run-trace-observability: the run's ordered step timeline (empty for a
-				// gate-skip — no agent turn ran) and whether it includes any tool-type
-				// step (only ever true on the in-app Engine path; never fabricated).
-				'steps' => $this->lastRunSteps,
-				'toolStepsAvailable' => $this->stepsIncludeToolCall(steps: $this->lastRunSteps),
-				// Models-no-training-guarantee: which provider saw this run, where it
-				// runs and what it declared about training, as it stood at run time.
-				'providerDisclosure' => $this->lastRunDisclosure,
-				// Models-several-models-per-turn: every attempt of the turn at a provider, in order.
-				'providerAttempts' => $this->lastRunProviderAttempts,
-				// Models-several-models-per-turn: the reference models' answers of an
-				// ensemble turn, kept on the run and never shown in the chat; redacted
-				// before the append-only write like the summary.
-				'referenceAnswers' => $this->redactedReferenceAnswers(),
-				// Skill-evals: the skill uuids the run-loop seam actually exposed to
-				// this run's context — persisted for EVERY run (not just evals) so
-				// skill-learnings can later attribute run outcomes to skills.
-				'skillsUsed' => $this->lastRunSkillsUsed,
-				// Skill-self-improvement, agent-versioning and the agent's pinned build
-				// (tools-agent-workspace-and-installed-tools): the versions as they stood
-				// when the run STARTED (skillVersions, agentVersion, buildId).
-				...$this->runAuditWriter->versionPins(agentId: $agentId, skillUuids: $this->lastRunSkillsUsed, startedAt: $startedAt),
-				// Run-replay-and-dry-run: the exact prompt text used for THIS run,
-				// persisted so a later replay is unaffected by any subsequent edit to
-				// the schedule's own `prompt` field — recorded for every run (real,
-				// dry-run, or replay), not only previews.
-				'prompt' => ($promptOverride ?? (string)($data['prompt'] ?? '')),
-				// Run-replay-and-dry-run: a dry-run/replay preview is ALWAYS clearly
-				// marked so it can never be mistaken for a real run in run history or
-				// counted in AnalyticsService's status/success-rate breakdown.
-				'dryRun' => $dryRun,
-				'replayOf' => $replayOf,
-			];
+			$context = $this->runAuditContext(record: $record, endedAt: $endedAt);
 
 			$this->persistRunAudit(schedule: $schedule, context: $context, agentId: $agentId);
 
@@ -2785,6 +2727,112 @@ class ScheduleService implements ScheduleServiceInterface {
 		}//end try
 
 	}//end writeRunAudit()
+
+	/**
+	 * The audit entry's context: the run's outcome, timing, usage, steps and the
+	 * versions it ran against, with the summary and reference answers redacted
+	 * before the append-only write.
+	 *
+	 * @param RunAuditRecord    $record  The run's record.
+	 * @param DateTimeImmutable $endedAt When the run ended.
+	 *
+	 * @return array<string, mixed> The context of the audit entry.
+	 */
+	private function runAuditContext(RunAuditRecord $record, DateTimeImmutable $endedAt): array {
+		$agentId = (string)($record->data['agentId'] ?? '');
+		return array_merge(
+			$this->runOutcomeContext(record: $record, endedAt: $endedAt),
+			$this->runTraceContext(),
+			// Skill-self-improvement, agent-versioning and the agent's pinned build
+			// (tools-agent-workspace-and-installed-tools): the versions as they stood
+			// when the run STARTED (skillVersions, agentVersion, buildId).
+			$this->runAuditWriter->versionPins(agentId: $agentId, skillUuids: $this->lastRunSkillsUsed, startedAt: $record->startedAt),
+			$this->runReplayContext(record: $record)
+		);
+	}//end runAuditContext()
+
+	/**
+	 * How the run went: its status, timing, usage, identity, redacted summary and attempt.
+	 *
+	 * @param RunAuditRecord    $record  The run's record.
+	 * @param DateTimeImmutable $endedAt When the run ended.
+	 *
+	 * @return array<string, mixed> That part of the audit context.
+	 */
+	private function runOutcomeContext(RunAuditRecord $record, DateTimeImmutable $endedAt): array {
+		return [
+			'status' => (string)($record->data['lastStatus'] ?? 'unknown'),
+			'agentId' => (string)($record->data['agentId'] ?? ''),
+			'startedAt' => $record->startedAt->format('c'),
+			'endedAt' => $endedAt->format('c'),
+			'durationMs' => (((int)$endedAt->format('U') - (int)$record->startedAt->format('U')) * 1000),
+			// Per-run LLM token/latency usage from OpenRegister's ChatService (run-analytics).
+			'usage' => $this->lastRunUsage,
+			// The identity that actually ran the turn — the schedule owner, unless
+			// Agent.actingUser overrode it (agent-capability-profile).
+			'runAsUser' => $this->lastRunAsUser,
+			// Sub-agent-delegation: this run's own fresh run identifier (empty on
+			// the legacy ChatService path, which never pushes a DelegationContext
+			// frame) — lets a future delegation-tree view correlate a top-level
+			// run with any delegated sub-runs whose `parentRunId` references it.
+			'runId' => $this->lastRunId,
+			// REDACTION-BEFORE-PERSIST: mask secrets/PII before the append-only write.
+			'summary' => $this->redactionService->redact($record->summary),
+			// Run-reliability: the attempt number within this occurrence's retry
+			// sequence (1 = first attempt), so run history can show each retry.
+			'attempt' => $record->attempt,
+		];
+	}//end runOutcomeContext()
+
+	/**
+	 * What the run did: its steps, the providers it reached, the reference answers and the skills it used.
+	 *
+	 * @return array<string, mixed> That part of the audit context.
+	 */
+	private function runTraceContext(): array {
+		return [
+			// Run-trace-observability: the run's ordered step timeline (empty for a
+			// gate-skip — no agent turn ran) and whether it includes any tool-type
+			// step (only ever true on the in-app Engine path; never fabricated).
+			'steps' => $this->lastRunSteps,
+			'toolStepsAvailable' => $this->stepsIncludeToolCall(steps: $this->lastRunSteps),
+			// Models-no-training-guarantee: which provider saw this run, where it
+			// runs and what it declared about training, as it stood at run time.
+			'providerDisclosure' => $this->lastRunDisclosure,
+			// Models-several-models-per-turn: every attempt of the turn at a provider, in order.
+			'providerAttempts' => $this->lastRunProviderAttempts,
+			// Models-several-models-per-turn: the reference models' answers of an
+			// ensemble turn, kept on the run and never shown in the chat; redacted
+			// before the append-only write like the summary.
+			'referenceAnswers' => $this->redactedReferenceAnswers(),
+			// Skill-evals: the skill uuids the run-loop seam actually exposed to
+			// this run's context — persisted for EVERY run (not just evals) so
+			// skill-learnings can later attribute run outcomes to skills.
+			'skillsUsed' => $this->lastRunSkillsUsed,
+		];
+	}//end runTraceContext()
+
+	/**
+	 * How the run can be replayed and whether it was a preview: its exact prompt and its dry-run and replay marks.
+	 *
+	 * @param RunAuditRecord $record The run's record.
+	 *
+	 * @return array<string, mixed> That part of the audit context.
+	 */
+	private function runReplayContext(RunAuditRecord $record): array {
+		return [
+			// Run-replay-and-dry-run: the exact prompt text used for THIS run,
+			// persisted so a later replay is unaffected by any subsequent edit to
+			// the schedule's own `prompt` field — recorded for every run (real,
+			// dry-run, or replay), not only previews.
+			'prompt' => ($record->promptOverride ?? (string)($record->data['prompt'] ?? '')),
+			// Run-replay-and-dry-run: a dry-run/replay preview is ALWAYS clearly
+			// marked so it can never be mistaken for a real run in run history or
+			// counted in AnalyticsService's status/success-rate breakdown.
+			'dryRun' => $record->dryRun,
+			'replayOf' => $record->replayOf,
+		];
+	}//end runReplayContext()
 
 	/**
 	 * Stamp the retention this run was promised, then write the audit entry.

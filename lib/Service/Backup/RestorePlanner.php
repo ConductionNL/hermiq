@@ -382,41 +382,70 @@ class RestorePlanner {
 	 * @return array<string, mixed> The plan.
 	 */
 	private function planMoment(array $plan, RestorePoint $point, array $slugs, array $properties): array {
-		$at = $point->at;
 		foreach ($slugs as $slug) {
-			$counts = $this->emptyCounts();
-			$declared = ($properties[$slug] ?? []);
-			foreach (($this->liveObjects(slug: $slug, organisation: $point->organisation) ?? []) as $uuid => $object) {
-				$ignored = [];
-				$now = $this->restorable(data: $object->getObject(), properties: $declared, dropped: $ignored);
-				$entries = $this->changeEntries(uuid: (string)$uuid);
-				$state = $this->stateAt(live: $now, entries: $entries, at: $at);
-				if ($state === 'createdAfter') {
-					$counts['createdAfter']++;
-					$plan['createdAfter'][] = ['schema' => $slug, 'uuid' => (string)$uuid];
-					continue;
-				}
-
-				if ($state === null) {
-					$counts['noHistory']++;
-					continue;
-				}
-
-				if (self::same(left: $state, right: $now) === true) {
-					$counts['unchanged']++;
-					continue;
-				}
-
-				$counts['changed']++;
-				$plan['writes'][] = ['schema' => $slug, 'uuid' => (string)$uuid, 'object' => $state];
-			}//end foreach
-
-			$counts['notRestorable'] = [];
-			$plan['schemas'][$slug] = $counts;
-		}//end foreach
+			$plan = $this->planSchemaAt(plan: $plan, point: $point, slug: $slug, declared: ($properties[$slug] ?? []));
+		}
 
 		return $plan;
 	}//end planMoment()
+
+	/**
+	 * Rebuild every live object of one schema at the point's moment.
+	 *
+	 * @param array<string, mixed> $plan     The plan so far.
+	 * @param RestorePoint         $point    The point.
+	 * @param string               $slug     The schema slug.
+	 * @param list<string>         $declared The properties the schema declares.
+	 *
+	 * @return array<string, mixed> The plan, with the schema's counts and writes added.
+	 */
+	private function planSchemaAt(array $plan, RestorePoint $point, string $slug, array $declared): array {
+		$counts = $this->emptyCounts();
+		foreach (($this->liveObjects(slug: $slug, organisation: $point->organisation) ?? []) as $uuid => $object) {
+			[$kind, $state] = $this->momentChange(uuid: (string)$uuid, object: $object, declared: $declared, at: $point->at);
+			$counts[$kind]++;
+			if ($kind === 'createdAfter') {
+				$plan['createdAfter'][] = ['schema' => $slug, 'uuid' => (string)$uuid];
+			}
+
+			if ($kind === 'changed') {
+				$plan['writes'][] = ['schema' => $slug, 'uuid' => (string)$uuid, 'object' => $state];
+			}
+		}
+
+		$plan['schemas'][$slug] = ($counts + ['notRestorable' => []]);
+
+		return $plan;
+	}//end planSchemaAt()
+
+	/**
+	 * What a restore to a moment does to one live object.
+	 *
+	 * @param string                 $uuid     The object's uuid.
+	 * @param ObjectEntity           $object   The live object.
+	 * @param list<string>           $declared The properties its schema declares.
+	 * @param DateTimeImmutable|null $at       The moment.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>|null} The kind (createdAfter, noHistory, unchanged or changed) and the state to write.
+	 */
+	private function momentChange(string $uuid, ObjectEntity $object, array $declared, ?DateTimeImmutable $at): array {
+		$ignored = [];
+		$now = $this->restorable(data: $object->getObject(), properties: $declared, dropped: $ignored);
+		$state = $this->stateAt(live: $now, entries: $this->changeEntries(uuid: $uuid), at: $at);
+		if ($state === null) {
+			return ['noHistory', null];
+		}
+
+		if ($state === 'createdAfter') {
+			return ['createdAfter', null];
+		}
+
+		if (self::same(left: $state, right: $now) === true) {
+			return ['unchanged', null];
+		}
+
+		return ['changed', $state];
+	}//end momentChange()
 
 	/**
 	 * An object's content at a moment, from its change entries.

@@ -47,6 +47,7 @@ Settings page, built from the shared `CnCredentials` component (never a
 hand-rolled credential form).
 
 #### Scenario: A user manages their own personal credential for hermiq
+@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::mounts a personal surface for hermiq, with its declared credentials, in the app settings (vitest: Hermiq's side is the mount; the add wizard, the one-time secret and the broker credential are nextcloud-vue's CnCredentials and OpenRegister's broker, tested there)
 - GIVEN a signed-in user with no personal OpenAI broker credential yet
 - WHEN they open hermiq's Settings → Agent credentials → "Your credentials" and add a new OpenAI credential
 - THEN the system MUST create a personal-scope broker credential owned by that user with `hermiq` in its `allowedApps`
@@ -57,12 +58,14 @@ hand-rolled credential form).
 - WHEN they open hermiq's Settings → Agent credentials → "Organisation credentials" and add a new Fireworks AI credential
 - THEN the system MUST create an organisation-scope broker credential owned by that organisation with `hermiq` in its `allowedApps`
 - AND any member of that organisation MUST be able to see the credential's metadata (name, provider) on this surface, never its secret
+- @e2e exclude the add wizard, the write and the secret handling are nextcloud-vue's CnCredentials and OpenRegister's broker; hermiq's part, opening that manager scoped to the organisation for hermiq, is covered by tests/vitest/key-vault-manage-modal.spec.js 'opens the credential manager for the organisation, for Hermiq, with its declared providers' (vitest)
 
 #### Scenario: A non-admin organisation member cannot administer organisation credentials
 - GIVEN a user who is a member but not an administrator of their active organisation
 - WHEN they attempt to create or delete an organisation-scope credential from hermiq's Settings page
 - THEN the system MUST reject the write (the existing OpenRegister `CredentialController` admin guard, unchanged by this capability)
 - AND the organisation's existing credentials MUST remain unchanged
+- @e2e exclude the refusal is OpenRegister's CredentialController admin guard, unchanged by this capability and tested in OpenRegister; hermiq adds no write path of its own: the only organisation surface is the shared manager, covered by tests/vitest/key-vault-manage-modal.spec.js (vitest)
 
 ### Requirement: Run-time credential resolution precedence
 The system MUST resolve, at agent-run time, which broker credential the
@@ -258,12 +261,14 @@ responsibility of the resolver introduced by the `cli-runner-text-turn-dispatch`
 @e2e exclude Terms-of-service scope constraint declared in backend JSON, enforced by a resolver that does not exist until the successor change — no UI surface in this change
 
 #### Scenario: The provider declaration records the personal-scope constraint
+@e2e exclude covered by tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryRecordsThePersonalScopeConstraint (phpunit)
 - GIVEN the `anthropic-cli` provider entry in the credential-provider catalogue
 - WHEN the entry is reviewed
 - THEN its `$comment` MUST state that a Claude Max or Pro subscription token is personal-scope only per the Anthropic Terms of Service
 - AND MUST state that it is rejected at organisation scope
 
 #### Scenario: An organisation-scope subscription credential is not offered as a shared organisation resource
+@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::declares the subscription credential for no scope that would share it and tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryRecordsThePersonalScopeConstraint (vitest, phpunit)
 - GIVEN a user viewing the organisation credentials surface for hermiq
 - WHEN they inspect what hermiq declares
 - THEN the `anthropic-cli` credential MUST be presented as a personal credential
