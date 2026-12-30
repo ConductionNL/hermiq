@@ -322,11 +322,6 @@
       <code><![CDATA[driverFor]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Chat/SessionArchive.php">
-    <UnusedMethod>
-      <code><![CDATA[parentKeyOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionBulk.php">
     <UnusedMethod>
       <code><![CDATA[allNonBlankStrings]]></code>
