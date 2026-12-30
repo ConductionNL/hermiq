@@ -313,6 +313,7 @@ tests/e2e/skill-learnings.spec.ts.
 - WHEN the skill is qualified via the skill-maturity qualify endpoint
 - THEN L6 MUST be reported failed with a learnings-activity reason referencing missing
   consolidation
+- @e2e exclude a server-side maturity rule read through the qualify endpoint, with no screen of its own; covered by PHPUnit tests/Unit/Service/SkillMaturityPromotionAloneTest.php::testPromotionWithoutConsolidationFailsLevelSix
 
 ### Requirement: Learnings files live in the files map and travel with the export
 
