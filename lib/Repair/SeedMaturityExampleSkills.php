@@ -50,8 +50,6 @@ use OCA\Hermiq\Repair\Seed\RefreshedSeedSkill;
 use OCA\Hermiq\Repair\Seed\SeedSkillRun;
 use OCA\Hermiq\Service\NamedObjectRows;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
 use OCP\Migration\IRepairStep;
@@ -211,12 +209,7 @@ class SeedMaturityExampleSkills implements IRepairStep {
 		// content, lands `active` immediately, never scanned/quarantined. The
 		// creation payload is stamped fresh so the Curator's staleness clock
 		// starts at seed time.
-		$run->objectService->saveObject(
-			object: $this->freshness->stampFresh(seed: $seed),
-			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA)),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->saveNewSkill(objectService: $run->objectService, skill: $this->freshness->stampFresh(seed: $seed));
 		$run->output->info($run->name . ' seed complete.');
 	}//end seedOne()
 
