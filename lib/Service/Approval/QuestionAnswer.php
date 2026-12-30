@@ -69,8 +69,27 @@ final class QuestionAnswer {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-question-in-an-unattended-run-goes-to-the-reviewer-and-the-run-continues-with-the-answer-req-askhold-002
 	 */
 	public static function validated(array $question, string $answer): string {
-		$answer = self::trimmed(answer: $answer);
-		$options = self::options(question: $question);
+		$answer = trim($answer);
+		if ($answer === '') {
+			throw new InvalidArgumentException('An answer is required.');
+		}
+
+		if (mb_strlen($answer) > self::MAX_ANSWER_LENGTH) {
+			throw new InvalidArgumentException('The answer is longer than ' . self::MAX_ANSWER_LENGTH . ' characters.');
+		}
+
+		$raw = $question['options'] ?? [];
+		if (is_array($raw) === false) {
+			$raw = [];
+		}
+
+		$options = [];
+		foreach ($raw as $option) {
+			if (is_string($option) === true && trim($option) !== '') {
+				$options[] = trim($option);
+			}
+		}
+
 		if ($options === [] || in_array($answer, $options, true) === true) {
 			return $answer;
 		}
@@ -81,30 +100,6 @@ final class QuestionAnswer {
 
 		throw new InvalidArgumentException('Choose one of the suggested answers.');
 	}//end validated()
-
-	/**
-	 * The answer trimmed, refused when empty or too long.
-	 *
-	 * @param string $answer The answer as given.
-	 *
-	 * @return string The trimmed answer.
-	 *
-	 * @throws InvalidArgumentException When the answer is empty or too long.
-	 *
-	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-question-in-an-unattended-run-goes-to-the-reviewer-and-the-run-continues-with-the-answer-req-askhold-002
-	 */
-	private static function trimmed(string $answer): string {
-		$answer = trim($answer);
-		if ($answer === '') {
-			throw new InvalidArgumentException('An answer is required.');
-		}
-
-		if (mb_strlen($answer) > self::MAX_ANSWER_LENGTH) {
-			throw new InvalidArgumentException('The answer is longer than ' . self::MAX_ANSWER_LENGTH . ' characters.');
-		}
-
-		return $answer;
-	}//end trimmed()
 
 	/**
 	 * The prompt the run is dispatched again with: its own prompt, the question and the answer.
@@ -154,27 +149,4 @@ final class QuestionAnswer {
 
 		return $asked->add(new DateInterval('P' . self::TTL_DAYS . 'D')) <= $now;
 	}//end isExpired()
-
-	/**
-	 * The suggested answers of a question, as non-empty strings.
-	 *
-	 * @param array<string, mixed> $question The question.
-	 *
-	 * @return list<string> The options.
-	 */
-	private static function options(array $question): array {
-		$raw = $question['options'] ?? [];
-		if (is_array($raw) === false) {
-			return [];
-		}
-
-		$options = [];
-		foreach ($raw as $option) {
-			if (is_string($option) === true && trim($option) !== '') {
-				$options[] = trim($option);
-			}
-		}
-
-		return $options;
-	}//end options()
 }//end class
