@@ -76,12 +76,14 @@ agent SHALL show the stored choice.
 Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An administrator gives an agent its own service account
+
 - **GIVEN** an administrator editing the agent "Woo-triage" and an enabled user `woo-triage`
 - **WHEN** they choose "Als eigen serviceaccount", pick `woo-triage` and save
 - **THEN** the agent's `actingUser` is `woo-triage`
 - **AND** reopening the agent shows "Als eigen serviceaccount: woo-triage" selected
 
 #### Scenario: Going back to the person who uses it
+
 - **GIVEN** an agent whose `actingUser` is `woo-triage`
 - **WHEN** its owner chooses "Namens de persoon die hem gebruikt" and saves
 - **THEN** the agent's `actingUser` is empty
@@ -106,16 +108,17 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 - **THEN** the write is refused with an error naming `agent.set-acting-user`
 - **AND** the stored `actingUser` is unchanged
 
-@e2e exclude needs a second, non-admin Nextcloud user; covered by a unit test of AgentActingUserGuardListener.
+@e2e exclude needs a second, non-admin Nextcloud user; covered by AgentActingUserGuardListenerTest::testAWriterWithoutTheActionIsRefused (phpunit).
 
 #### Scenario: A disabled account cannot be named
 - **GIVEN** an administrator and a disabled user `oud-account`
 - **WHEN** they save an agent with `actingUser` set to `oud-account`
 - **THEN** the write is refused with an error saying the account does not exist or is disabled
 
-@e2e exclude needs a disabled Nextcloud user; covered by a unit test of AgentActingUserGuardListener.
+@e2e exclude needs a disabled Nextcloud user; covered by AgentActingUserGuardListenerTest::testADisabledOrUnknownAccountIsRefused (phpunit).
 
 #### Scenario: The option is disabled for a viewer without the action
+
 - **GIVEN** a person without `agent.set-acting-user` editing an agent they own
 - **WHEN** the edit page opens
 - **THEN** the service account option is disabled and says an administrator sets it
@@ -131,6 +134,7 @@ account is changed or the agent goes back to the person who uses it, so the refu
 Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A departed service account shows a warning
+
 - **GIVEN** an agent whose `actingUser` names the disabled user `oud-account`
 - **WHEN** an administrator opens the agent's edit page
 - **THEN** "Als eigen serviceaccount: oud-account" is selected with a warning that runs are refused

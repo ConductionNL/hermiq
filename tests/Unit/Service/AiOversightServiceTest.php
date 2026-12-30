@@ -387,6 +387,8 @@ class AiOversightServiceTest extends TestCase {
      * first across both ids, and rows of another app are still dropped.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testListForSubjectIncludesRecordsUnderTheFormerAppId(): void {
         $old   = [

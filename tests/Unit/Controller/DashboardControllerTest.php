@@ -177,6 +177,23 @@ class DashboardControllerTest extends TestCase {
 	}//end testCatchAllServesTheSameShellForDeepLinks()
 
 	/**
+	 * catchAll() is public in the same sense as page(): no admin, no CSRF token.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard-page/spec.md#REQ-DASH-002
+	 */
+	public function testCatchAllIsPublicLikeThePage(): void {
+		foreach (['page', 'catchAll'] as $method) {
+			$doc = (string)(new \ReflectionMethod(\OCA\Hermiq\Controller\DashboardController::class, $method))->getDocComment();
+
+			$this->assertStringContainsString('@NoAdminRequired', $doc, $method);
+			$this->assertStringContainsString('@NoCSRFRequired', $doc, $method);
+		}
+
+	}//end testCatchAllIsPublicLikeThePage()
+
+	/**
 	 * An anonymous request still renders, and grants nothing.
 	 *
 	 * The default route must not depend on a session to produce a start screen;

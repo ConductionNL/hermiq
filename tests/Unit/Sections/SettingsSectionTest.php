@@ -42,6 +42,8 @@ class SettingsSectionTest extends TestCase {
 	 * The section is an icon section with a fixed id and priority.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/admin-ui/spec.md#scenario-section-appears-in-admin-navigation
 	 */
 	public function testIdAndPriority(): void {
 		$section = new SettingsSection($this->createMock(IL10N::class), $this->createMock(IURLGenerator::class));
@@ -55,6 +57,8 @@ class SettingsSectionTest extends TestCase {
 	 * The name is the translated app name.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/admin-ui/spec.md#scenario-section-appears-in-admin-navigation
 	 */
 	public function testNameIsTranslated(): void {
 		$l10n = $this->createMock(IL10N::class);
@@ -69,6 +73,8 @@ class SettingsSectionTest extends TestCase {
 	 * The icon is the dark app icon of the hermiq app.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/admin-ui/spec.md#scenario-section-appears-in-admin-navigation
 	 */
 	public function testIconIsTheDarkAppIcon(): void {
 		$urls = $this->createMock(IURLGenerator::class);
@@ -84,6 +90,8 @@ class SettingsSectionTest extends TestCase {
 	 * appears in the section rather than nowhere.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/admin-ui/spec.md#scenario-section-join-key
 	 */
 	public function testAdminSettingsPointAtThisSection(): void {
 		$section = new SettingsSection($this->createMock(IL10N::class), $this->createMock(IURLGenerator::class));

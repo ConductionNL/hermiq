@@ -59,6 +59,7 @@ Skill uuids, kept in sync whenever a Skill is installed onto that agent.
 - **WHEN** S is installed onto A
 - **THEN** S's `installedOn` MUST include A's uuid
 - **AND** A's `skillInstalls` MUST include S's uuid
+- @e2e exclude the two-sided join is not visible in a page; covered by SkillServiceTest::testInstallOnAgentSyncsBothDirections (phpunit)
 
 ### Requirement: Agent tool allowlist
 
