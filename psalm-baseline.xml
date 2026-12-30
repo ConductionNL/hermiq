@@ -140,13 +140,6 @@
       <code><![CDATA[transition]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/AiLabelStatsService.php">
-    <UnusedMethod>
-      <code><![CDATA[homeOf]]></code>
-      <code><![CDATA[isReadableId]]></code>
-      <code><![CDATA[readable]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/AiOversightService.php">
     <UnusedMethod>
       <code><![CDATA[aboutRowsUnder]]></code>

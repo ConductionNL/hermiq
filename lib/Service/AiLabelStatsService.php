@@ -33,7 +33,6 @@ namespace OCA\Hermiq\Service;
 use OCA\Hermiq\Kernel\Contracts\AiLabelStatsServiceInterface;
 use OCA\Hermiq\Service\NcNative\AgentArtefactMarker;
 use OCA\Hermiq\Service\NcNative\MarkedObjectCounter;
-use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use Throwable;
 
@@ -87,7 +86,25 @@ class AiLabelStatsService implements AiLabelStatsServiceInterface {
 		$reviewed = array_flip($this->marker->taggedFiles(name: AgentArtefactMarker::REVIEWED_TAG_NAME)['fileIds']);
 
 		$checked = array_slice($authored['fileIds'], 0, self::MAX_FILES);
-		$readable = $this->readable(uid: $uid, fileIds: $checked);
+		$readable = [];
+		$folder = null;
+		if ($uid !== '' && $checked !== []) {
+			try {
+				$folder = $this->rootFolder->getUserFolder($uid);
+			} catch (Throwable) {
+				$folder = null;
+			}
+		}
+
+		if ($folder !== null) {
+			foreach ($checked as $fileId) {
+				$node = ($folder->getById((int)$fileId)[0] ?? null);
+				if ($node !== null && $node->isReadable() === true) {
+					$readable[] = $fileId;
+				}
+			}
+		}
+
 		$reviewedCount = count(array_filter($readable, static fn (string $fileId): bool => isset($reviewed[$fileId])));
 
 		$contacts = $this->objects->contacts(property: AgentArtefactMarker::OBJECT_PROPERTY);
@@ -109,58 +126,4 @@ class AiLabelStatsService implements AiLabelStatsServiceInterface {
 			'objectsTruncated' => ($contacts['truncated'] === true || $calendarItems['truncated'] === true),
 		];
 	}//end stats()
-
-	/**
-	 * The file ids the viewer can open and read.
-	 *
-	 * @param string       $uid     The viewer.
-	 * @param list<string> $fileIds The candidate ids.
-	 *
-	 * @return list<string> The readable ids.
-	 */
-	private function readable(string $uid, array $fileIds): array {
-		if ($uid === '' || $fileIds === []) {
-			return [];
-		}
-
-		$folder = $this->homeOf(uid: $uid);
-		if ($folder === null) {
-			return [];
-		}
-
-		return array_values(
-			array_filter(
-				$fileIds,
-				fn (mixed $fileId): bool => $this->isReadableId(folder: $folder, fileId: (int)$fileId) === true
-			)
-		);
-	}//end readable()
-
-	/**
-	 * The user's home folder, or null when it cannot be opened.
-	 *
-	 * @param string $uid The user id.
-	 *
-	 * @return Folder|null
-	 */
-	private function homeOf(string $uid): Folder|null {
-		try {
-			return $this->rootFolder->getUserFolder($uid);
-		} catch (Throwable) {
-			return null;
-		}
-	}//end homeOf()
-
-	/**
-	 * Whether the user's folder holds a readable node with the file id.
-	 *
-	 * @param Folder $folder The user's home folder.
-	 * @param int    $fileId The file id.
-	 *
-	 * @return bool
-	 */
-	private function isReadableId(Folder $folder, int $fileId): bool {
-		$node = ($folder->getById($fileId)[0] ?? null);
-		return $node !== null && $node->isReadable() === true;
-	}//end isReadableId()
 }//end class
