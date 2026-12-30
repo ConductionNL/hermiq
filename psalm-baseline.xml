@@ -218,12 +218,6 @@
       <code><![CDATA[storedSecret]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Approval/QuestionAnswer.php">
-    <UnusedMethod>
-      <code><![CDATA[options]]></code>
-      <code><![CDATA[trimmed]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ApprovalService.php">
     <UnusedMethod>
       <code><![CDATA[answeredPrompt]]></code>
