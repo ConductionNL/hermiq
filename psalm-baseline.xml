@@ -387,13 +387,6 @@
       <code><![CDATA[normalised]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Connection/LlmConnectionReport.php">
-    <UnusedMethod>
-      <code><![CDATA[describeProvider]]></code>
-      <code><![CDATA[describeRunner]]></code>
-      <code><![CDATA[providerName]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Credential/SubscriptionLoginService.php">
     <UnusedMethod>
       <code><![CDATA[appApiMissing]]></code>
