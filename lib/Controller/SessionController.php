@@ -61,7 +61,6 @@ use OCA\Hermiq\Service\Chat\SessionSharedViews;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
-use OCA\Hermiq\Service\MemoryService;
 use OCA\Hermiq\Service\SessionSearchService;
 use OCA\Hermiq\Service\SessionShareService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
@@ -776,7 +775,7 @@ class SessionController extends Controller {
 				);
 			}
 
-			$project = self::requestedProject(data: $data);
+			$project = $this->projects->requestedProject(data: $data);
 			if ($project === false) {
 				return $this->projects->invalidProjectResponse();
 			}
@@ -864,62 +863,6 @@ class SessionController extends Controller {
 			agentId: $agentId
 		);
 	}//end startSession()
-
-	/**
-	 * The project a new session asks for: none (null), a key and name, or false
-	 * when the key is malformed. A new project may be named without a key; its
-	 * key is then made from the name.
-	 *
-	 * @param array<string, mixed> $data The request parameters (`projectKey`, `projectName`).
-	 *
-	 * @return array{projectKey: string, projectName: string}|false|null
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) MemoryService is used through its static API (a pure helper or
-	 * named constructor) with no state to inject.
-	 */
-	public static function requestedProject(array $data): array|false|null {
-		$key  = trim((string)($data['projectKey'] ?? ''));
-		$name = trim((string)($data['projectName'] ?? ''));
-		if ($key === '' && $name === '') {
-			return null;
-		}
-
-		if ($key === '') {
-			$key = self::projectKeyFromName(name: $name);
-		}
-
-		if (MemoryService::isProjectKey(key: $key) === false) {
-			return false;
-		}
-
-		return ['projectKey' => $key, 'projectName' => mb_substr($name, 0, 200)];
-	}//end requestedProject()
-
-	/**
-	 * A project key made from a readable name: lower case, letters and digits
-	 * kept, everything else one hyphen, at most 64 characters.
-	 *
-	 * @param string $name The project's name.
-	 *
-	 * @return string The key; '' when the name has no letter or digit.
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
-	 */
-	public static function projectKeyFromName(string $name): string {
-		$ascii = $name;
-		if (function_exists('iconv') === true) {
-			$converted = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
-			if ($converted !== false) {
-				$ascii = $converted;
-			}
-		}
-
-		$slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
-
-		return rtrim(substr($slug, 0, 64), '-');
-	}//end projectKeyFromName()
 
 	/**
 	 * Log a started session and answer 201 with it.
