@@ -911,11 +911,6 @@
       <code><![CDATA[folderFor]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Workspace/WorkspaceTree.php">
-    <UnusedMethod>
-      <code><![CDATA[assertArchivePaths]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Tenant/OpenRegisterManageableOrganisations.php">
     <UnusedMethod>
       <code><![CDATA[candidates]]></code>
