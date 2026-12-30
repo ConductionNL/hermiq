@@ -277,13 +277,6 @@
       <code><![CDATA[folderIn]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Chat/SessionBulk.php">
-    <UnusedMethod>
-      <code><![CDATA[allNonBlankStrings]]></code>
-      <code><![CDATA[isBatch]]></code>
-      <code><![CDATA[uuidsRefusal]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionLinks.php">
     <UnusedMethod>
       <code><![CDATA[cleanLink]]></code>
