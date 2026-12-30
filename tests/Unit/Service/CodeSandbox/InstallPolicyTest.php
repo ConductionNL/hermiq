@@ -50,17 +50,17 @@ class InstallPolicyTest extends TestCase {
 	 * @return InstallPolicy
 	 */
 	private function policy(bool $featureOn = true, string $stored = ''): InstallPolicy {
-		$runCode = $this->createMock(originalClassName: RunCodeTool::class);
+		$runCode = $this->createMock(type: RunCodeTool::class);
 		$runCode->method('featureEnabled')->willReturn($featureOn);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturn($stored);
 
 		return new InstallPolicy(
 			runCode: $runCode,
 			settings: new CodeSandboxSettings(appConfig: $config),
-			guardrails: $this->createMock(originalClassName: GuardrailPolicyService::class),
-			objectService: $this->createMock(originalClassName: ObjectService::class)
+			guardrails: $this->createMock(type: GuardrailPolicyService::class),
+			objectService: $this->createMock(type: ObjectService::class)
 		);
 
 	}//end policy()

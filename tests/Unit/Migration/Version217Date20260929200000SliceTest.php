@@ -36,10 +36,10 @@ final class Version217Date20260929200000SliceTest extends TestCase {
 	 * @return void
 	 */
 	public function testItLeavesAnExistingTableAlone(): void {
-		$schema = $this->createMock(originalClassName: ISchemaWrapper::class);
+		$schema = $this->createMock(type: ISchemaWrapper::class);
 		$schema->method('hasTable')->with('hermiq_run_tokens')->willReturn(true);
 		$schema->expects($this->never())->method('createTable');
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->never())->method('info');
 
 		$result = (new Version217Date20260929200000())->changeSchema(output: $output, schemaClosure: static fn () => $schema, options: []);

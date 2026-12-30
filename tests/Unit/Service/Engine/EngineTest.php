@@ -781,22 +781,22 @@ class EngineTest extends TestCase {
 	public function testTheAssembledContextIsHandedToTheResponseAsThePreamble(): void {
 		$conversation = $this->entity(uuid: 'conv-1', payload: ['userId' => 'alice']);
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('find')->willReturn(value: $conversation);
 		$objectService->method('findAll')->willReturn(value: [1, 2, 3]);
 
-		$contextHandler = $this->createMock(originalClassName: ContextRetrievalHandler::class);
+		$contextHandler = $this->createMock(type: ContextRetrievalHandler::class);
 		$contextHandler->method('retrieveContext')->willReturn(value: ['text' => 'Doc 1 says yes.', 'sources' => []]);
 
-		$contextAssembler = $this->createMock(originalClassName: ContextAssembler::class);
+		$contextAssembler = $this->createMock(type: ContextAssembler::class);
 		$contextAssembler->expects($this->once())->method('assembleForAgent')
 			->with(null, 'alice')
 			->willReturn(value: 'The team handbook, chapter 2.');
 
 		$received = null;
-		$responseHandler = $this->createMock(originalClassName: ResponseGenerationHandler::class);
+		$responseHandler = $this->createMock(type: ResponseGenerationHandler::class);
 		$responseHandler->method('generateResponse')->willReturnCallback(
 			callback: function (
 				string $userMessage,
@@ -814,8 +814,8 @@ class EngineTest extends TestCase {
 		);
 		$responseHandler->lastUsage = [];
 
-		$conversationHandler = $this->createMock(originalClassName: ConversationManagementHandler::class);
-		$historyHandler = $this->createMock(originalClassName: MessageHistoryHandler::class);
+		$conversationHandler = $this->createMock(type: ConversationManagementHandler::class);
+		$historyHandler = $this->createMock(type: MessageHistoryHandler::class);
 		$historyHandler->method('storeMessage')->willReturn(value: $this->entity(uuid: 'msg-1', payload: []));
 		$historyHandler->method('buildTurnHistory')->willReturnCallback(
 			callback: static fn (string $conversationId, ObjectEntity $turn, string $text): array => ['history' => [], 'turnText' => $text]

@@ -37,37 +37,37 @@ use RuntimeException;
 final class ScopeSchemasTest extends TestCase {
 
 	public function testAScopeEntryThatNamesASchemaIsLeftAlone(): void {
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->expects($this->never())->method('find');
-		$scope = new ScopeSchemas(registers: $registers, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$scope = new ScopeSchemas(registers: $registers, logger: $this->createMock(type: LoggerInterface::class));
 
 		$this->assertSame([], $scope->schemasOf(['register' => 'pub', 'schema' => 'page']));
 	}//end testAScopeEntryThatNamesASchemaIsLeftAlone()
 
 	public function testARegisterWithoutASchemaExpandsToItsSchemas(): void {
-		$register = $this->createMock(originalClassName: Register::class);
+		$register = $this->createMock(type: Register::class);
 		$register->method('getSchemas')->willReturn(value: [91, 'faq', 92]);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->expects($this->once())->method('find')->willReturn(value: $register);
-		$scope = new ScopeSchemas(registers: $registers, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$scope = new ScopeSchemas(registers: $registers, logger: $this->createMock(type: LoggerInterface::class));
 
 		$this->assertSame([91, 'faq', 92], $scope->schemasOf(['register' => 'pub', 'schema' => '']));
 	}//end testARegisterWithoutASchemaExpandsToItsSchemas()
 
 	public function testSchemaIdsThatAreNeitherIntegersNorStringsAreDropped(): void {
-		$register = $this->createMock(originalClassName: Register::class);
+		$register = $this->createMock(type: Register::class);
 		$register->method('getSchemas')->willReturn(value: [91, null, ['x'], 'faq', 1.5]);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturn(value: $register);
-		$scope = new ScopeSchemas(registers: $registers, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$scope = new ScopeSchemas(registers: $registers, logger: $this->createMock(type: LoggerInterface::class));
 
 		$this->assertSame([91, 'faq'], $scope->schemasOf(['register' => 'pub', 'schema' => '']));
 	}//end testSchemaIdsThatAreNeitherIntegersNorStringsAreDropped()
 
 	public function testAnUnreadableRegisterYieldsNoSchemasAndIsLogged(): void {
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willThrowException(new RuntimeException(message: 'no such register'));
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning');
 		$scope = new ScopeSchemas(registers: $registers, logger: $logger);
 

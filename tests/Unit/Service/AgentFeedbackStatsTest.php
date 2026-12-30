@@ -58,7 +58,7 @@ final class AgentFeedbackStatsTest extends TestCase {
 	 * @return AgentFeedbackStats
 	 */
 	private function stats(array $pages): AgentFeedbackStats {
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->objects = $this->createMock(type: ObjectService::class);
 		$this->objects->method('setRegister')->willReturnSelf();
 		$this->objects->method('setSchema')->willReturnSelf();
 		$this->objects->method('searchObjectsPaginated')->willReturnCallback(
