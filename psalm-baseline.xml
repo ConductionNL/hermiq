@@ -351,11 +351,6 @@
       <code><![CDATA[text]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Chat/SessionReadAccess.php">
-    <UnusedMethod>
-      <code><![CDATA[readableBy]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionPendingApprovals.php">
     <UnusedMethod>
       <code><![CDATA[card]]></code>
