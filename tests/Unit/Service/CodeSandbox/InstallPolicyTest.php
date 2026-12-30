@@ -33,12 +33,14 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * @covers \OCA\Hermiq\Service\CodeSandbox\InstallPolicy
  */
 #[CoversClass(InstallPolicy::class)]
+#[UsesClass(CodeSandboxSettings::class)]
 class InstallPolicyTest extends TestCase {
 
 	/**
