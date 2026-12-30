@@ -181,11 +181,6 @@
       <code><![CDATA[usableAgents]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Approval/ApprovalScreen.php">
-    <UnusedMethod>
-      <code><![CDATA[coordinate]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Approval/ApprovalVerdictService.php">
     <UnusedMethod>
       <code><![CDATA[agentIdentities]]></code>
