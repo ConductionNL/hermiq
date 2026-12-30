@@ -8,24 +8,12 @@
       <code><![CDATA[key]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ActionSeed.php">
-    <UnusedMethod>
-      <code><![CDATA[seed]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/AgentBuildService.php">
     <UnusedMethod>
       <code><![CDATA[changedSince]]></code>
       <code><![CDATA[findBuild]]></code>
       <code><![CDATA[isUnknownVersion]]></code>
       <code><![CDATA[restoreTools]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionBulk.php">
-    <UnusedMethod>
-      <code><![CDATA[allNonBlankStrings]]></code>
-      <code><![CDATA[isBatch]]></code>
-      <code><![CDATA[uuidsRefusal]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Chat/SessionLinks.php">
@@ -43,11 +31,6 @@
       <code><![CDATA[recordLabel]]></code>
       <code><![CDATA[save]]></code>
       <code><![CDATA[text]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionReadAccess.php">
-    <UnusedMethod>
-      <code><![CDATA[readableBy]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Chat/SessionSubject.php">
@@ -122,11 +105,6 @@
       <code><![CDATA[waitsWithToken]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/KnowledgeBase/KnowledgeBaseScopeResolver.php">
-    <UnusedMethod>
-      <code><![CDATA[objectScope]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
     <TaintedSSRF>
       <code><![CDATA[$loop->url]]></code>
@@ -155,22 +133,12 @@
       <code><![CDATA[validWindow]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Redaction/VendorKeyRedactor.php">
-    <UnusedMethod>
-      <code><![CDATA[extractLiteralPrefix]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ReportSubscriptions.php">
     <UnusedMethod>
       <code><![CDATA[find]]></code>
       <code><![CDATA[row]]></code>
       <code><![CDATA[save]]></code>
       <code><![CDATA[subscriptionTo]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Research/CitationCheck.php">
-    <UnusedMethod>
-      <code><![CDATA[noun]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ScheduleWhenParser.php">
@@ -203,21 +171,10 @@
       <code><![CDATA[ObjectEntity]]></code>
     </UnusedReturnValue>
   </file>
-  <file src="lib/Service/Speech/SpeechVoiceMap.php">
-    <UnusedMethod>
-      <code><![CDATA[assertEntry]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Speech/TranslatedAudioFiles.php">
     <UnusedMethod>
       <code><![CDATA[fileName]]></code>
       <code><![CDATA[slug]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Speech/TranslationChain.php">
-    <UnusedMethod>
-      <code><![CDATA[markSpoken]]></code>
-      <code><![CDATA[saveSpoken]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ToolInvocationRows.php">
