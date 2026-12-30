@@ -407,11 +407,6 @@
       <code><![CDATA[moment]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ComputerUse/ComputerTargetService.php">
-    <UnusedMethod>
-      <code><![CDATA[normalised]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Connection/LlmConnectionReport.php">
     <UnusedMethod>
       <code><![CDATA[describeProvider]]></code>
