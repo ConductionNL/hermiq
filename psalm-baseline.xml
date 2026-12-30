@@ -26,11 +26,6 @@
       <code><![CDATA[entryIdsOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Approval/ApprovalScreen.php">
-    <UnusedMethod>
-      <code><![CDATA[coordinate]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/ChatCliWarmer.php">
     <UnusedMethod>
       <code><![CDATA[driverFor]]></code>
@@ -125,13 +120,6 @@
       <code><![CDATA[runSummary]]></code>
       <code><![CDATA[switchEvents]]></code>
       <code><![CDATA[triggerOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/DepartmentSwitch.php">
-    <UnusedMethod>
-      <code><![CDATA[department]]></code>
-      <code><![CDATA[departments]]></code>
-      <code><![CDATA[recordSwitch]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Engine/StreamYieldChannel.php">
