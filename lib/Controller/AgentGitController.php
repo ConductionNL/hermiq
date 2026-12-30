@@ -41,6 +41,8 @@ use RuntimeException;
  * Publish, push and pull an agent to and from its GitHub repository.
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-an-agent-owner-can-keep-an-agent-in-a-git-repository-req-agexp-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentGitController extends Controller {
 

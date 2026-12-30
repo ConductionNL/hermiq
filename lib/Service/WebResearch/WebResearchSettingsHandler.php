@@ -39,6 +39,8 @@ use RuntimeException;
  * Handler for the `hermiq.webResearch` IAppConfig key.
  *
  * @spec openspec/specs/web-research-tool/spec.md#requirement-pluggable-admin-configured-search-backend
+ *
+ * @psalm-api Reached through WebResearchSettingsHandlerInterface, so psalm sees no caller of its public methods.
  */
 class WebResearchSettingsHandler implements WebResearchSettingsHandlerInterface {
 

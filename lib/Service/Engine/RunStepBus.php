@@ -63,6 +63,8 @@ use Throwable;
  * @author   Conduction B.V. <info@conduction.nl>
  * @license  EUPL-1.2 https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
  * @link     https://conduction.nl
+ *
+ * @psalm-api Reached through RunStepBusInterface, so psalm sees no caller of its public methods.
  */
 class RunStepBus implements RunStepBusInterface {
 

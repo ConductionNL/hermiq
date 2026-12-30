@@ -43,6 +43,8 @@ use OCP\IRequest;
  * Access control: every method is `#[AuthorizedAdminSetting]`; Nextcloud refuses a non-admin before the method runs.
  *
  * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/remote-agents/spec.md#requirement-an-admin-registers-a-remote-agent-through-an-integriq-source-req-a2a-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RemoteAgentController extends Controller {
 

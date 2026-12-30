@@ -53,6 +53,8 @@ use Throwable;
  * being broken.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ChatHealthController extends Controller {
 	/**

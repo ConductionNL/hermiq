@@ -60,6 +60,8 @@ use Throwable;
  *   parameter to HermiqToolProvider, which calls both. ⚠️ The split is still the
  *   right move — do it when that provider's constructor is next opened, not by
  *   raising this number again.
+ *
+ * @psalm-api Reached through ToolAccessRequestServiceInterface, so psalm sees no caller of its public methods.
  */
 class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 

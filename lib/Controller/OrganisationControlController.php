@@ -52,6 +52,8 @@ use Throwable;
  * Org-owner/instance-admin-guarded kill-switch read + toggle endpoints.
  *
  * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#5-kill-switch-toggle-endpoint
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class OrganisationControlController extends Controller {
 	/**

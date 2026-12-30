@@ -179,7 +179,19 @@ class WorkspaceFiles {
 			throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'That file could not be read from the workspace.');
 		}
 
-		$folder = $this->folderFor(userId: $userId);
+		$home = $this->rootFolder->getUserFolder($userId);
+		$folder = null;
+		if ($home->nodeExists(self::FOLDER) === true) {
+			$existing = $home->get(self::FOLDER);
+			if ($existing instanceof Folder) {
+				$folder = $existing;
+			}
+		}
+
+		if ($folder === null) {
+			$folder = $home->newFolder(self::FOLDER);
+		}
+
 		$name = $folder->getNonExistingName(basename($absolute));
 		$file = $folder->newFile($name, $bytes);
 
@@ -209,25 +221,4 @@ class WorkspaceFiles {
 			return null;
 		}
 	}//end rootOrNull()
-
-	/**
-	 * The "Hermiq" folder in the person's Files, created when missing.
-	 *
-	 * @param string $userId The person.
-	 *
-	 * @return Folder The folder.
-	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
-	 */
-	private function folderFor(string $userId): Folder {
-		$home = $this->rootFolder->getUserFolder($userId);
-		if ($home->nodeExists(self::FOLDER) === true) {
-			$existing = $home->get(self::FOLDER);
-			if ($existing instanceof Folder) {
-				return $existing;
-			}
-		}
-
-		return $home->newFolder(self::FOLDER);
-	}//end folderFor()
 }//end class

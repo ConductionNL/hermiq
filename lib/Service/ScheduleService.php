@@ -110,6 +110,8 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#3-scheduleservice-dispatch-logic
  * @spec openspec/changes/archive/2026-07-12-run-reliability/design.md
+ *
+ * @psalm-api Reached through ScheduleServiceInterface, so psalm sees no caller of its public methods.
  */
 class ScheduleService implements ScheduleServiceInterface {
 

@@ -45,6 +45,8 @@ use Psr\Log\LoggerInterface;
  * Admin-only (no `@NoAdminRequired`) — ADR-006 mandates admin auth.
  *
  * @spec openspec/specs/observability/spec.md
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class MetricsController extends Controller {
 	/**

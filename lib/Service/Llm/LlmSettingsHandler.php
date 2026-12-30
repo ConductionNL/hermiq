@@ -38,6 +38,8 @@ use RuntimeException;
  * Handler for the `hermiq.llm` IAppConfig key.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
+ *
+ * @psalm-api Reached through LlmSettingsHandlerInterface, so psalm sees no caller of its public methods.
  */
 class LlmSettingsHandler implements LlmSettingsHandlerInterface {
 

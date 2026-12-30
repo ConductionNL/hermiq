@@ -55,6 +55,8 @@ use RuntimeException;
  * round trip: access, package, GitHub out, GitHub in, scan.
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-an-agent-owner-can-keep-an-agent-in-a-git-repository-req-agexp-004
+ *
+ * @psalm-api Reached through AgentGitServiceInterface, so psalm sees no caller of its public methods.
  */
 class AgentGitService implements AgentGitServiceInterface {
 

@@ -44,6 +44,8 @@ use Throwable;
  * Chat attachment uploads.
  *
  * @spec openspec/specs/chat-attachments/spec.md#requirement-the-companions-attach-control-has-a-route-to-call-req-catt-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ChatAttachmentController extends Controller {
 

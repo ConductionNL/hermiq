@@ -42,6 +42,8 @@ use OCP\AppFramework\Db\DoesNotExistException;
  * Forks a session at an assistant turn; the owner only.
  *
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-fork/spec.md#requirement-the-owner-can-fork-a-session-at-an-answer-req-sfork-001
+ *
+ * @psalm-api Reached through SessionForkServiceInterface, so psalm sees no caller of its public methods.
  */
 class SessionForkService implements SessionForkServiceInterface {
 	use SanitizesForSaveTrait;

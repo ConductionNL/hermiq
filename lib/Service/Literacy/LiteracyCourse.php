@@ -41,6 +41,8 @@ use Psr\Log\LoggerInterface;
  * Lessons, answers and completion.
  *
  * @spec openspec/specs/compliance-control-packs/spec.md#requirement-people-can-follow-short-lessons-on-working-with-ai-req-ailit-001
+ *
+ * @psalm-api Reached through LiteracyCourseInterface, so psalm sees no caller of its public methods.
  */
 class LiteracyCourse implements LiteracyCourseInterface {
 

@@ -42,6 +42,8 @@ use OCA\OpenRegister\Service\ObjectService;
  * Writes an AI feature's provider binding and required residency.
  *
  * @spec openspec/specs/ai-feature-governance/spec.md#requirement-an-ai-feature-may-bind-its-own-provider-and-model
+ *
+ * @psalm-api Reached through AiFeatureBindingServiceInterface, so psalm sees no caller of its public methods.
  */
 class AiFeatureBindingService implements AiFeatureBindingServiceInterface {
 
