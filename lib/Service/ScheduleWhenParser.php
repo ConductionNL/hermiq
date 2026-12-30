@@ -120,6 +120,8 @@ class ScheduleWhenParser {
 	 * @return array{kind: string, cronExpr?: string, intervalMinutes?: int, runAt?: string, readback: string}|null
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-a-schedule-can-be-set-in-plain-words-req-sched-003
+	 *
+	 * @psalm-api
 	 */
 	public function parse(string $text, string $locale, DateTimeImmutable $now, DateTimeZone $timezone): ?array {
 		$phrase = $this->normalise(text: $text);

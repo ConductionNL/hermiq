@@ -922,31 +922,6 @@
       <code><![CDATA[storeNewSecret]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ScheduleWhenParser.php">
-    <UnusedMethod>
-      <code><![CDATA[clockTime]]></code>
-      <code><![CDATA[countedInterval]]></code>
-      <code><![CDATA[date]]></code>
-      <code><![CDATA[dateParts]]></code>
-      <code><![CDATA[dayNumbers]]></code>
-      <code><![CDATA[daysField]]></code>
-      <code><![CDATA[firstMatch]]></code>
-      <code><![CDATA[fixedInterval]]></code>
-      <code><![CDATA[interval]]></code>
-      <code><![CDATA[minutesPer]]></code>
-      <code><![CDATA[monthly]]></code>
-      <code><![CDATA[namedDate]]></code>
-      <code><![CDATA[normalise]]></code>
-      <code><![CDATA[number]]></code>
-      <code><![CDATA[onTheClock]]></code>
-      <code><![CDATA[once]]></code>
-      <code><![CDATA[relativeTime]]></code>
-      <code><![CDATA[time]]></code>
-      <code><![CDATA[weekly]]></code>
-      <code><![CDATA[withMeridiem]]></code>
-      <code><![CDATA[yearOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/SessionForkService.php">
     <UnusedMethod>
       <code><![CDATA[copyTurn]]></code>
