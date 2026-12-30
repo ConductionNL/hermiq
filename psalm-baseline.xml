@@ -650,28 +650,6 @@
       <code><![CDATA[knownStates]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/LessonAuthoringEngine.php">
-    <UnusedMethod>
-      <code><![CDATA[bulletList]]></code>
-      <code><![CDATA[cleanTitles]]></code>
-      <code><![CDATA[coveredIndexes]]></code>
-      <code><![CDATA[execute]]></code>
-      <code><![CDATA[fence]]></code>
-      <code><![CDATA[goalSuggestionPrompt]]></code>
-      <code><![CDATA[logCall]]></code>
-      <code><![CDATA[noneAnswer]]></code>
-      <code><![CDATA[outline]]></code>
-      <code><![CDATA[outlinePrompt]]></code>
-      <code><![CDATA[parseGoalIndexes]]></code>
-      <code><![CDATA[parseQuestions]]></code>
-      <code><![CDATA[parseText]]></code>
-      <code><![CDATA[questionPrompt]]></code>
-      <code><![CDATA[questions]]></code>
-      <code><![CDATA[sizes]]></code>
-      <code><![CDATA[suggestedGoals]]></code>
-      <code><![CDATA[unavailable]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Literacy/EngineFigures.php">
     <UnusedMethod>
       <code><![CDATA[completeAmongRecent]]></code>
