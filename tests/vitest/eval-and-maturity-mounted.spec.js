@@ -61,11 +61,12 @@ function t(app, text, vars = {}) {
  * Mount a widget on the route of object x1 and let it load.
  *
  * @param {object} component The widget.
+ * @param {object} stubs Child components to render (false) or stub, on top of shallowMount's.
  * @return {Promise<object>} The wrapper.
  */
-async function mountIt(component) {
+async function mountIt(component, stubs = {}) {
 	const w = shallowMount(component, {
-		global: { mocks: { t, $route: { params: { id: 'x1' } } } },
+		global: { mocks: { t, $route: { params: { id: 'x1' } } }, stubs },
 	})
 	await flushPromises()
 	return w
@@ -183,7 +184,8 @@ describe('EvalRunPanelWidget mounted', () => {
 				],
 			},
 		])
-		const w = await mountIt(EvalRunPanelWidget)
+		// The case lines are EvalCaseResultItem rows; render them so their text shows.
+		const w = await mountIt(EvalRunPanelWidget, { EvalCaseResultItem: false })
 		w.vm.toggleExpanded('r1')
 		await w.vm.$nextTick()
 		const skillRow = w.find('.eval-run-panel-widget__skill-table tbody').text()
