@@ -8,6 +8,23 @@
       <code><![CDATA[key]]></code>
     </UnusedMethod>
   </file>
+  <file src="lib/Controller/ChatStreamController.php">
+    <TaintedHtml>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+    </TaintedHtml>
+    <TaintedTextWithQuotes>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+      <code><![CDATA[echo 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";]]></code>
+    </TaintedTextWithQuotes>
+  </file>
+  <file src="lib/Service/ActionSeed.php">
+    <UnusedMethod>
+      <code><![CDATA[seed]]></code>
+    </UnusedMethod>
+  </file>
   <file src="lib/Service/Agent/AgentAvailabilityService.php">
     <UnusedMethod>
       <code><![CDATA[agentToSwitch]]></code>

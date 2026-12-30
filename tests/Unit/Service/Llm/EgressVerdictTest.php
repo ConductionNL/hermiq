@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Hermiq EgressVerdict: the egress proxy's verdict on a destination.
+ * A runner's destination is judged by the shared egress policy.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Service\Llm
@@ -14,6 +14,8 @@
  * SPDX-License-Identifier: EUPL-1.2
  *
  * @link https://conduction.nl
+ *
+ * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-agent-internet-access-is-governed-at-two-layers-by-one-allowed-url-policy
  */
 
 declare(strict_types=1);
@@ -30,90 +32,139 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The destination is judged under the admin's fetch lists, and only the governed MCP endpoint is trusted.
+ * The forge is refused unless the run's agent holds a grant, and every other
+ * destination is judged by the guard with the admin's lists and the governance
+ * origin flag.
  */
-#[CoversClass(\OCA\Hermiq\Service\Llm\EgressVerdict::class)]
-class EgressVerdictTest extends TestCase {
+#[CoversClass(EgressVerdict::class)]
+final class EgressVerdictTest extends TestCase {
 
 	/**
-	 * The verdict over the given doubles.
+	 * The shared egress guard.
 	 *
-	 * @param WebResearchEgressGuardInterface&MockObject         $guard    The SSRF guard.
-	 * @param array<string, mixed>                               $config   The web research settings.
-	 * @param bool                                               $governed Whether the host is the governed MCP endpoint.
-	 * @param ForgeEgressPolicyInterface&MockObject|null         $forge    The forge policy.
+	 * @var WebResearchEgressGuardInterface&MockObject
+	 */
+	private WebResearchEgressGuardInterface $guard;
+
+	/**
+	 * The settings handler.
+	 *
+	 * @var WebResearchSettingsHandlerInterface&MockObject
+	 */
+	private WebResearchSettingsHandlerInterface $settings;
+
+	/**
+	 * The governed MCP endpoint matcher.
+	 *
+	 * @var GovernedMcpEndpointInterface&MockObject
+	 */
+	private GovernedMcpEndpointInterface $endpoint;
+
+	/**
+	 * The forge policy.
+	 *
+	 * @var ForgeEgressPolicyInterface&MockObject
+	 */
+	private ForgeEgressPolicyInterface $forge;
+
+	/**
+	 * Build the mocks.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void {
+		$this->guard    = $this->createMock(type: WebResearchEgressGuardInterface::class);
+		$this->settings = $this->createMock(type: WebResearchSettingsHandlerInterface::class);
+		$this->endpoint = $this->createMock(type: GovernedMcpEndpointInterface::class);
+		$this->forge    = $this->createMock(type: ForgeEgressPolicyInterface::class);
+	}//end setUp()
+
+	/**
+	 * Build the verdict under test.
 	 *
 	 * @return EgressVerdict
 	 */
-	private function verdict(
-		WebResearchEgressGuardInterface $guard,
-		array $config=[],
-		bool $governed=false,
-		?ForgeEgressPolicyInterface $forge=null
-	): EgressVerdict {
-		$settings = $this->createStub(WebResearchSettingsHandlerInterface::class);
-		$settings->method('getWebResearchSettingsOnly')->willReturn($config);
-		$mcp = $this->createStub(GovernedMcpEndpointInterface::class);
-		$mcp->method('matches')->willReturn($governed);
-
-		return new EgressVerdict($guard, $settings, $mcp, ($forge ?? $this->createStub(ForgeEgressPolicyInterface::class)));
+	private function verdict(): EgressVerdict {
+		return new EgressVerdict(
+			guard: $this->guard,
+			settingsHandler: $this->settings,
+			mcpEndpoint: $this->endpoint,
+			forgePolicy: $this->forge
+		);
 	}//end verdict()
 
 	/**
-	 * The guard is asked about the destination with the admin's lists and the HTTP opt-in.
+	 * The forge is refused with a policy code when the agent holds no grant.
 	 *
 	 * @return void
 	 */
-	public function testPolicyHandsTheAdminListsToTheGuard(): void {
-		$guard = $this->createMock(WebResearchEgressGuardInterface::class);
-		$guard->expects($this->once())
-			->method('assertSafe')
-			->with('https://example.org:8443/', false, ['good.example'], ['bad.example'], true)
-			->willReturn(['allowed' => true, 'code' => 'ok', 'message' => '', 'extra' => 'dropped']);
-		$verdict = $this->verdict(
-			$guard,
-			['fetchAllowlist' => ['good.example'], 'fetchDenylist' => ['bad.example'], 'allowInsecureHttp' => true]
-		);
+	public function testForgeIsRefusedWithoutAGrant(): void {
+		$this->forge->method('isForgeHost')->willReturn(true);
+		$this->forge->method('permits')->willReturn(false);
 
-		$this->assertSame(
-			['allowed' => true, 'code' => 'ok', 'message' => ''],
-			$verdict->policy('example.org', 8443)
-		);
-	}//end testPolicyHandsTheAdminListsToTheGuard()
+		$refusal = $this->verdict()->forgeRefusal(host: 'git.example.org', agentId: 'agent-1');
+
+		self::assertFalse(condition: $refusal['allowed']);
+		self::assertSame(expected: 'egress_denied', actual: $refusal['code']);
+	}//end testForgeIsRefusedWithoutAGrant()
 
 	/**
-	 * The governed MCP endpoint is admitted as the admin-configured endpoint; absent settings mean empty lists and HTTPS only.
+	 * A granted forge run, and a destination that is not the forge, are not refused.
 	 *
 	 * @return void
 	 */
-	public function testPolicyMarksTheGovernedEndpointAndDefaultsTheLists(): void {
-		$guard = $this->createMock(WebResearchEgressGuardInterface::class);
-		$guard->expects($this->once())
-			->method('assertSafe')
-			->with('https://nextcloud:80/', true, [], [], false)
-			->willReturn(['allowed' => false, 'code' => 'blocked', 'message' => 'No.']);
+	public function testForgeIsNotRefusedWithAGrantOrForOtherHosts(): void {
+		$this->forge->method('isForgeHost')->willReturnCallback(callback: static fn (string $host): bool => $host === 'git.example.org');
+		$this->forge->method('permits')->willReturn(true);
 
-		$this->assertSame(
-			['allowed' => false, 'code' => 'blocked', 'message' => 'No.'],
-			$this->verdict($guard, [], true)->policy('nextcloud', 80)
-		);
-	}//end testPolicyMarksTheGovernedEndpointAndDefaultsTheLists()
+		self::assertNull(actual: $this->verdict()->forgeRefusal(host: 'git.example.org', agentId: 'agent-1'));
+		self::assertNull(actual: $this->verdict()->forgeRefusal(host: 'example.org', agentId: 'agent-1'));
+	}//end testForgeIsNotRefusedWithAGrantOrForOtherHosts()
 
 	/**
-	 * A forge host is refused for a run with no grant, and left alone otherwise.
+	 * The guard is asked about the destination with the admin's lists and the
+	 * governance flag, and its verdict is passed on as allowed, code and message.
 	 *
 	 * @return void
 	 */
-	public function testForgeRefusalNeedsAGrantForAForgeHost(): void {
-		$forge = $this->createStub(ForgeEgressPolicyInterface::class);
-		$forge->method('isForgeHost')->willReturnCallback(static fn (string $host): bool => $host === 'github.com');
-		$forge->method('permits')->willReturnCallback(static fn (string $agentId): bool => $agentId === 'granted');
-		$verdict = $this->verdict($this->createStub(WebResearchEgressGuardInterface::class), [], false, $forge);
+	public function testPolicyPassesTheAdminListsToTheGuard(): void {
+		$this->endpoint->method('matches')->with('nextcloud', 80)->willReturn(true);
+		$this->settings->method('getWebResearchSettingsOnly')->willReturn(
+			['fetchAllowlist' => ['a.example'], 'fetchDenylist' => ['b.example'], 'allowInsecureHttp' => 1]
+		);
+		$this->guard->expects($this->once())
+			->method('assertSafe')
+			->with(
+				'https://nextcloud:80/',
+				true,
+				['a.example'],
+				['b.example'],
+				true
+			)
+			->willReturn(['allowed' => true, 'code' => 'ok', 'message' => 'fine', 'extra' => 'dropped']);
 
-		$refusal = $verdict->forgeRefusal('github.com', 'other');
-		$this->assertFalse($refusal['allowed']);
-		$this->assertSame('egress_denied', $refusal['code']);
-		$this->assertNull($verdict->forgeRefusal('github.com', 'granted'));
-		$this->assertNull($verdict->forgeRefusal('example.org', 'other'));
-	}//end testForgeRefusalNeedsAGrantForAForgeHost()
+		self::assertSame(
+			expected: ['allowed' => true, 'code' => 'ok', 'message' => 'fine'],
+			actual: $this->verdict()->policy(host: 'nextcloud', port: 80)
+		);
+	}//end testPolicyPassesTheAdminListsToTheGuard()
+
+	/**
+	 * Missing settings give empty lists and no insecure http.
+	 *
+	 * @return void
+	 */
+	public function testPolicyDefaultsToEmptyListsAndSecureHttp(): void {
+		$this->endpoint->method('matches')->willReturn(false);
+		$this->settings->method('getWebResearchSettingsOnly')->willReturn([]);
+		$this->guard->expects($this->once())
+			->method('assertSafe')
+			->with('https://evil.example:443/', false, [], [], false)
+			->willReturn(['allowed' => false, 'code' => 'blocked', 'message' => 'no']);
+
+		self::assertSame(
+			expected: ['allowed' => false, 'code' => 'blocked', 'message' => 'no'],
+			actual: $this->verdict()->policy(host: 'evil.example', port: 443)
+		);
+	}//end testPolicyDefaultsToEmptyListsAndSecureHttp()
 }//end class
