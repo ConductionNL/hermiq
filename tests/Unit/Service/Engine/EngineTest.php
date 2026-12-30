@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -798,17 +799,8 @@ class EngineTest extends TestCase {
 		$received = null;
 		$responseHandler = $this->createMock(type: ResponseGenerationHandler::class);
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			callback: function (
-				string $userMessage,
-				array $context,
-				array $messageHistory,
-				?ObjectEntity $agent,
-				array $selectedTools,
-				$channel,
-				array $cnAiContext,
-				string $contextPreamble,
-			) use (&$received): string {
-				$received = ['preamble' => $contextPreamble, 'rag' => $context['text'] ?? null];
+			callback: function (ResponseTurnRun $run) use (&$received): string {
+				$received = ['preamble' => $run->contextPreamble, 'rag' => $run->context['text'] ?? null];
 				return 'Hi there!';
 			}
 		);
@@ -830,7 +822,7 @@ class EngineTest extends TestCase {
 			contextAssembler: $contextAssembler
 		);
 
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hi');
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hi'));
 
 		$this->assertSame(
 			expected: ['preamble' => 'The team handbook, chapter 2.', 'rag' => 'Doc 1 says yes.'],
