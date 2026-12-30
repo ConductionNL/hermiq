@@ -63,7 +63,7 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **WHEN** that person starts a run that calls the tool
 - **THEN** the run still asks for approval
 
-@e2e exclude needs an administrator-configured approval policy on a tool; covered by a unit test of the approval check.
+@e2e exclude needs an administrator-configured approval policy on a tool; covered by FacadeToolInvokerAskBeforeSendTest::testSwitchedOffKeepsRequiredApprovals (phpunit: with the preference off a mail tool that needs no approval sends, and one an administrator set to confirm still answers approval_required)
 
 #### Scenario: A notification when a run is done
 - **GIVEN** a person who switched on "Melding als een run klaar is"
