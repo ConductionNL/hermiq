@@ -454,6 +454,25 @@ class AiOversightService implements AiOversightServiceInterface {
      * @return array<string, mixed> The advisory context.
      */
     private function advisoryContext(array $record): array {
+        $numbers = $this->reportedNumbers(record: $record);
+
+        return $this->originContext(record: $record) + [
+            'confidence'     => $numbers['confidence'],
+            'actualValue'    => (string) ($record['actualValue'] ?? ''),
+            'responseTimeMs' => $numbers['responseTimeMs'],
+            'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
+        ];
+
+    }//end advisoryContext()
+
+    /**
+     * Where an advisory suggestion came from and what it said.
+     *
+     * @param array<string, mixed> $record The decision record.
+     *
+     * @return array<string, string> The origin app, suggestion type, action, subject, model and suggestion.
+     */
+    private function originContext(array $record): array {
         return [
             'originApp'      => (string) $record['originApp'],
             'suggestionType' => (string) ($record['suggestionType'] ?? ''),
@@ -462,28 +481,32 @@ class AiOversightService implements AiOversightServiceInterface {
             'subjectId'      => (string) $record['subjectId'],
             'model'          => (string) ($record['model'] ?? ''),
             'suggestion'     => (string) ($record['suggestion'] ?? ''),
-            'actualValue'    => (string) ($record['actualValue'] ?? ''),
-            'unusedBecause'  => (string) ($record['unusedBecause'] ?? ''),
-        ] + $this->reportedNumbers(record: $record);
+        ];
 
-    }//end advisoryContext()
+    }//end originContext()
 
     /**
-     * The two numbers a caller may report with a suggestion.
+     * The confidence and response time the caller reported.
      *
-     * Both stay NULL when the caller did not report them: a confidence of 0.0 and
-     * "no confidence reported" are different facts, and coercing the second into
-     * the first would invent certainty the model never claimed.
+     * Both stay NULL when the caller did not report them: a confidence of 0.0
+     * and "no confidence reported" are different facts, and coercing the
+     * second into the first would invent certainty the model never claimed.
      *
      * @param array<string, mixed> $record The decision record.
      *
-     * @return array{confidence: float|null, responseTimeMs: int|null} The reported numbers.
+     * @return array{confidence: float|null, responseTimeMs: int|null}
      */
     private function reportedNumbers(array $record): array {
-        return [
-            'confidence'     => (isset($record['confidence']) === true) ? (float) $record['confidence'] : null,
-            'responseTimeMs' => (isset($record['responseTimeMs']) === true) ? (int) $record['responseTimeMs'] : null,
-        ];
+        $numbers = ['confidence' => null, 'responseTimeMs' => null];
+        if (isset($record['confidence']) === true) {
+            $numbers['confidence'] = (float) $record['confidence'];
+        }
+
+        if (isset($record['responseTimeMs']) === true) {
+            $numbers['responseTimeMs'] = (int) $record['responseTimeMs'];
+        }
+
+        return $numbers;
 
     }//end reportedNumbers()
 

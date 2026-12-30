@@ -57,6 +57,7 @@ use OCA\Hermiq\Service\Chat\SessionReadAccess;
 use OCA\Hermiq\Service\Chat\SessionResponses;
 use OCA\Hermiq\Service\Chat\SessionSchemas;
 use OCA\Hermiq\Service\Chat\SessionSerializer;
+use OCA\Hermiq\Service\Chat\SessionSharedViews;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
@@ -228,6 +229,13 @@ class SessionController extends Controller {
 	private readonly SessionReadAccess $readAccess;
 
 	/**
+	 * What a share recipient sees of a session.
+	 *
+	 * @var SessionSharedViews
+	 */
+	private readonly SessionSharedViews $sharedViews;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -263,36 +271,73 @@ class SessionController extends Controller {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 		[$this->sessionRoom, $this->agentAccess, $this->subject] = [$collaborators->sessionRoom, $collaborators->agentAccess, $collaborators->subject];
 		[$this->pendingApprovals, $this->links] = [$collaborators->pendingApprovals, $collaborators->links];
-		[$this->archive, $this->serializer, $this->responses, $this->bulk, $this->linkScope, $this->projects, $this->readAccess] = $this->buildHelpers();
+		[
+			$this->archive,
+			$this->serializer,
+			$this->responses,
+			$this->bulk,
+			$this->linkScope,
+			$this->projects,
+			$this->readAccess,
+			$this->sharedViews,
+		] = $this->buildHelpers();
 	}//end __construct()
 
 	/**
-	 * Build the session helpers (archive, serializer, responses, bulk, link scope, projects, read access).
+	 * Build the session helpers (archive, serializer, responses, bulk, link scope, projects, read access, shared views).
 	 *
 	 * @return array{0: SessionArchive, 1: SessionSerializer, 2: SessionResponses, 3: SessionBulk,
-	 *     4: SessionLinkScope, 5: SessionProjects, 6: SessionReadAccess}
+	 *     4: SessionLinkScope, 5: SessionProjects, 6: SessionReadAccess, 7: SessionSharedViews}
 	 */
 	private function buildHelpers(): array {
 		$archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
-		$serializer = new SessionSerializer(
+		$responses = new SessionResponses(logger: $this->logger);
+		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
+		$projects = new SessionProjects(memoryService: $this->memoryService);
+
+		$serializer = $this->newSerializer();
+		$readAccess = $this->newReadAccess(archive: $archive);
+		$sharedViews = new SessionSharedViews(
+			readAccess: $readAccess,
+			serializer: $serializer,
+			responses: $responses,
+			archive: $archive,
+			participation: $this->participation,
+			shares: $this->shares
+		);
+
+		return [$archive, $serializer, $responses, $bulk, new SessionLinkScope(), $projects, $readAccess, $sharedViews];
+	}//end buildHelpers()
+
+	/**
+	 * The session serializer over this controller's collaborators.
+	 *
+	 * @return SessionSerializer
+	 */
+	private function newSerializer(): SessionSerializer {
+		return new SessionSerializer(
 			participation: $this->participation,
 			subject: $this->subject,
 			provenanceWriter: $this->provenanceWriter,
 			shares: $this->shares
 		);
-		$responses = new SessionResponses(logger: $this->logger);
-		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
-		$linkScope = new SessionLinkScope();
-		$projects = new SessionProjects(memoryService: $this->memoryService);
-		$readAccess = new SessionReadAccess(
+	}//end newSerializer()
+
+	/**
+	 * The read-access helper over this controller's collaborators and the session archive.
+	 *
+	 * @param SessionArchive $archive The session archive.
+	 *
+	 * @return SessionReadAccess
+	 */
+	private function newReadAccess(SessionArchive $archive): SessionReadAccess {
+		return new SessionReadAccess(
 			objectService: $this->objectService,
 			participation: $this->participation,
 			archive: $archive,
 			shares: $this->shares
 		);
-
-		return [$archive, $serializer, $responses, $bulk, $linkScope, $projects, $readAccess];
-	}//end buildHelpers()
+	}//end newReadAccess()
 
 	/**
 	 * List conversations for the current user.
@@ -329,7 +374,7 @@ class SessionController extends Controller {
 			$offset = (int)($params['offset'] ?? $params['_offset'] ?? 0);
 			$showDeleted = filter_var(($params['_deleted'] ?? false), FILTER_VALIDATE_BOOLEAN);
 			if (filter_var(($params['shared'] ?? false), FILTER_VALIDATE_BOOLEAN) === true) {
-				return $this->sharedIndex(userId: $userId, limit: $limit, offset: $offset);
+				return $this->sharedViews->index(userId: $userId, limit: $limit, offset: $offset);
 			}
 
 			// Fetch the caller's conversations (org-scoped by ObjectService
@@ -356,7 +401,7 @@ class SessionController extends Controller {
 				);
 			}
 
-			return $this->pageResponse(userId: $userId, matching: $matching, scope: $scope, window: ['limit' => $limit, 'offset' => $offset]);
+			return $this->pageResponse(matching: $matching, query: ['userId' => $userId, 'scope' => $scope, 'limit' => $limit, 'offset' => $offset]);
 		} catch (Exception $e) {
 			$this->logger->error(
 				message: '[SessionController] Failed to list conversations',
@@ -379,32 +424,41 @@ class SessionController extends Controller {
 	/**
 	 * One page of the session list, with its total and, for a scoped list, the scope's summary.
 	 *
-	 * @param string                                  $userId   The caller.
-	 * @param array<int, ObjectEntity>                $matching Every session the list is over, newest first.
-	 * @param array{type: string, id: string}         $scope    The entity link the list is scoped to; empty when none.
-	 * @param array{limit: int, offset: int}          $window   The page asked for.
+	 * @param array<int, ObjectEntity> $matching Every session the list is over, newest first.
+	 * @param array{userId: string, scope: array{type: string, id: string}, limit: int, offset: int} $query The caller,
+	 *        the entity link the list is scoped to (empty when none) and the page asked for.
 	 *
 	 * @return JSONResponse The page.
 	 */
-	private function pageResponse(string $userId, array $matching, array $scope, array $window): JSONResponse {
-		$total = count($matching);
-		$page = array_slice($matching, $window['offset'], $window['limit']);
-
+	private function pageResponse(array $matching, array $query): JSONResponse {
+		$page = array_slice($matching, $query['offset'], $query['limit']);
 		$data = [
-			'results' => array_map(
-				fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
-				$page
-			),
-			'total' => $total,
-			'limit' => $window['limit'],
-			'offset' => $window['offset'],
+			'results' => $this->serializedPage(page: $page, userId: $query['userId']),
+			'total' => count($matching),
+			'limit' => $query['limit'],
+			'offset' => $query['offset'],
 		];
-		if ($scope['type'] !== '' && $scope['id'] !== '') {
-			$data['scope'] = $this->linkScope->scopeOf(scope: $scope, sessions: $matching);
+		if ($query['scope']['type'] !== '' && $query['scope']['id'] !== '') {
+			$data['scope'] = $this->linkScope->scopeOf(scope: $query['scope'], sessions: $matching);
 		}
 
 		return new JSONResponse(data: $data, statusCode: 200);
 	}//end pageResponse()
+
+	/**
+	 * The sessions of one page, serialized for the caller.
+	 *
+	 * @param array<int, ObjectEntity> $page   The sessions of the page.
+	 * @param string                   $userId The caller.
+	 *
+	 * @return array<int, array<string, mixed>> The serialized sessions.
+	 */
+	private function serializedPage(array $page, string $userId): array {
+		return array_map(
+			fn (ObjectEntity $conv): array => $this->serializer->serializeConversation(conversation: $conv, userId: $userId),
+			$page
+		);
+	}//end serializedPage()
 
 	/**
 	 * Remove one link from a session (DELETE /api/sessions/{uuid}/links?type=&id=).
@@ -518,7 +572,7 @@ class SessionController extends Controller {
 	public function show(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$sharedResponse = $this->sharedShow(uuid: $uuid, userId: $userId);
+			$sharedResponse = $this->sharedViews->show(uuid: $uuid, userId: $userId);
 			if ($sharedResponse !== null) {
 				return $sharedResponse;
 			}
@@ -1095,32 +1149,6 @@ class SessionController extends Controller {
 	}//end destroyPermanent()
 
 	/**
-	 * The answer of `show` for a caller who is not the owner: not found when
-	 * refused, the shared read-only view for a share recipient, else null so
-	 * the owner path runs.
-	 *
-	 * @param string $uuid   The session uuid.
-	 * @param string $userId The caller.
-	 *
-	 * @return JSONResponse|null
-	 */
-	private function sharedShow(string $uuid, string $userId): ?JSONResponse {
-		[$readAs, $shared] = $this->readAccess->readThroughShare(uuid: $uuid, userId: $userId);
-		if ($readAs === 'refused') {
-			return $this->responses->notFoundResponse();
-		}
-
-		if ($readAs !== 'recipient' || $shared === null) {
-			return null;
-		}
-
-		$response = $this->serializer->serializeSharedConversation(conversation: $shared, userId: $userId);
-		$response['messageCount'] = $this->archive->countMessages(conversationId: $uuid);
-
-		return new JSONResponse(data: $response, statusCode: 200);
-	}//end sharedShow()
-
-	/**
 	 * The answer of `messages` for a caller who is not the owner: not found
 	 * when refused, the turns without pending approvals for a share
 	 * recipient, else null so the owner path runs.
@@ -1143,41 +1171,6 @@ class SessionController extends Controller {
 
 		return null;
 	}//end sharedMessages()
-
-	/**
-	 * The sessions shared with the caller, for the "Shared with you" group on /chat.
-	 *
-	 * @param string $userId The caller.
-	 * @param int    $limit  The page size.
-	 * @param int    $offset The page start.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
-	 */
-	private function sharedIndex(string $userId, int $limit, int $offset): JSONResponse {
-		$shared = [];
-		foreach (($this->shares?->sharedWith(uid: $userId) ?? []) as $session) {
-			if ($this->archive->isArchived(conversation: $session) === false
-				&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === false
-			) {
-				$shared[] = $session;
-			}
-		}
-
-		return new JSONResponse(
-			data: [
-				'results' => array_map(
-					fn (ObjectEntity $conv): array => $this->serializer->serializeSharedConversation(conversation: $conv, userId: $userId),
-					array_slice($shared, $offset, $limit)
-				),
-				'total' => count($shared),
-				'limit' => $limit,
-				'offset' => $offset,
-			],
-			statusCode: 200
-		);
-	}//end sharedIndex()
 
 	/**
 	 * Resolve the current user id or throw a 401-coded exception.

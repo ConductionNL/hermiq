@@ -318,33 +318,70 @@ class ConversationManagementHandler {
 				return;
 			}
 
-			$data = $conversation->getObject();
-			$metadata = $data['metadata'] ?? [];
-			if (is_array($metadata) === false) {
-				$metadata = [];
-			}
-
-			$metadata['contextUsage'] = $contextUsage;
-			$data['metadata'] = $metadata;
-			$this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $data),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: $conversationId
-				)
-			);
+			$data = self::withContextUsage(data: $conversation->getObject(), contextUsage: $contextUsage);
+			$this->saveConversation(data: $data, conversationId: $conversationId);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[ConversationManagementHandler] Could not record the context usage',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => $conversationId,
-					'error' => $e->getMessage(),
-				]
-			);
-		}//end try
+			$this->logContextUsageFailure(conversationId: $conversationId, error: $e);
+		}
 	}//end recordContextUsage()
+
+	/**
+	 * Save a conversation payload under its uuid.
+	 *
+	 * @param array<string, mixed> $data           The conversation payload.
+	 * @param string               $conversationId The session uuid.
+	 *
+	 * @return void
+	 */
+	private function saveConversation(array $data, string $conversationId): void {
+		$this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $data),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
+				uuid: $conversationId
+			)
+		);
+	}//end saveConversation()
+
+	/**
+	 * The conversation data with the usage under `metadata.contextUsage`.
+	 *
+	 * @param array<string, mixed> $data         The conversation payload.
+	 * @param array<string, mixed> $contextUsage The usage.
+	 *
+	 * @return array<string, mixed> The payload with the usage set.
+	 */
+	private static function withContextUsage(array $data, array $contextUsage): array {
+		$metadata = ($data['metadata'] ?? []);
+		if (is_array($metadata) === false) {
+			$metadata = [];
+		}
+
+		$metadata['contextUsage'] = $contextUsage;
+		$data['metadata'] = $metadata;
+
+		return $data;
+	}//end withContextUsage()
+
+	/**
+	 * Log that the context usage could not be recorded.
+	 *
+	 * @param string    $conversationId The session uuid.
+	 * @param Throwable $error          What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logContextUsageFailure(string $conversationId, Throwable $error): void {
+		$this->logger->warning(
+			message: '[ConversationManagementHandler] Could not record the context usage',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'conversationId' => $conversationId,
+				'error' => $error->getMessage(),
+			]
+		);
+	}//end logContextUsageFailure()
 
 	/**
 	 * Check whether a conversation needs summarisation and, if so, create one.
