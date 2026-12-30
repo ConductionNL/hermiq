@@ -27,6 +27,7 @@ use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
 use OCA\Hermiq\Service\PublicChat\PublicChatService;
 use OCA\Hermiq\Service\PublicChat\PublicChatTurn;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,6 +38,8 @@ use RuntimeException;
  * body and status the public endpoint returns.
  */
 #[CoversClass(PublicChatTurn::class)]
+#[UsesClass(PublicAnswer::class)]
+#[UsesClass(PublicChatRefusedException::class)]
 final class PublicChatTurnTest extends TestCase {
 
 	/**
