@@ -206,4 +206,22 @@ class LlmConnectionReportNamingTest extends TestCase {
 		);
 		$this->assertSame(['llm', 'llm-runner'], array_keys($this->reports));
 	}//end testTheRunnerIsCheckedEvenWhenTheDriverIsRefused()
+
+	/**
+	 * The two descriptions are what the saved configuration reports for each row.
+	 *
+	 * @return void
+	 */
+	public function testTheDescriptionsAreWhatIsReported(): void {
+		$config = ['chatProvider' => 'anthropic', 'anthropicConfig' => ['executionMode' => 'cli']];
+		$this->reportSaved(config: $config);
+
+		$report = new LlmConnectionReport(
+			reporter: $this->createMock(type: ConnectionReporter::class),
+			providerFactory: $this->factory
+		);
+
+		$this->assertSame(expected: $this->reports['llm'], actual: $report->describeProvider(config: $config));
+		$this->assertSame(expected: $this->reports['llm-runner'], actual: $report->describeRunner(config: $config));
+	}//end testTheDescriptionsAreWhatIsReported()
 }//end class
