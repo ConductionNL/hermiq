@@ -59,6 +59,8 @@ use OCP\IURLGenerator;
  * endpoint.
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-agent-internet-access-is-governed-at-two-layers-by-one-allowed-url-policy
+ *
+ * @psalm-api Reached through GovernedMcpEndpointInterface, so psalm sees no caller of its public methods.
  */
 class GovernedMcpEndpoint implements GovernedMcpEndpointInterface {
 

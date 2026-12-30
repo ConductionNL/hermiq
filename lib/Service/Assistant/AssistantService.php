@@ -65,6 +65,8 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.LongVariable)           `$guardrailPolicyService` is a promoted
  * constructor collaborator named after its class (GuardrailPolicyService) —
  * shortening it would obscure which service is injected.
+ *
+ * @psalm-api Reached through AssistantServiceInterface, so psalm sees no caller of its public methods.
  */
 class AssistantService implements AssistantServiceInterface {
 	use SanitizesForSaveTrait;

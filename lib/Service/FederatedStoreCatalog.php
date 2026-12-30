@@ -55,6 +55,8 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
  * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+ *
+ * @psalm-api Reached through GitHubTemplateCatalogServiceInterface, so psalm sees no caller of its public methods.
  */
 class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	/**

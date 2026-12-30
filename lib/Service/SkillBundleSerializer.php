@@ -45,6 +45,8 @@ use Psr\Log\LoggerInterface;
  * Bundle (de)serialiser — many skills in one repository tree.
  *
  * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
+ *
+ * @psalm-api Reached through SkillBundleSerializerInterface, so psalm sees no caller of its public methods.
  */
 class SkillBundleSerializer implements SkillBundleSerializerInterface {
 

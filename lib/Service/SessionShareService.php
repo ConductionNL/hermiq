@@ -48,6 +48,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * Read-only shares on a session.
  *
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
+ *
+ * @psalm-api Reached through SessionShareServiceInterface, so psalm sees no caller of its public methods.
  */
 class SessionShareService implements SessionShareServiceInterface {
 	/**

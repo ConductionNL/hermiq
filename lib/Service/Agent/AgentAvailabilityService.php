@@ -41,6 +41,8 @@ use Throwable;
  * Switch an agent, read its state, count its schedules.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+ *
+ * @psalm-api Reached through AgentAvailabilityServiceInterface, so psalm sees no caller of its public methods.
  */
 class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 

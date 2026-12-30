@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  * Service for managing Hermiq application configuration and settings.
  *
  * @spec openspec/specs/settings-management/spec.md
+ *
+ * @psalm-api Reached through SettingsServiceInterface, so psalm sees no caller of its public methods.
  */
 class SettingsService implements SettingsServiceInterface {
 

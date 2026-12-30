@@ -39,6 +39,8 @@ use OCA\Hermiq\Kernel\Contracts\AlgoritmekaderMapperInterface;
  * Publish-readiness gate + Algoritmekader mapping for AiFeature records.
  *
  * @spec openspec/specs/algoritmeregister-publication/spec.md#requirement-publication-is-gated-to-impactful-enabled-dpo-acknowledged-fully-described-features
+ *
+ * @psalm-api Reached through AlgoritmekaderMapperInterface, so psalm sees no caller of its public methods.
  */
 class AlgoritmekaderMapper implements AlgoritmekaderMapperInterface {
 

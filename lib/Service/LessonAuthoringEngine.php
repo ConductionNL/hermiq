@@ -44,6 +44,8 @@ use Throwable;
  * Gate-then-execute lesson authoring via the configured LLM provider.
  *
  * @spec openspec/specs/lesson-authoring/spec.md
+ *
+ * @psalm-api Reached through LessonAuthoringEngineInterface, so psalm sees no caller of its public methods.
  */
 class LessonAuthoringEngine implements LessonAuthoringEngineInterface {
 

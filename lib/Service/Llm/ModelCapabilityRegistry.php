@@ -42,6 +42,8 @@ use OCP\IAppConfig;
  * Reads and writes the administered input capabilities of each provider and model.
  *
  * @spec openspec/specs/chat-attachments/spec.md#requirement-a-model-that-reads-images-or-pdfs-natively-gets-them-natively-req-catt-004
+ *
+ * @psalm-api Reached through ModelCapabilityRegistryInterface, so psalm sees no caller of its public methods.
  */
 class ModelCapabilityRegistry implements ModelCapabilityRegistryInterface {
 
