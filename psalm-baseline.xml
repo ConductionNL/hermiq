@@ -432,13 +432,6 @@
       <code><![CDATA[triggerOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/DepartmentSwitch.php">
-    <UnusedMethod>
-      <code><![CDATA[department]]></code>
-      <code><![CDATA[departments]]></code>
-      <code><![CDATA[recordSwitch]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Engine/AnswerProvenanceWriter.php">
     <UnusedMethod>
       <code><![CDATA[callSentences]]></code>
