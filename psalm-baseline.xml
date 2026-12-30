@@ -161,9 +161,4 @@
       <code><![CDATA[ObjectEntity]]></code>
     </UnusedReturnValue>
   </file>
-  <file src="lib/Service/ToolInvocationRows.php">
-    <UnusedMethod>
-      <code><![CDATA[bound]]></code>
-    </UnusedMethod>
-  </file>
 </files>
