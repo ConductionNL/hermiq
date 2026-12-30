@@ -91,7 +91,7 @@ class TurnGuard {
 			return $this->stopReason;
 		}
 
-		if ($this->limitReached() === true) {
+		if ($this->maxToolCalls !== null && $this->calls >= $this->maxToolCalls) {
 			$this->stopReason = self::LIMIT_REACHED;
 			return $this->stopReason;
 		}
@@ -99,15 +99,6 @@ class TurnGuard {
 		$this->calls++;
 		return null;
 	}//end admit()
-
-	/**
-	 * Whether the turn has used up its tool-call limit.
-	 *
-	 * @return bool
-	 */
-	private function limitReached(): bool {
-		return $this->maxToolCalls !== null && $this->calls >= $this->maxToolCalls;
-	}//end limitReached()
 
 	/**
 	 * End the turn on purpose: the next tool call is refused and the turn closes.
