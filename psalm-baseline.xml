@@ -331,11 +331,6 @@
       <code><![CDATA[withCoverage]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ComputerUse/ComputerTargetService.php">
-    <UnusedMethod>
-      <code><![CDATA[normalised]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Credential/SubscriptionLoginService.php">
     <UnusedMethod>
       <code><![CDATA[appApiMissing]]></code>
