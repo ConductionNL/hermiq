@@ -771,13 +771,6 @@
       <code><![CDATA[extractLiteralPrefix]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/RemoteAgent/RemoteAgentService.php">
-    <UnusedMethod>
-      <code><![CDATA[cardSnapshot]]></code>
-      <code><![CDATA[registrable]]></code>
-      <code><![CDATA[slugOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ReportSimilarity/ReportSimilarityService.php">
     <UnusedMethod>
       <code><![CDATA[answerFor]]></code>
