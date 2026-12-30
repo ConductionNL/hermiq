@@ -1087,11 +1087,6 @@
       <code><![CDATA[resolvePath]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ToolAccessRequestService.php">
-    <UnusedMethod>
-      <code><![CDATA[openRegisterAvailable]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ToolInvocationRows.php">
     <UnusedMethod>
       <code><![CDATA[bound]]></code>
