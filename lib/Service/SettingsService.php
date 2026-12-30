@@ -116,25 +116,17 @@ class SettingsService implements SettingsServiceInterface {
 			$settings[$key] = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
 		}
 
+		$user = $this->userSession->getUser();
+
 		return array_merge(
 			$settings,
 			[
 				'openregisters' => $this->isOpenRegisterAvailable(),
-				'isAdmin' => $this->currentUserIsAdmin(),
+				'isAdmin' => ($user !== null && $this->groupManager->isAdmin($user->getUID())),
 				'retrievalTier' => $this->retrievalTier(),
 			]
 		);
 	}//end getSettings()
-
-	/**
-	 * Whether the signed-in user is an instance admin; false when nobody is signed in.
-	 *
-	 * @return bool
-	 */
-	private function currentUserIsAdmin(): bool {
-		$user = $this->userSession->getUser();
-		return ($user !== null && $this->groupManager->isAdmin($user->getUID()));
-	}//end currentUserIsAdmin()
 
 	/**
 	 * Update settings with the provided data.

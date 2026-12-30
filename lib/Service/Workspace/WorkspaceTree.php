@@ -57,7 +57,14 @@ final class WorkspaceTree {
 		}
 
 		try {
-			$this->assertArchivePaths(zip: $zip);
+			// Refuse an entry that is empty, absolute or climbs out with `..`.
+			for ($index = 0; $index < $zip->numFiles; $index++) {
+				$name = (string)$zip->getNameIndex($index);
+				if ($name === '' || str_starts_with($name, '/') === true || in_array('..', explode('/', $name), true) === true) {
+					throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'The build archive names a path outside the workspace.');
+				}
+			}
+
 			if (is_dir($dir) === true) {
 				$this->removeTree(path: $dir);
 			}
@@ -71,24 +78,6 @@ final class WorkspaceTree {
 			$zip->close();
 		}
 	}//end extractArchive()
-
-	/**
-	 * Refuse an archive entry that is empty, absolute or climbs out with `..`.
-	 *
-	 * @param ZipArchive $zip The open archive.
-	 *
-	 * @return void
-	 *
-	 * @throws WorkspaceException When an entry names a path outside the workspace.
-	 */
-	private function assertArchivePaths(ZipArchive $zip): void {
-		for ($index = 0; $index < $zip->numFiles; $index++) {
-			$name = (string)$zip->getNameIndex($index);
-			if ($name === '' || str_starts_with($name, '/') === true || in_array('..', explode('/', $name), true) === true) {
-				throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'The build archive names a path outside the workspace.');
-			}
-		}
-	}//end assertArchivePaths()
 
 	/**
 	 * The size and file count of a tree, its metadata directory included.

@@ -75,6 +75,22 @@ final class ActionSeedTest extends TestCase {
 		unlink($file);
 	}//end testAMissingOrMalformedSeedListsNothing()
 
+	public function testTheSeedIsTheDecodedFileReadOnce(): void {
+		$file = tempnam(sys_get_temp_dir(), 'seed');
+		file_put_contents($file, '{"actions": {"a.b": ["admin"]}}');
+		$seed = ActionSeed::fromFile($file);
+
+		$this->assertSame(['actions' => ['a.b' => ['admin']]], $seed->seed());
+
+		file_put_contents($file, '{"actions": {}}');
+		$this->assertSame(['actions' => ['a.b' => ['admin']]], $seed->seed());
+		$this->assertSame([], ActionSeed::fromFile($file . '.missing')->seed());
+
+		file_put_contents($file, '{broken');
+		$this->assertSame([], ActionSeed::fromFile($file)->seed());
+		unlink($file);
+	}//end testTheSeedIsTheDecodedFileReadOnce()
+
 	public function testTheDisplayLabelIsTranslatedAndAnEmptyDescriptionStaysEmpty(): void {
 		$file = tempnam(sys_get_temp_dir(), 'seed');
 		file_put_contents($file, '{"actions": {"a.b": ["admin"], "c.d": ["admin"]}, "labels": {"a.b": {"label": "Do A", "description": "Does A"}, "c.d": {"label": "Do C"}}}');
