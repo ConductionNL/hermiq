@@ -43,6 +43,8 @@ use Throwable;
  * Auth + validation shell over MessageTranslationEngine.
  *
  * @spec openspec/specs/message-translation/spec.md#requirement-req-005-the-rest-endpoint-requires-authentication-and-validates-its-input
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class MessageTranslationController extends Controller {
 

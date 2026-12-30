@@ -62,6 +62,8 @@ use Psr\Log\LoggerInterface;
  * access/ownership in the method body (gate-7 no-admin-idor).
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#4-mirror-the-routes
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentsController extends Controller {
 

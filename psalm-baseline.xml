@@ -20,152 +20,9 @@
       <code><![CDATA[key]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ActionSeed.php">
-    <UnusedMethod>
-      <code><![CDATA[seed]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/AgentBuildService.php">
-    <UnusedMethod>
-      <code><![CDATA[changedSince]]></code>
-      <code><![CDATA[findBuild]]></code>
-      <code><![CDATA[isUnknownVersion]]></code>
-      <code><![CDATA[restoreTools]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/AnswerCache/AnswerCacheService.php">
-    <UnusedMethod>
-      <code><![CDATA[entryIdsOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Approval/ApprovalScreen.php">
-    <UnusedMethod>
-      <code><![CDATA[coordinate]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/ChatCliWarmer.php">
-    <UnusedMethod>
-      <code><![CDATA[driverFor]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionArchive.php">
-    <UnusedMethod>
-      <code><![CDATA[parentKeyOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionBulk.php">
-    <UnusedMethod>
-      <code><![CDATA[allNonBlankStrings]]></code>
-      <code><![CDATA[isBatch]]></code>
-      <code><![CDATA[uuidsRefusal]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionLinks.php">
-    <UnusedMethod>
-      <code><![CDATA[cleanLink]]></code>
-      <code><![CDATA[fileLabel]]></code>
-      <code><![CDATA[fileLink]]></code>
-      <code><![CDATA[indexOf]]></code>
-      <code><![CDATA[now]]></code>
-      <code><![CDATA[objectFromContext]]></code>
-      <code><![CDATA[objectLink]]></code>
-      <code><![CDATA[optionalFields]]></code>
-      <code><![CDATA[orNull]]></code>
-      <code><![CDATA[readableFileName]]></code>
-      <code><![CDATA[recordLabel]]></code>
-      <code><![CDATA[save]]></code>
-      <code><![CDATA[text]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionReadAccess.php">
-    <UnusedMethod>
-      <code><![CDATA[readableBy]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionSubject.php">
-    <UnusedMethod>
-      <code><![CDATA[findAsCaller]]></code>
-      <code><![CDATA[lastActivity]]></code>
-      <code><![CDATA[orNull]]></code>
-      <code><![CDATA[readAsCaller]]></code>
-      <code><![CDATA[readableSubject]]></code>
-      <code><![CDATA[reference]]></code>
-      <code><![CDATA[text]]></code>
-      <code><![CDATA[writtenSubject]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/ComputerUse/ComputerTargetService.php">
-    <UnusedMethod>
-      <code><![CDATA[normalised]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Connection/LlmConnectionReport.php">
-    <UnusedMethod>
-      <code><![CDATA[describeProvider]]></code>
-      <code><![CDATA[describeRunner]]></code>
-      <code><![CDATA[providerName]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Credential/SubscriptionLoginService.php">
-    <UnusedMethod>
-      <code><![CDATA[appApiMissing]]></code>
-      <code><![CDATA[assertBrokerPresent]]></code>
-      <code><![CDATA[assertStartable]]></code>
-      <code><![CDATA[assertStepAccepted]]></code>
-      <code><![CDATA[cache]]></code>
-      <code><![CDATA[cacheKey]]></code>
-      <code><![CDATA[mintLoginToken]]></code>
-      <code><![CDATA[runnerAvailable]]></code>
-      <code><![CDATA[runnerJson]]></code>
-      <code><![CDATA[storeInBroker]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/DashboardPageState.php">
-    <UnusedMethod>
-      <code><![CDATA[isFullAdministrator]]></code>
-      <code><![CDATA[okDocument]]></code>
-      <code><![CDATA[provideActingUserCapability]]></code>
-      <code><![CDATA[provideKillSwitchCapability]]></code>
-      <code><![CDATA[provideVectorSearchCapability]]></code>
-      <code><![CDATA[setupStatusPayload]]></code>
-      <code><![CDATA[storedPreferences]]></code>
-      <code><![CDATA[userPreferences]]></code>
-      <code><![CDATA[walkthroughPreferences]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/DepartmentEvidence.php">
-    <UnusedMethod>
-      <code><![CDATA[agentsByDepartment]]></code>
-      <code><![CDATA[momentOf]]></code>
-      <code><![CDATA[parseTime]]></code>
-      <code><![CDATA[refusedSince]]></code>
-      <code><![CDATA[runEntries]]></code>
-      <code><![CDATA[runEntry]]></code>
-      <code><![CDATA[runSummary]]></code>
-      <code><![CDATA[switchEvents]]></code>
-      <code><![CDATA[triggerOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/DepartmentSwitch.php">
-    <UnusedMethod>
-      <code><![CDATA[department]]></code>
-      <code><![CDATA[departments]]></code>
-      <code><![CDATA[recordSwitch]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Engine/StreamYieldChannel.php">
     <UnusedMethod>
       <code><![CDATA[screenToolDetail]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Eval/EvalScheduleEditor.php">
-    <UnusedMethod>
-      <code><![CDATA[isPercent]]></code>
-      <code><![CDATA[scheduleData]]></code>
-      <code><![CDATA[scheduleFields]]></code>
-      <code><![CDATA[storedSchedule]]></code>
-      <code><![CDATA[threshold]]></code>
-      <code><![CDATA[view]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Handoff/FlowHandoffs.php">
@@ -174,19 +31,9 @@
       <code><![CDATA[runUuidOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Handoff/WebhookHandoffs.php">
-    <UnusedMethod>
-      <code><![CDATA[waitsWithToken]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/KnowledgeBase/KnowledgeBaseScopeResolver.php">
     <UnusedMethod>
       <code><![CDATA[objectScope]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/KnowledgeBase/VectorFacadeProbe.php">
-    <UnusedMethod>
-      <code><![CDATA[knownStates]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Llm/ProviderFactory.php">
@@ -196,135 +43,14 @@
       <code><![CDATA[$url]]></code>
     </TaintedSSRF>
   </file>
-  <file src="lib/Service/Llm/EgressVerdict.php">
-    <UnusedMethod>
-      <code><![CDATA[judge]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Llm/InstanceModelDefaults.php">
-    <UnusedMethod>
-      <code><![CDATA[attempts]]></code>
-      <code><![CDATA[flagOf]]></code>
-      <code><![CDATA[isIncomplete]]></code>
-      <code><![CDATA[listOf]]></code>
-      <code><![CDATA[mergeModelOf]]></code>
-      <code><![CDATA[notConnectedRefusal]]></code>
-      <code><![CDATA[pairOf]]></code>
-      <code><![CDATA[pairs]]></code>
-      <code><![CDATA[withPairs]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Llm/ModelContextWindows.php">
-    <UnusedMethod>
-      <code><![CDATA[isWholeNumber]]></code>
-      <code><![CDATA[tokensInRange]]></code>
-      <code><![CDATA[validKey]]></code>
-      <code><![CDATA[validWindow]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/PublicChat/PublicChannelStore.php">
-    <UnusedMethod>
-      <code><![CDATA[firstChannel]]></code>
-      <code><![CDATA[rowMatches]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Redaction/VendorKeyRedactor.php">
     <UnusedMethod>
       <code><![CDATA[extractLiteralPrefix]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/RemoteAgent/RemoteAgentService.php">
-    <UnusedMethod>
-      <code><![CDATA[cardSnapshot]]></code>
-      <code><![CDATA[registrable]]></code>
-      <code><![CDATA[slugOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/ReportSubscriptions.php">
-    <UnusedMethod>
-      <code><![CDATA[find]]></code>
-      <code><![CDATA[row]]></code>
-      <code><![CDATA[save]]></code>
-      <code><![CDATA[subscriptionTo]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Research/CitationCheck.php">
     <UnusedMethod>
       <code><![CDATA[noun]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Research/ResearchStarter.php">
-    <UnusedMethod>
-      <code><![CDATA[ownRun]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/ScheduleWhenParser.php">
-    <UnusedMethod>
-      <code><![CDATA[clockTime]]></code>
-      <code><![CDATA[countedInterval]]></code>
-      <code><![CDATA[date]]></code>
-      <code><![CDATA[dateParts]]></code>
-      <code><![CDATA[dayNumbers]]></code>
-      <code><![CDATA[daysField]]></code>
-      <code><![CDATA[firstMatch]]></code>
-      <code><![CDATA[fixedInterval]]></code>
-      <code><![CDATA[interval]]></code>
-      <code><![CDATA[minutesPer]]></code>
-      <code><![CDATA[monthly]]></code>
-      <code><![CDATA[namedDate]]></code>
-      <code><![CDATA[normalise]]></code>
-      <code><![CDATA[number]]></code>
-      <code><![CDATA[onTheClock]]></code>
-      <code><![CDATA[once]]></code>
-      <code><![CDATA[relativeTime]]></code>
-      <code><![CDATA[time]]></code>
-      <code><![CDATA[weekly]]></code>
-      <code><![CDATA[withMeridiem]]></code>
-      <code><![CDATA[yearOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/SkillMarketplaceService.php">
-    <UnusedReturnValue>
-      <code><![CDATA[ObjectEntity]]></code>
-    </UnusedReturnValue>
-  </file>
-  <file src="lib/Service/Speech/SpeechVoiceMap.php">
-    <UnusedMethod>
-      <code><![CDATA[assertEntry]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Speech/TranslatedAudioFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[fileName]]></code>
-      <code><![CDATA[slug]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Speech/TranslationChain.php">
-    <UnusedMethod>
-      <code><![CDATA[markSpoken]]></code>
-      <code><![CDATA[saveSpoken]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/ToolInvocationRows.php">
-    <UnusedMethod>
-      <code><![CDATA[bound]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/ToolOversight/ToolCallMarks.php">
-    <UnusedMethod>
-      <code><![CDATA[marksOf]]></code>
-      <code><![CDATA[newMark]]></code>
-      <code><![CDATA[saveMarks]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/WorkspaceFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[folderFor]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/WorkspaceTree.php">
-    <UnusedMethod>
-      <code><![CDATA[assertArchivePaths]]></code>
     </UnusedMethod>
   </file>
 </files>

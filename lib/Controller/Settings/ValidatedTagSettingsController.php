@@ -42,6 +42,8 @@ use Throwable;
  * Read, choose and create the validated tag.
  *
  * @spec openspec/specs/retrieval-scope/spec.md#requirement-validated-documents-carry-a-restricted-nextcloud-tag-req-rscope-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ValidatedTagSettingsController extends Controller {
 

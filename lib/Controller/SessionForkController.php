@@ -38,6 +38,8 @@ use OCP\IUserSession;
  * Forks a session at an answer; the owner only (the service checks ownership).
  *
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-fork/spec.md#requirement-the-owner-can-fork-a-session-at-an-answer-req-sfork-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SessionForkController extends Controller {
 	/**

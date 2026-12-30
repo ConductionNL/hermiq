@@ -79,6 +79,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) One injected collaborator per seam
  *   (marketplace service, action auth, skill service, GitHub push, user session,
  *   logger) plus the HTTP response/exception types every endpoint returns.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SkillMarketplaceController extends Controller {
 	/**

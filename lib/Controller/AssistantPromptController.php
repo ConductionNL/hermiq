@@ -44,6 +44,8 @@ use Throwable;
  * Read, administer and switch off the assistant's prompts.
  *
  * @spec openspec/specs/ai-feature-admin-surface/spec.md#requirement-disabling-every-prompt-must-be-one-recorded-act
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AssistantPromptController extends Controller {
 
