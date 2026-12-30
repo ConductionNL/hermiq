@@ -698,11 +698,6 @@
       <code><![CDATA[judge]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Llm/GovernedMcpEndpoint.php">
-    <UnusedMethod>
-      <code><![CDATA[portOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/InstanceModelDefaults.php">
     <UnusedMethod>
       <code><![CDATA[attempts]]></code>
