@@ -123,4 +123,21 @@ class CustomToolTargetTest extends TestCase {
 
 		(new CustomToolTarget())->normalise($raw);
 	}//end testRefusedTargets()
+
+	/**
+	 * A deadline of zero or one that is not a number is dropped, the wait is kept; a wait without a deadline stays a wait.
+	 *
+	 * @return void
+	 */
+	public function testCallbackDeadlineIsKeptOnlyWhenValid(): void {
+		$base   = ['type' => 'integriq', 'source' => 's', 'method' => 'PUT', 'path' => '/a', 'waitForCallback' => true];
+		$target = new CustomToolTarget();
+
+		$kept = $target->normalise($base + ['deadlineHours' => '2']);
+		$this->assertTrue($kept['waitForCallback']);
+		$this->assertSame(2, $kept['deadlineHours']);
+		$this->assertArrayNotHasKey('deadlineHours', $target->normalise($base + ['deadlineHours' => 0]));
+		$this->assertArrayNotHasKey('deadlineHours', $target->normalise($base + ['deadlineHours' => 'soon']));
+		$this->assertTrue($target->normalise($base)['waitForCallback']);
+	}//end testCallbackDeadlineIsKeptOnlyWhenValid()
 }//end class
