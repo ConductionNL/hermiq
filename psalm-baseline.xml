@@ -903,12 +903,6 @@
       <code><![CDATA[stringOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/SkillMergeService.php">
-    <UnusedMethod>
-      <code><![CDATA[save]]></code>
-      <code><![CDATA[summary]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/SkillSerializer.php">
     <UnusedMethod>
       <code><![CDATA[auxName]]></code>
