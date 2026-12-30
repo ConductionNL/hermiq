@@ -860,7 +860,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 *
 	 * @throws PinnedCredentialRefusedException When the agent pins a credential for the provider.
 	 */
-	private static function withoutResolver(string $provider, bool $hasPin): ?string {
+	private static function withoutResolver(string $provider, bool $hasPin): null {
 		if ($hasPin === true) {
 			throw new PinnedCredentialRefusedException(provider: $provider);
 		}
