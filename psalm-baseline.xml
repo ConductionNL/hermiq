@@ -161,20 +161,9 @@
       <code><![CDATA[ObjectEntity]]></code>
     </UnusedReturnValue>
   </file>
-  <file src="lib/Service/Speech/TranslatedAudioFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[fileName]]></code>
-      <code><![CDATA[slug]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ToolInvocationRows.php">
     <UnusedMethod>
       <code><![CDATA[bound]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Workspace/WorkspaceFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[folderFor]]></code>
     </UnusedMethod>
   </file>
 </files>
