@@ -1064,12 +1064,6 @@
       <code><![CDATA[assertEntry]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Speech/TranslatedAudioFiles.php">
-    <UnusedMethod>
-      <code><![CDATA[fileName]]></code>
-      <code><![CDATA[slug]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Speech/TranslationChain.php">
     <UnusedMethod>
       <code><![CDATA[markSpoken]]></code>
