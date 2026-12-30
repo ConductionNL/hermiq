@@ -117,11 +117,6 @@
       <code><![CDATA[triggerOf]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Engine/StreamYieldChannel.php">
-    <UnusedMethod>
-      <code><![CDATA[screenToolDetail]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Eval/EvalScheduleEditor.php">
     <UnusedMethod>
       <code><![CDATA[isPercent]]></code>

@@ -257,7 +257,10 @@ class StreamYieldChannel {
 	 */
 	public function emitToolCall(array $payload): void {
 		$this->toolCalled = true;
-		$payload = $this->screenToolDetail(payload: $payload, key: 'arguments');
+		if ($this->toolDetailScreen !== null && array_key_exists('arguments', $payload) === true) {
+			$payload['arguments'] = ($this->toolDetailScreen)($payload['arguments']);
+		}
+
 		foreach ($this->toolCallCallbacks as $callback) {
 			$callback($payload);
 		}
@@ -275,7 +278,10 @@ class StreamYieldChannel {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 */
 	public function emitToolResult(array $payload): void {
-		$payload = $this->screenToolDetail(payload: $payload, key: 'result');
+		if ($this->toolDetailScreen !== null && array_key_exists('result', $payload) === true) {
+			$payload['result'] = ($this->toolDetailScreen)($payload['result']);
+		}
+
 		foreach ($this->toolResultCallbacks as $callback) {
 			$callback($payload);
 		}
@@ -311,24 +317,6 @@ class StreamYieldChannel {
 	public function screenToolDetails(callable $screen): void {
 		$this->toolDetailScreen = $screen(...);
 	}//end screenToolDetails()
-
-	/**
-	 * The payload with its `$key` entry passed through the tool detail screen.
-	 *
-	 * @param array<string, mixed> $payload The frame payload.
-	 * @param string               $key     `arguments` or `result`.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function screenToolDetail(array $payload, string $key): array {
-		if ($this->toolDetailScreen === null || array_key_exists($key, $payload) === false) {
-			return $payload;
-		}
-
-		$payload[$key] = ($this->toolDetailScreen)($payload[$key]);
-
-		return $payload;
-	}//end screenToolDetail()
 
 	/*
 	 * NO HEARTBEAT PUB/SUB HERE, AND THERE CANNOT BE ONE.
