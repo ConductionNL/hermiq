@@ -802,11 +802,6 @@
       <code><![CDATA[rowMatches]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Redaction/VendorKeyRedactor.php">
-    <UnusedMethod>
-      <code><![CDATA[extractLiteralPrefix]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/RemoteAgent/RemoteAgentService.php">
     <UnusedMethod>
       <code><![CDATA[cardSnapshot]]></code>
