@@ -20,11 +20,6 @@
       <code><![CDATA[key]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ActionSeed.php">
-    <UnusedMethod>
-      <code><![CDATA[seed]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Agent/AgentAvailabilityService.php">
     <UnusedMethod>
       <code><![CDATA[agentToSwitch]]></code>
