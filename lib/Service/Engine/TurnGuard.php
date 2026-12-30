@@ -86,7 +86,7 @@ class TurnGuard {
 			throw new TurnStoppedException($this->stopReason);
 		}
 
-		if ($this->agentStillOn !== null && ($this->agentStillOn)() === false) {
+		if ($this->switchedOff() === true) {
 			$this->stopReason = self::SWITCHED_OFF;
 			return $this->stopReason;
 		}
@@ -99,6 +99,15 @@ class TurnGuard {
 		$this->calls++;
 		return null;
 	}//end admit()
+
+	/**
+	 * Whether the agent was switched off since the turn began.
+	 *
+	 * @return bool
+	 */
+	protected function switchedOff(): bool {
+		return $this->agentStillOn !== null && ($this->agentStillOn)() === false;
+	}//end switchedOff()
 
 	/**
 	 * End the turn on purpose: the next tool call is refused and the turn closes.
