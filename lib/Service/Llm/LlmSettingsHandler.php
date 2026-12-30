@@ -223,7 +223,23 @@ class LlmSettingsHandler implements LlmSettingsHandlerInterface {
 	 */
 	public function updateLLMSettingsOnly(array $llmData): array {
 		try {
-			$llmConfig = $this->mergeSettings(patch: $llmData, existing: $this->getLLMSettingsOnly());
+			// Every field of the default shape takes the patch's value, else the stored one, else its
+			// default (a null falls through like an absent value). Keys outside the shape are dropped,
+			// so a submitted `apiKey` is never carried over.
+			$existing = $this->getLLMSettingsOnly();
+			$llmConfig = [];
+			foreach (self::DEFAULT_CONFIG as $key => $default) {
+				if (is_array($default) === false) {
+					$llmConfig[$key] = ($llmData[$key] ?? $existing[$key] ?? $default);
+					continue;
+				}
+
+				$patchSection = ($llmData[$key] ?? []);
+				$existingSection = ($existing[$key] ?? []);
+				foreach ($default as $field => $fieldDefault) {
+					$llmConfig[$key][$field] = ($patchSection[$field] ?? $existingSection[$field] ?? $fieldDefault);
+				}
+			}
 
 			$this->appConfig->setValueString($this->appName, 'llm', json_encode($llmConfig));
 			return $llmConfig;
@@ -231,35 +247,6 @@ class LlmSettingsHandler implements LlmSettingsHandlerInterface {
 			throw new RuntimeException('Failed to update LLM settings: ' . $e->getMessage());
 		}//end try
 	}//end updateLLMSettingsOnly()
-
-	/**
-	 * Merge a patch over the stored configuration: every field of the default
-	 * shape takes the patch's value, else the stored one, else its default (a
-	 * null falls through like an absent value). Keys outside the shape are
-	 * dropped, so a submitted `apiKey` is never carried over.
-	 *
-	 * @param array<string, mixed> $patch    Partial or full LLM configuration.
-	 * @param array<string, mixed> $existing The stored configuration.
-	 *
-	 * @return array<string, mixed> The merged configuration, in the default shape's order.
-	 */
-	private function mergeSettings(array $patch, array $existing): array {
-		$merged = [];
-		foreach (self::DEFAULT_CONFIG as $key => $default) {
-			if (is_array($default) === false) {
-				$merged[$key] = ($patch[$key] ?? $existing[$key] ?? $default);
-				continue;
-			}
-
-			$patchSection = ($patch[$key] ?? []);
-			$existingSection = ($existing[$key] ?? []);
-			foreach ($default as $field => $fieldDefault) {
-				$merged[$key][$field] = ($patchSection[$field] ?? $existingSection[$field] ?? $fieldDefault);
-			}
-		}
-
-		return $merged;
-	}//end mergeSettings()
 
 	/**
 	 * The default configuration returned when `hermiq.llm` has never been set.

@@ -21,16 +21,6 @@
       <code><![CDATA[restoreTools]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/AnswerCache/AnswerCacheService.php">
-    <UnusedMethod>
-      <code><![CDATA[entryIdsOf]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Chat/SessionArchive.php">
-    <UnusedMethod>
-      <code><![CDATA[parentKeyOf]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Chat/SessionBulk.php">
     <UnusedMethod>
       <code><![CDATA[allNonBlankStrings]]></code>
@@ -165,12 +155,6 @@
       <code><![CDATA[validWindow]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/PublicChat/PublicChannelStore.php">
-    <UnusedMethod>
-      <code><![CDATA[firstChannel]]></code>
-      <code><![CDATA[rowMatches]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Redaction/VendorKeyRedactor.php">
     <UnusedMethod>
       <code><![CDATA[extractLiteralPrefix]]></code>
@@ -187,11 +171,6 @@
   <file src="lib/Service/Research/CitationCheck.php">
     <UnusedMethod>
       <code><![CDATA[noun]]></code>
-    </UnusedMethod>
-  </file>
-  <file src="lib/Service/Research/ResearchStarter.php">
-    <UnusedMethod>
-      <code><![CDATA[ownRun]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/ScheduleWhenParser.php">
