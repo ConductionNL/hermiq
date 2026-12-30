@@ -59,6 +59,8 @@ use Throwable;
  * @package  OCA\Hermiq\Controller
  *
  * @spec openspec/specs/speech-services/spec.md#requirement-no-audio-leaves-the-instance
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SpeechController extends Controller {
 

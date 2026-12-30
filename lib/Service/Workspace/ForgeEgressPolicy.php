@@ -44,6 +44,8 @@ use Throwable;
  * Decides forge egress for one run.
  *
  * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-forge-host-is-denied-without-the-grant
+ *
+ * @psalm-api Reached through ForgeEgressPolicyInterface, so psalm sees no caller of its public methods.
  */
 class ForgeEgressPolicy implements ForgeEgressPolicyInterface {
 

@@ -66,6 +66,8 @@ use Throwable;
  *   HTTP response/exception types every endpoint returns.
  *
  * @spec openspec/specs/tenant-model-policy/spec.md#requirement-model-policy-authorization
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class OrganisationModelPolicyController extends Controller {
 	/**

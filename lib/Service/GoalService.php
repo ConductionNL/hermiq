@@ -52,6 +52,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) The lifecycle (set, stop, who may stop) and the turn share the goal's guards.
  *
  * @spec openspec/changes/agents-standing-goal/specs/agent-schedule/spec.md#requirement-goal-turns-continue-the-same-session-through-the-scheduled-run-gates-req-aggoal-002
+ *
+ * @psalm-api Reached through GoalServiceInterface, so psalm sees no caller of its public methods.
  */
 class GoalService implements GoalServiceInterface {
 

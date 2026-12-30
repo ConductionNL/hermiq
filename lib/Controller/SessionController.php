@@ -102,6 +102,8 @@ use Psr\Log\LoggerInterface;
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) carried in with session-entity-links; splitting it is follow-
  * up work, not part of this merge.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SessionController extends Controller {
 	use SanitizesForSaveTrait;

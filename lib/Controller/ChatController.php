@@ -99,6 +99,8 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.ExcessiveParameterList)   Constructor DI: each parameter is a
  * distinct injected collaborator, not a logic-bearing argument list. Same reason
  * carried by BudgetController, McpRunController and AgentTemplateController.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ChatController extends Controller {
 	use SanitizesForSaveTrait;

@@ -63,6 +63,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The collaborators sit behind one
  *   injected bundle; what remains is the OR entity and audit types, the HTTP response
  *   types and the request-decision value objects the endpoints shape their answers with.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ToolOversightController extends Controller {
 

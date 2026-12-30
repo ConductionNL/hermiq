@@ -83,6 +83,8 @@ use Throwable;
  * ObjectService + IUserSession + IDBConnection + LoggerInterface; each handles a
  * separate concern of the streaming pipeline (auth, DB commit safety, conversation
  * routing, message processing) and cannot be removed without losing functionality.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ChatStreamController extends Controller {
 	use SanitizesForSaveTrait;

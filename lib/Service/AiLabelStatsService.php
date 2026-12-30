@@ -41,6 +41,8 @@ use Throwable;
  * agent-authored contacts and calendar items the viewer can see.
  *
  * @spec openspec/specs/nc-native-tools/spec.md#requirement-a-person-can-mark-a-labelled-file-as-reviewed-and-the-oversight-page-counts-the-labels-req-ailbl-002
+ *
+ * @psalm-api Reached through AiLabelStatsServiceInterface, so psalm sees no caller of its public methods.
  */
 class AiLabelStatsService implements AiLabelStatsServiceInterface {
 

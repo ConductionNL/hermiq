@@ -97,6 +97,8 @@ use Throwable;
  *   not one tangled algorithm.
  *
  * @spec openspec/specs/agent-template-gallery/spec.md#requirement-approving-a-quarantined-template-requires-action-authorization
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentTemplateController extends Controller {
 	/**

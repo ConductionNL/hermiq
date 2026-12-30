@@ -47,6 +47,8 @@ use Throwable;
  * Reads and shapes a schedule's OpenRegister run audit entries as run records.
  *
  * @spec openspec/changes/archive/2026-09-06-run-audit-log/tasks.md#3-run-history-read-surface
+ *
+ * @psalm-api Reached through RunHistoryServiceInterface, so psalm sees no caller of its public methods.
  */
 class RunHistoryService implements RunHistoryServiceInterface {
 

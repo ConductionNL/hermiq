@@ -39,6 +39,8 @@ use RuntimeException;
  * Imports the shipped demo dataset on request.
  *
  * @spec openspec/specs/configuration-initialization/spec.md#req-init-002-import-configuration-on-install-upgrade
+ *
+ * @psalm-api Reached through DemoDataServiceInterface, so psalm sees no caller of its public methods.
  */
 class DemoDataService implements DemoDataServiceInterface {
 	/**

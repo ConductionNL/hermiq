@@ -57,6 +57,8 @@ use Psr\Log\LoggerInterface;
  * Proposes, approves and rejects merges of duplicate skills.
  *
  * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-curator-shall-propose-merging-duplicate-skills
+ *
+ * @psalm-api Reached through SkillMergeServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillMergeService implements SkillMergeServiceInterface {
 

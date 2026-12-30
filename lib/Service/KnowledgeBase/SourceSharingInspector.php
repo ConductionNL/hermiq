@@ -41,6 +41,8 @@ use Throwable;
  * Which knowledge base sources only the owner can read.
  *
  * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+ *
+ * @psalm-api Reached through SourceSharingInspectorInterface, so psalm sees no caller of its public methods.
  */
 class SourceSharingInspector implements SourceSharingInspectorInterface {
 

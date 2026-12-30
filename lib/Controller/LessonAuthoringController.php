@@ -49,6 +49,8 @@ use Throwable;
  * Auth, allowlist and limits over LessonAuthoringEngine.
  *
  * @spec openspec/specs/lesson-authoring/spec.md#requirement-req-010-the-endpoints-authenticate-validate-and-rate-limit-before-the-gate
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class LessonAuthoringController extends Controller {
 

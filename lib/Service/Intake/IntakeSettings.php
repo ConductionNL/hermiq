@@ -38,6 +38,8 @@ use OCP\IAppConfig;
  * Reads and writes the abstention threshold.
  *
  * @spec openspec/specs/conversational-intake/spec.md#scenario-the-threshold-is-readable
+ *
+ * @psalm-api Reached through IntakeSettingsInterface, so psalm sees no caller of its public methods.
  */
 class IntakeSettings implements IntakeSettingsInterface {
 

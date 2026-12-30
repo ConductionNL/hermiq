@@ -47,6 +47,8 @@ use Throwable;
  * Admin-only backup settings and "Back up now".
  *
  * @spec openspec/specs/backup-restore/spec.md#requirement-backup-and-restore-are-for-administrators-only-req-bkup-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class BackupSettingsController extends Controller {
 
