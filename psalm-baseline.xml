@@ -551,11 +551,6 @@
       <code><![CDATA[recordCompletion]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Llm/AnthropicCliRunner.php">
-    <UnusedMethod>
-      <code><![CDATA[warmupParams]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Llm/InstanceModelDefaults.php">
     <UnusedMethod>
       <code><![CDATA[attempts]]></code>
