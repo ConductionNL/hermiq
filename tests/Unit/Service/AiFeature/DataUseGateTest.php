@@ -45,9 +45,9 @@ final class DataUseGateTest extends TestCase {
 	 * @return DataUseGate
 	 */
 	private function gate(bool $requiresNoTraining, bool $neverTrains, string $dataUse='may-train'): DataUseGate {
-		$policy = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$policy = $this->createMock(type: EffectiveModelPolicy::class);
 		$policy->method('requiresNoTraining')->willReturn(value: $requiresNoTraining);
-		$registry = $this->createMock(originalClassName: ProviderDataUseRegistry::class);
+		$registry = $this->createMock(type: ProviderDataUseRegistry::class);
 		$registry->method('neverTrains')->willReturn(value: $neverTrains);
 		$registry->method('forProvider')->willReturn(value: ['dataUse' => $dataUse]);
 

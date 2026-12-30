@@ -170,7 +170,6 @@
       <code><![CDATA[agentRow]]></code>
       <code><![CDATA[agentsScope]]></code>
       <code><![CDATA[assemble]]></code>
-      <code><![CDATA[countRun]]></code>
       <code><![CDATA[displayName]]></code>
       <code><![CDATA[entryStamps]]></code>
       <code><![CDATA[isNarrowedAway]]></code>
@@ -179,7 +178,9 @@
       <code><![CDATA[runFacts]]></code>
       <code><![CDATA[runPage]]></code>
       <code><![CDATA[runRows]]></code>
+      <code><![CDATA[scopeOf]]></code>
       <code><![CDATA[tallyRuns]]></code>
+      <code><![CDATA[tokensOf]]></code>
       <code><![CDATA[toRunRow]]></code>
       <code><![CDATA[visibleAgentsOn]]></code>
       <code><![CDATA[visibleRuns]]></code>
@@ -348,6 +349,11 @@
       <code><![CDATA[recordLabel]]></code>
       <code><![CDATA[save]]></code>
       <code><![CDATA[text]]></code>
+    </UnusedMethod>
+  </file>
+  <file src="lib/Service/Chat/SessionReadAccess.php">
+    <UnusedMethod>
+      <code><![CDATA[readableBy]]></code>
     </UnusedMethod>
   </file>
   <file src="lib/Service/Chat/SessionPendingApprovals.php">

@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -781,41 +782,32 @@ class EngineTest extends TestCase {
 	public function testTheAssembledContextIsHandedToTheResponseAsThePreamble(): void {
 		$conversation = $this->entity(uuid: 'conv-1', payload: ['userId' => 'alice']);
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('find')->willReturn(value: $conversation);
 		$objectService->method('findAll')->willReturn(value: [1, 2, 3]);
 
-		$contextHandler = $this->createMock(originalClassName: ContextRetrievalHandler::class);
+		$contextHandler = $this->createMock(type: ContextRetrievalHandler::class);
 		$contextHandler->method('retrieveContext')->willReturn(value: ['text' => 'Doc 1 says yes.', 'sources' => []]);
 
-		$contextAssembler = $this->createMock(originalClassName: ContextAssembler::class);
+		$contextAssembler = $this->createMock(type: ContextAssembler::class);
 		$contextAssembler->expects($this->once())->method('assembleForAgent')
 			->with(null, 'alice')
 			->willReturn(value: 'The team handbook, chapter 2.');
 
 		$received = null;
-		$responseHandler = $this->createMock(originalClassName: ResponseGenerationHandler::class);
+		$responseHandler = $this->createMock(type: ResponseGenerationHandler::class);
 		$responseHandler->method('generateResponse')->willReturnCallback(
-			callback: function (
-				string $userMessage,
-				array $context,
-				array $messageHistory,
-				?ObjectEntity $agent,
-				array $selectedTools,
-				$channel,
-				array $cnAiContext,
-				string $contextPreamble,
-			) use (&$received): string {
-				$received = ['preamble' => $contextPreamble, 'rag' => $context['text'] ?? null];
+			callback: function (ResponseTurnRun $run) use (&$received): string {
+				$received = ['preamble' => $run->contextPreamble, 'rag' => $run->context['text'] ?? null];
 				return 'Hi there!';
 			}
 		);
 		$responseHandler->lastUsage = [];
 
-		$conversationHandler = $this->createMock(originalClassName: ConversationManagementHandler::class);
-		$historyHandler = $this->createMock(originalClassName: MessageHistoryHandler::class);
+		$conversationHandler = $this->createMock(type: ConversationManagementHandler::class);
+		$historyHandler = $this->createMock(type: MessageHistoryHandler::class);
 		$historyHandler->method('storeMessage')->willReturn(value: $this->entity(uuid: 'msg-1', payload: []));
 		$historyHandler->method('buildTurnHistory')->willReturnCallback(
 			callback: static fn (string $conversationId, ObjectEntity $turn, string $text): array => ['history' => [], 'turnText' => $text]
@@ -830,7 +822,7 @@ class EngineTest extends TestCase {
 			contextAssembler: $contextAssembler
 		);
 
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hi');
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hi'));
 
 		$this->assertSame(
 			expected: ['preamble' => 'The team handbook, chapter 2.', 'rag' => 'Doc 1 says yes.'],
