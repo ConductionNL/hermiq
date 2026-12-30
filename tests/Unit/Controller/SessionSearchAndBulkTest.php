@@ -50,6 +50,7 @@ use RuntimeException;
  * @spec openspec/changes/archive/2026-11-24-chat-session-search-and-bulk-delete/specs/session-surface/spec.md
  */
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSharedViews::class)]
 #[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\SessionSearchService::class)]

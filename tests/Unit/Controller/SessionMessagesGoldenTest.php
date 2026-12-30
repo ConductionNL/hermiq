@@ -58,6 +58,7 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
  */
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSharedViews::class)]
 #[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
