@@ -495,11 +495,6 @@
       <code><![CDATA[screenToolDetail]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Engine/TurnGuard.php">
-    <UnusedMethod>
-      <code><![CDATA[limitReached]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/Eval/BiasCheckEvidence.php">
     <UnusedMethod>
       <code><![CDATA[biasDatasetIds]]></code>
