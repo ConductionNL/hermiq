@@ -189,29 +189,39 @@ class AnalyticsService implements AnalyticsServiceInterface
         // Ratings on the same boundary: only feedback on a visible agent counts.
         $rated = $this->feedbackStats->tally(visibleAgents: $visibleAgents, agentId: $agentId, perAgent: $totals['perAgent']);
 
-        return $this->assemble(totals: $totals, rated: $rated, agentId: $agentId);
+        return $this->scopeOf(agentId: $agentId) + $this->assemble(totals: $totals, rated: $rated);
 
     }//end computeAnalytics()
 
     /**
-     * Shape the analytics response from the run totals and the feedback tally.
+     * The scope of an analytics response: the organisation, or the one agent the caller narrowed to.
      *
-     * @param array<string, mixed> $totals  The run totals from tallyRuns().
-     * @param array<string, mixed> $rated   The feedback tally with the per-agent rows.
-     * @param string|null          $agentId The agent the caller narrowed to, if any.
+     * @param string|null $agentId The agent the caller narrowed to, if any.
      *
-     * @return array<string, mixed> The analytics response.
+     * @return array{scope: string, agentId: string|null}
      */
-    private function assemble(array $totals, array $rated, ?string $agentId): array
+    private function scopeOf(?string $agentId): array
     {
         $scope = 'organisation';
         if ($agentId !== null && $agentId !== '') {
             $scope = 'agent';
         }
 
+        return ['scope' => $scope, 'agentId' => $agentId];
+
+    }//end scopeOf()
+
+    /**
+     * Shape the analytics figures from the run totals and the feedback tally.
+     *
+     * @param array<string, mixed> $totals The run totals from tallyRuns().
+     * @param array<string, mixed> $rated  The feedback tally with the per-agent rows.
+     *
+     * @return array<string, mixed> The analytics figures, after the scope.
+     */
+    private function assemble(array $totals, array $rated): array
+    {
         return [
-            'scope'           => $scope,
-            'agentId'         => $agentId,
             'totalRuns'       => $totals['totalRuns'],
             'successRuns'     => $totals['successRuns'],
             'successRate'     => $this->statistics->rate(numerator: $totals['successRuns'], denominator: $totals['totalRuns']),
@@ -219,14 +229,27 @@ class AnalyticsService implements AnalyticsServiceInterface
             'latency'         => $this->statistics->latency(durations: $totals['durations']),
             'perAgent'        => array_values($rated['perAgent']),
             'feedback'        => $rated['feedback'],
-            'tokens'          => $this->statistics->tokens(
-                recorded: $totals['tokensRecorded'],
-                prompt: $totals['promptTokens'],
-                completion: $totals['completionTokens']
-            ),
+            'tokens'          => $this->tokensOf(totals: $totals),
         ];
 
     }//end assemble()
+
+    /**
+     * The token figures of the run totals.
+     *
+     * @param array<string, mixed> $totals The run totals from tallyRuns().
+     *
+     * @return array<string, mixed> The token figures.
+     */
+    private function tokensOf(array $totals): array
+    {
+        return $this->statistics->tokens(
+            recorded: $totals['tokensRecorded'],
+            prompt: $totals['promptTokens'],
+            completion: $totals['completionTokens']
+        );
+
+    }//end tokensOf()
 
     /**
      * Count the run entries of the visible agents.
@@ -423,7 +446,7 @@ class AnalyticsService implements AnalyticsServiceInterface
     ): array {
         $visibleAgents = $this->loadVisibleAgents(agentId: $agentId);
         if ($visibleAgents === []) {
-            return $this->runPage(results: [], total: 0, limit: $limit, offset: $offset);
+            return $this->runPage(results: [], paging: ['total' => 0, 'limit' => $limit, 'offset' => $offset]);
         }
 
         $rows = $this->newestFirst(rows: $this->runRows(visibleAgents: $visibleAgents, status: $status));
@@ -436,9 +459,7 @@ class AnalyticsService implements AnalyticsServiceInterface
 
         return $this->runPage(
             results: array_map($this->withoutSortKey(...), $paged),
-            total: $total,
-            limit: $limit,
-            offset: $offset
+            paging: ['total' => $total, 'limit' => $limit, 'offset' => $offset]
         );
 
     }//end listRuns()
@@ -446,21 +467,15 @@ class AnalyticsService implements AnalyticsServiceInterface
     /**
      * Wrap one page of run rows with its paging figures.
      *
-     * @param array<int, array<string, mixed>> $results The rows of this page.
-     * @param int                              $total   The run count before paging.
-     * @param int                              $limit   The page size asked for.
-     * @param int                              $offset  The rows skipped.
+     * @param array<int, array<string, mixed>>         $results The rows of this page.
+     * @param array{total: int, limit: int, offset: int} $paging  The run count before paging, the page size asked for
+     *                                                            and the rows skipped.
      *
      * @return array<string, mixed> The page envelope.
      */
-    private function runPage(array $results, int $total, int $limit, int $offset): array
+    private function runPage(array $results, array $paging): array
     {
-        return [
-            'results' => $results,
-            'total'   => $total,
-            'limit'   => $limit,
-            'offset'  => $offset,
-        ];
+        return ['results' => $results] + $paging;
 
     }//end runPage()
 

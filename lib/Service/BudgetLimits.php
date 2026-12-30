@@ -92,6 +92,8 @@ class BudgetLimits
      * @param int $used Tokens used in the period.
      *
      * @return array{usage: array<string, mixed>, hard: bool, soft: bool}
+     *
+     * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
      */
     public function tokenUsage(int $used): array
     {
@@ -130,6 +132,8 @@ class BudgetLimits
      * @param float|null $rate       EUR per 1000 tokens, or null when unset.
      *
      * @return array{usage: array<string, mixed>, hard: bool, soft: bool}
+     *
+     * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
      */
     public function eurUsage(int $tokensUsed, ?float $rate): array
     {

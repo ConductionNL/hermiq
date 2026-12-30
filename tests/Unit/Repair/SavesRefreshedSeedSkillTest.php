@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Repair;
 
 use OCA\Hermiq\Repair\SavesRefreshedSeedSkill;
+use OCA\Hermiq\Repair\Seed\RefreshedSeedSkill;
 use OCA\OpenRegister\Db\ObjectEntity;
 use PHPUnit\Framework\TestCase;
 
@@ -63,7 +64,7 @@ class SavesRefreshedSeedSkillTest extends TestCase {
 			private const SKILL_SCHEMA = 'agentskill';
 
 			public function save(object $service, ObjectEntity $existing, array $payload): void {
-				$this->saveRefreshedSkill(objectService: $service, existing: $existing, refreshed: $payload);
+				$this->saveRefreshedSkill(objectService: $service, refreshed: new RefreshedSeedSkill(skill: $existing, payload: $payload));
 			}
 		};
 

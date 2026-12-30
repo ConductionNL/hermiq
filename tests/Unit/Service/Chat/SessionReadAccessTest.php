@@ -38,6 +38,7 @@ use PHPUnit\Framework\TestCase;
  * Alice lists the sessions she owns or takes part in, newest first; Bob reads
  * Alice's session through a share and Carol, who has no share, is refused.
  */
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 #[CoversClass(SessionReadAccess::class)]
 #[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 final class SessionReadAccessTest extends TestCase {

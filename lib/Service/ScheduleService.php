@@ -2703,7 +2703,7 @@ class ScheduleService implements ScheduleServiceInterface {
 			$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 			$agentId = (string)($data['agentId'] ?? '');
 
-			$context = $this->runAuditContext(record: $record, endedAt: $endedAt, agentId: $agentId);
+			$context = $this->runAuditContext(record: $record, endedAt: $endedAt);
 
 			$this->persistRunAudit(schedule: $schedule, context: $context, agentId: $agentId);
 
@@ -2735,14 +2735,34 @@ class ScheduleService implements ScheduleServiceInterface {
 	 *
 	 * @param RunAuditRecord    $record  The run's record.
 	 * @param DateTimeImmutable $endedAt When the run ended.
-	 * @param string            $agentId The agent that ran.
 	 *
 	 * @return array<string, mixed> The context of the audit entry.
 	 */
-	private function runAuditContext(RunAuditRecord $record, DateTimeImmutable $endedAt, string $agentId): array {
+	private function runAuditContext(RunAuditRecord $record, DateTimeImmutable $endedAt): array {
+		$agentId = (string)($record->data['agentId'] ?? '');
+		return array_merge(
+			$this->runOutcomeContext(record: $record, endedAt: $endedAt),
+			$this->runTraceContext(),
+			// Skill-self-improvement, agent-versioning and the agent's pinned build
+			// (tools-agent-workspace-and-installed-tools): the versions as they stood
+			// when the run STARTED (skillVersions, agentVersion, buildId).
+			$this->runAuditWriter->versionPins(agentId: $agentId, skillUuids: $this->lastRunSkillsUsed, startedAt: $record->startedAt),
+			$this->runReplayContext(record: $record)
+		);
+	}//end runAuditContext()
+
+	/**
+	 * How the run went: its status, timing, usage, identity, redacted summary and attempt.
+	 *
+	 * @param RunAuditRecord    $record  The run's record.
+	 * @param DateTimeImmutable $endedAt When the run ended.
+	 *
+	 * @return array<string, mixed> That part of the audit context.
+	 */
+	private function runOutcomeContext(RunAuditRecord $record, DateTimeImmutable $endedAt): array {
 		return [
 			'status' => (string)($record->data['lastStatus'] ?? 'unknown'),
-			'agentId' => $agentId,
+			'agentId' => (string)($record->data['agentId'] ?? ''),
 			'startedAt' => $record->startedAt->format('c'),
 			'endedAt' => $endedAt->format('c'),
 			'durationMs' => (((int)$endedAt->format('U') - (int)$record->startedAt->format('U')) * 1000),
@@ -2761,6 +2781,16 @@ class ScheduleService implements ScheduleServiceInterface {
 			// Run-reliability: the attempt number within this occurrence's retry
 			// sequence (1 = first attempt), so run history can show each retry.
 			'attempt' => $record->attempt,
+		];
+	}//end runOutcomeContext()
+
+	/**
+	 * What the run did: its steps, the providers it reached, the reference answers and the skills it used.
+	 *
+	 * @return array<string, mixed> That part of the audit context.
+	 */
+	private function runTraceContext(): array {
+		return [
 			// Run-trace-observability: the run's ordered step timeline (empty for a
 			// gate-skip — no agent turn ran) and whether it includes any tool-type
 			// step (only ever true on the in-app Engine path; never fabricated).
@@ -2779,10 +2809,18 @@ class ScheduleService implements ScheduleServiceInterface {
 			// this run's context — persisted for EVERY run (not just evals) so
 			// skill-learnings can later attribute run outcomes to skills.
 			'skillsUsed' => $this->lastRunSkillsUsed,
-			// Skill-self-improvement, agent-versioning and the agent's pinned build
-			// (tools-agent-workspace-and-installed-tools): the versions as they stood
-			// when the run STARTED (skillVersions, agentVersion, buildId).
-			...$this->runAuditWriter->versionPins(agentId: $agentId, skillUuids: $this->lastRunSkillsUsed, startedAt: $record->startedAt),
+		];
+	}//end runTraceContext()
+
+	/**
+	 * How the run can be replayed and whether it was a preview: its exact prompt and its dry-run and replay marks.
+	 *
+	 * @param RunAuditRecord $record The run's record.
+	 *
+	 * @return array<string, mixed> That part of the audit context.
+	 */
+	private function runReplayContext(RunAuditRecord $record): array {
+		return [
 			// Run-replay-and-dry-run: the exact prompt text used for THIS run,
 			// persisted so a later replay is unaffected by any subsequent edit to
 			// the schedule's own `prompt` field — recorded for every run (real,
@@ -2794,7 +2832,7 @@ class ScheduleService implements ScheduleServiceInterface {
 			'dryRun' => $record->dryRun,
 			'replayOf' => $record->replayOf,
 		];
-	}//end runAuditContext()
+	}//end runReplayContext()
 
 	/**
 	 * Stamp the retention this run was promised, then write the audit entry.

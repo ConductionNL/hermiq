@@ -46,7 +46,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\Contracts\SeedFreshnessServiceInterface;
-use OCA\Hermiq\Repair\Seed\LearningsSeedTarget;
+use OCA\Hermiq\Repair\Seed\RefreshedSeedSkill;
+use OCA\Hermiq\Repair\Seed\SeedSkillRun;
 use OCA\Hermiq\Service\NamedObjectRows;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -66,6 +67,7 @@ use Throwable;
 class SeedMaturityExampleSkills implements IRepairStep {
 	use \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
 	use \OCA\Hermiq\Repair\SavesRefreshedSeedSkill;
+	use \OCA\Hermiq\Repair\EnsuresTenderSummaryLearnings;
 
 	/**
 	 * OpenRegister register slug that holds Hermiq objects.
@@ -179,7 +181,7 @@ class SeedMaturityExampleSkills implements IRepairStep {
 			$name = (string)$seed['name'];
 
 			try {
-				$this->seedOne(objectService: $objectService, output: $output, seed: $seed);
+				$this->seedOne(run: new SeedSkillRun(objectService: $objectService, output: $output, name: $name), seed: $seed);
 			} catch (Throwable $e) {
 				$output->warning('Could not seed ' . $name . ' skill: ' . $e->getMessage());
 				$this->logger->error('[hermiq] ' . $name . ' seed failed: ' . $e->getMessage());
@@ -191,19 +193,17 @@ class SeedMaturityExampleSkills implements IRepairStep {
 	/**
 	 * Seed one skill, or refresh it when it already exists.
 	 *
-	 * @param object               $objectService OpenRegister's ObjectService.
-	 * @param IOutput              $output        Progress reporting.
-	 * @param array<string, mixed> $seed          The seed payload.
+	 * @param SeedSkillRun         $run  OpenRegister's ObjectService, progress reporting and the skill's name.
+	 * @param array<string, mixed> $seed The seed payload.
 	 *
 	 * @return void
 	 *
 	 * @throws Throwable When a read or write fails; the caller reports it and goes on.
 	 */
-	private function seedOne(object $objectService, IOutput $output, array $seed): void {
-		$name = (string)$seed['name'];
-		$existing = $this->findByName(objectService: $objectService, name: $name);
+	private function seedOne(SeedSkillRun $run, array $seed): void {
+		$existing = $this->findByName(objectService: $run->objectService, name: $run->name);
 		if ($existing !== null) {
-			$this->refreshExisting(objectService: $objectService, output: $output, existing: $existing, name: $name);
+			$this->refreshExisting(run: $run, existing: $existing);
 			return;
 		}
 
@@ -211,52 +211,47 @@ class SeedMaturityExampleSkills implements IRepairStep {
 		// content, lands `active` immediately, never scanned/quarantined. The
 		// creation payload is stamped fresh so the Curator's staleness clock
 		// starts at seed time.
-		$objectService->saveObject(
+		$run->objectService->saveObject(
 			object: $this->freshness->stampFresh(seed: $seed),
 			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA)),
 			_rbac: false,
 			_multitenancy: false
 		);
-		$output->info($name . ' seed complete.');
+		$run->output->info($run->name . ' seed complete.');
 	}//end seedOne()
 
 	/**
 	 * Refresh a seed skill that is already stored.
 	 *
-	 * @param object       $objectService OpenRegister's ObjectService.
-	 * @param IOutput      $output        Progress reporting.
-	 * @param ObjectEntity $existing      The stored skill.
-	 * @param string       $name          Its name.
+	 * @param SeedSkillRun $run      OpenRegister's ObjectService, progress reporting and the skill's name.
+	 * @param ObjectEntity $existing The stored skill.
 	 *
 	 * @return void
 	 *
 	 * @throws Throwable When a write fails.
 	 */
-	private function refreshExisting(object $objectService, IOutput $output, ObjectEntity $existing, string $name): void {
+	private function refreshExisting(SeedSkillRun $run, ObjectEntity $existing): void {
 		// Seed freshness: refresh lastActivityAt (and un-stale) for a
 		// __system__-owned seed still in active/stale; null = untouchable
 		// (human-owned, archived, or quarantined: those decisions win).
 		$refreshed = $this->freshness->refreshedPayload(skill: $existing);
 
-		if ($name === 'tender-summary') {
+		if ($run->name === 'tender-summary') {
 			// Skill-learnings: an upgraded install already carries the
 			// tender-summary seed. Add ONLY the missing demo learnings
 			// artifacts (files added only when absent; admin edits and
 			// any real l6 activity are never overwritten).
-			$this->ensureLearningsSeed(
-				objectService: $objectService,
-				target: new LearningsSeedTarget(skill: $existing, output: $output, refreshed: $refreshed)
-			);
+			$this->ensureLearningsFor(run: $run, existing: $existing, refreshed: $refreshed);
 			return;
 		}
 
 		if ($refreshed === null) {
-			$output->info($name . ' seed already present — skipped.');
+			$run->output->info($run->name . ' seed already present — skipped.');
 			return;
 		}
 
-		$this->saveRefreshedSkill(objectService: $objectService, existing: $existing, refreshed: $refreshed);
-		$output->info($name . ' seed already present — freshness refreshed.');
+		$this->saveRefreshedSkill(objectService: $run->objectService, refreshed: new RefreshedSeedSkill(skill: $existing, payload: $refreshed));
+		$run->output->info($run->name . ' seed already present — freshness refreshed.');
 	}//end refreshExisting()
 
 	/**
@@ -511,221 +506,6 @@ class SeedMaturityExampleSkills implements IRepairStep {
 		];
 
 	}//end tenderSummary()
-
-	/**
-	 * The demo `learnings.md` (skill-learnings): the five fixed sections with six
-	 * consultancy-context entries; Consolidated Principles deliberately EMPTY —
-	 * consolidation (`skill-self-improvement`) has not run, so the maturity scorecard
-	 * stays honest. Entry provenance markers use nil-UUID placeholders only.
-	 *
-	 * @return string The demo learnings content.
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	public static function seedLearningsContent(): string {
-		$date = self::seedDate();
-
-		$nilRun = '00000000-0000-0000-0000-000000000000';
-		$marker = '<!-- promoted ' . $date . ' | runs: ' . $nilRun . ' -->';
-		$markdown = "# Learnings\n\n";
-		$markdown .= "## Patterns That Work\n\n";
-		$markdown .= '- Quoting the award-criteria weights verbatim avoids a manual re-check by the bid team. ' . $marker . "\n";
-		$markdown .= '- Leading the summary with the submission deadline speeds the go/no-go call. ' . $marker . "\n\n";
-		$markdown .= "## Mistakes to Avoid\n\n";
-		$markdown .= '- Do not infer an estimated value when the notice says "not stated" — flag it instead. ' . $marker . "\n";
-		$markdown .= '- Do not merge lots with different CPV codes into one summary block. ' . $marker . "\n\n";
-		$markdown .= "## Domain Knowledge\n\n";
-		$markdown .= '- TED deadlines are CET, not the contracting authority\'s local time. ' . $marker . "\n\n";
-		$markdown .= "## Open Questions\n\n";
-		$markdown .= '- Does the bid team want incumbent hints ranked above certification requirements? ' . $marker . "\n\n";
-		$markdown .= "## Consolidated Principles\n";
-
-		return $markdown;
-	}//end seedLearningsContent()
-
-	/**
-	 * The demo `learning-candidates.md` (skill-learnings): two candidate lines in the
-	 * EXACT normative grammar — one with a single nil-UUID run id, one with two — so
-	 * the promotion job and the Learnings UI have real input on a fresh install.
-	 *
-	 * @return string The demo candidates content.
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	public static function seedCandidatesContent(): string {
-		$date = self::seedDate();
-
-		return '- [' . $date . '] {domain} Framework agreements on TenderNed republish under a new notice id for each call-off. '
-			. '<!-- runs: 00000000-0000-0000-0000-000000000000 -->' . "\n"
-			. '- [' . $date . '] {patterns} Checking annex A for an incumbent before summarising saves a full re-read. '
-			. '<!-- runs: 00000000-0000-0000-0000-000000000000,00000000-0000-0000-0000-000000000001 -->' . "\n";
-
-	}//end seedCandidatesContent()
-
-	/**
-	 * The demo `levelEvidence.l6` activity matching the seeded files: 2 candidates,
-	 * 6 promoted learnings, capture/promotion timestamps — deliberately NO
-	 * `lastConsolidatedAt`, so L6 truthfully reads as not passed.
-	 *
-	 * @return array<string, mixed> The l6 evidence.
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	public static function seedL6Evidence(): array {
-		$stamp = self::seedDate() . 'T09:00:00+00:00';
-
-		return [
-			'candidateCount' => 2,
-			'learningsCount' => 6,
-			'lastCaptureAt' => $stamp,
-			'lastPromotedAt' => $stamp,
-		];
-
-	}//end seedL6Evidence()
-
-	/**
-	 * The seed date for the demo learnings (today, UTC): a candidate seeded with a
-	 * fixed historic date would be silently expired by the promotion job's 30-day
-	 * rule on its very first pass, defeating the demo. Idempotency comes from the
-	 * only-when-absent rule, not from byte-determinism.
-	 *
-	 * @return string Today's UTC date (`YYYY-MM-DD`).
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	private static function seedDate(): string {
-		return gmdate('Y-m-d');
-	}//end seedDate()
-
-	/**
-	 * Add the missing demo learnings artifacts to an EXISTING tender-summary seed
-	 * (upgrade path): each of the two files is added only when absent, and the l6
-	 * activity is stamped only when no l6 evidence exists yet — an admin's edits and
-	 * any real learnings activity are never overwritten. A `$refreshed` payload from
-	 * `SeedFreshnessService` (fresh `lastActivityAt`, stale flipped back to active) is
-	 * folded into the same single write; when both are no-ops, a re-run changes nothing.
-	 *
-	 * @param ObjectService $objectService The OpenRegister object service.
-	 * @param LearningsSeedTarget $target The skill a learnings seed is ensured for.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	private function ensureLearningsSeed(ObjectService $objectService, LearningsSeedTarget $target): void {
-		$skill = $target->skill;
-		$output = $target->output;
-		$refreshed = $target->refreshed;
-		$data = ($refreshed ?? $skill->getObject());
-		$files = ($data['files'] ?? []);
-		if (is_array($files) === false) {
-			$files = [];
-		}
-
-		$seeded = $this->withSeedFiles(files: $files);
-		$filesAdded = (count($seeded) !== count($files));
-		if ($filesAdded === true) {
-			$data = $this->withSeedEvidence(data: $data);
-		}
-
-		if ($filesAdded === false && $refreshed === null) {
-			$output->info('tender-summary seed already present (learnings included) — skipped.');
-			return;
-		}
-
-		$data['files'] = array_values($seeded);
-
-		$objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-				uuid: (string)$skill->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
-
-		if ($filesAdded === true) {
-			$output->info('tender-summary seed gained the demo learnings files.');
-			return;
-		}
-
-		$output->info('tender-summary seed already present — freshness refreshed.');
-
-	}//end ensureLearningsSeed()
-
-	/**
-	 * The skill's files with each demo learnings file appended when it is absent.
-	 *
-	 * @param array<int|string, mixed> $files The skill's `files` array.
-	 *
-	 * @return array<int|string, mixed> The files, with the missing demo files added.
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	private function withSeedFiles(array $files): array {
-		if ($this->hasFile(files: $files, name: 'learnings.md') === false) {
-			$files[] = [
-				'name' => 'learnings.md',
-				'content' => self::seedLearningsContent(),
-			];
-		}
-
-		if ($this->hasFile(files: $files, name: 'learning-candidates.md') === false) {
-			$files[] = [
-				'name' => 'learning-candidates.md',
-				'content' => self::seedCandidatesContent(),
-			];
-		}
-
-		return $files;
-
-	}//end withSeedFiles()
-
-	/**
-	 * The payload with the demo l6 activity stamped, unless l6 evidence already exists.
-	 *
-	 * @param array<string, mixed> $data The skill payload.
-	 *
-	 * @return array<string, mixed> The payload, with `levelEvidence.l6` set when it was empty.
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	private function withSeedEvidence(array $data): array {
-		$evidence = ($data['levelEvidence'] ?? []);
-		if (is_array($evidence) === false) {
-			$evidence = [];
-		}
-
-		$l6Evidence = ($evidence['l6'] ?? []);
-		if (is_array($l6Evidence) === false || $l6Evidence === []) {
-			$evidence['l6'] = self::seedL6Evidence();
-			$data['levelEvidence'] = $evidence;
-		}
-
-		return $data;
-
-	}//end withSeedEvidence()
-
-	/**
-	 * Whether the `files` array already carries an entry with the given name.
-	 *
-	 * @param array<int, mixed> $files The skill's `files` array.
-	 * @param string $name The entry name.
-	 *
-	 * @return bool True when present.
-	 *
-	 * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
-	 */
-	private function hasFile(array $files, string $name): bool {
-		foreach ($files as $file) {
-			if (is_array($file) === true && (string)($file['name'] ?? '') === $name) {
-				return true;
-			}
-		}
-
-		return false;
-	}//end hasFile()
 
 	/**
 	 * Find the Skill with the given name, when it exists (system context, no RBAC).
