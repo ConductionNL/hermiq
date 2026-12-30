@@ -74,6 +74,13 @@ final class ApiPathAliases {
 	];
 
 	/**
+	 * The route postfix of a deprecated alias that gets no `/api/v1/` copy.
+	 *
+	 * @var string
+	 */
+	private const LEGACY_POSTFIX = 'legacy';
+
+	/**
 	 * The pattern of a path that already names a version.
 	 *
 	 * @var string
@@ -208,32 +215,44 @@ final class ApiPathAliases {
 			$taken[self::key(route: $route)] = true;
 		}
 
-		foreach ($routes as $route) {
-			$url   = '/'.ltrim((string) ($route['url'] ?? ''), '/');
+		$direct  = [];
+		$renamed = [];
+		foreach ($routes as $index => $route) {
 			$alias = self::alias(route: $route);
-			if ($alias !== null && self::renamed(path: $url) === $url) {
-				$taken[self::key(route: $alias)] = true;
-			}
-		}
-
-		$aliases = [];
-		foreach ($routes as $route) {
-			$alias = self::alias(route: $route);
-			if ($alias === null) {
+			if ($alias === null || isset($taken[self::key(route: $alias)]) === true) {
 				continue;
 			}
 
 			$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
-			if (self::renamed(path: $url) === $url || isset($taken[self::key(route: $alias)]) === false) {
-				$aliases[] = $alias;
+			if (self::renamed(path: $url) === $url) {
+				$direct[$index] = $alias;
+				continue;
+			}
+
+			$renamed[$index] = $alias;
+		}
+
+		foreach ($direct as $alias) {
+			$taken[self::key(route: $alias)] = true;
+		}
+
+		foreach ($renamed as $index => $alias) {
+			if (isset($taken[self::key(route: $alias)]) === false) {
+				$taken[self::key(route: $alias)] = true;
+				$direct[$index] = $alias;
 			}
 		}
 
-		return $aliases;
+		ksort($direct);
+
+		return array_values($direct);
 	}//end aliases()
 
 	/**
-	 * The `/api/v1/` copy of a deprecated route, or null for any other route and the API fallback.
+	 * The `/api/v1/` copy of an unversioned API route, or null for any other route.
+	 *
+	 * Standard-protocol paths are copied too: they only get no `Deprecation` header.
+	 * The API fallback and the deprecated `legacy` aliases get no copy.
 	 *
 	 * @param array<array-key,mixed> $route The route.
 	 *
@@ -241,7 +260,11 @@ final class ApiPathAliases {
 	 */
 	private static function alias(array $route): array|null {
 		$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
-		if (self::isDeprecated(path: $url) === false || self::isApiFallback(route: $route) === true) {
+		if (str_starts_with($url, '/api/') === false
+			|| preg_match(self::VERSIONED, $url) === 1
+			|| self::isApiFallback(route: $route) === true
+			|| ($route['postfix'] ?? '') === self::LEGACY_POSTFIX
+		) {
 			return null;
 		}
 

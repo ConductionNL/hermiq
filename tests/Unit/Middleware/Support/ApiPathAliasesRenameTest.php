@@ -118,6 +118,27 @@ class ApiPathAliasesRenameTest extends TestCase {
 	}//end testARenamedAliasYieldsToTheAliasOfTheNewName()
 
 	/**
+	 * A `legacy` alias gets no `/api/v1/` copy, and a standard-protocol path does:
+	 * it only gets no `Deprecation` header.
+	 *
+	 * @return void
+	 */
+	public function testALegacyAliasGetsNoCopyAndAProtocolPathDoes(): void {
+		$routes = [
+			'routes' => [
+				['name' => 'conversations#show', 'url' => '/api/conversations/{id}', 'verb' => 'GET', 'postfix' => 'legacy'],
+				['name' => 'health#index', 'url' => '/api/health', 'verb' => 'GET'],
+			],
+		];
+
+		$this->assertSame(
+			expected: ['/api/v1/health', '/api/conversations/{id}', '/api/health'],
+			actual: array_column(ApiPathAliases::withVersionedAliases(routes: $routes)['routes'], 'url')
+		);
+		$this->assertNull(actual: ApiPathAliases::successorOf(path: '/api/health'));
+	}//end testALegacyAliasGetsNoCopyAndAProtocolPathDoes()
+
+	/**
 	 * Without versioned routes the aliases come first; other keys are kept and a
 	 * missing route list yields an empty one.
 	 *
