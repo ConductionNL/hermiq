@@ -215,38 +215,67 @@ final class ApiPathAliases {
 			$taken[self::key(route: $route)] = true;
 		}
 
-		$direct  = [];
-		$renamed = [];
-		foreach ($routes as $index => $route) {
-			$alias = self::alias(route: $route);
-			if ($alias === null || isset($taken[self::key(route: $alias)]) === true) {
-				continue;
-			}
-
-			$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
-			if (self::renamed(path: $url) === $url) {
-				$direct[$index] = $alias;
-				continue;
-			}
-
-			$renamed[$index] = $alias;
-		}
-
+		$renamed = array_filter($routes, static fn (array $route): bool => self::isRenamed(route: $route));
+		$direct  = self::freeAliases(routes: array_diff_key($routes, $renamed), taken: $taken);
 		foreach ($direct as $alias) {
 			$taken[self::key(route: $alias)] = true;
 		}
 
-		foreach ($renamed as $index => $alias) {
-			if (isset($taken[self::key(route: $alias)]) === false) {
+		$aliases = $direct + self::freeAliases(routes: $renamed, taken: $taken);
+		ksort($aliases);
+
+		return array_values($aliases);
+	}//end aliases()
+
+	/**
+	 * The aliases of routes whose verb and path no route or earlier alias takes, by route index.
+	 *
+	 * @param array<int,array<array-key,mixed>> $routes The routes to copy, keyed by their index.
+	 * @param array<string,true>                $taken  The verb and path pairs already registered.
+	 *
+	 * @return array<int,array<array-key,mixed>> The aliases, keyed by the index of the route they copy.
+	 */
+	private static function freeAliases(array $routes, array $taken): array {
+		$aliases = [];
+		foreach ($routes as $index => $route) {
+			$alias = self::alias(route: $route);
+			if ($alias !== null && isset($taken[self::key(route: $alias)]) === false) {
 				$taken[self::key(route: $alias)] = true;
-				$direct[$index] = $alias;
+				$aliases[$index] = $alias;
 			}
 		}
 
-		ksort($direct);
+		return $aliases;
+	}//end freeAliases()
 
-		return array_values($direct);
-	}//end aliases()
+	/**
+	 * Whether a route's path has a new name in RENAMED.
+	 *
+	 * @param array<array-key,mixed> $route The route.
+	 *
+	 * @return bool True when the alias goes under the new name.
+	 */
+	private static function isRenamed(array $route): bool {
+		$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
+
+		return self::renamed(path: $url) !== $url;
+	}//end isRenamed()
+
+	/**
+	 * Whether a route gets a `/api/v1/` copy: an unversioned API route that is neither
+	 * the API fallback nor a deprecated `legacy` alias.
+	 *
+	 * @param array<array-key,mixed> $route The route.
+	 * @param string                 $url   Its path with one leading slash.
+	 *
+	 * @return bool True when it is copied.
+	 */
+	private static function isCopied(array $route, string $url): bool {
+		return str_starts_with($url, '/api/') === true
+			&& preg_match(self::VERSIONED, $url) !== 1
+			&& self::isApiFallback(route: $route) === false
+			&& ($route['postfix'] ?? '') !== self::LEGACY_POSTFIX;
+	}//end isCopied()
 
 	/**
 	 * The `/api/v1/` copy of an unversioned API route, or null for any other route.
@@ -260,11 +289,7 @@ final class ApiPathAliases {
 	 */
 	private static function alias(array $route): array|null {
 		$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
-		if (str_starts_with($url, '/api/') === false
-			|| preg_match(self::VERSIONED, $url) === 1
-			|| self::isApiFallback(route: $route) === true
-			|| ($route['postfix'] ?? '') === self::LEGACY_POSTFIX
-		) {
+		if (self::isCopied(route: $route, url: $url) === false) {
 			return null;
 		}
 
