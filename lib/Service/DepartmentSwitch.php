@@ -117,7 +117,7 @@ final class DepartmentSwitch {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-switch-ai-off-for-one-department
 	 */
 	public function offDepartments(): array {
-		return self::offGroups(departments: $this->departments());
+		return self::offGroups(departments: $this->marked());
 	}//end offDepartments()
 
 	/**
@@ -247,7 +247,7 @@ final class DepartmentSwitch {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-switch-ai-off-for-one-department
 	 */
 	public function switch(string $group, bool $off, string $userId, string $reason = ''): ?array {
-		$department = $this->department(group: $group);
+		$department = $this->markedFor(group: $group);
 		if ($department === null) {
 			return null;
 		}
@@ -272,7 +272,31 @@ final class DepartmentSwitch {
 			_multitenancy: false
 		);
 
-		$this->recordSwitch(department: $saved, data: $data);
+		// Record the switch in the audit trail of the department's object; the
+		// evidence download reads it back. A failed write is logged and does not
+		// undo the switch: a department that was switched off stays off.
+		if ($this->auditTrailMapper !== null) {
+			try {
+				$this->auditTrailMapper->recordObjectEvent(
+					event: new ObjectAuditEvent(
+						object: $saved,
+						action: self::SWITCH_ACTION,
+						context: [
+							'group' => (string)($data['group'] ?? ''),
+							'aiOff' => ($data['aiOff'] === true),
+							'switchedBy' => (string)$data['switchedBy'],
+							'switchedAt' => (string)$data['switchedAt'],
+							'reason' => (string)$data['reason'],
+						]
+					)
+				);
+			} catch (Throwable $e) {
+				$this->logger->error(
+					'Hermiq could not record the department switch in the audit trail: ' . $e->getMessage(),
+					['exception' => $e]
+				);
+			}
+		}
 
 		return $saved->getObject();
 	}//end switch()
@@ -285,7 +309,15 @@ final class DepartmentSwitch {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-download-evidence-that-ai-was-off-for-a-department
 	 */
 	public function marked(): array {
-		return $this->departments();
+		try {
+			return $this->readDepartments();
+		} catch (Throwable $e) {
+			$this->logger->error(
+				'Hermiq could not load the department switches: ' . $e->getMessage(),
+				['exception' => $e]
+			);
+			return [];
+		}
 	}//end marked()
 
 	/**
@@ -298,81 +330,14 @@ final class DepartmentSwitch {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-download-evidence-that-ai-was-off-for-a-department
 	 */
 	public function markedFor(string $group): ?ObjectEntity {
-		return $this->department(group: $group);
-	}//end markedFor()
-
-	/**
-	 * Record one switch event in the audit trail of the department's object.
-	 *
-	 * The evidence download reads these entries back. A failed write is logged
-	 * as an error and does not undo the switch: a department that was switched
-	 * off stays off.
-	 *
-	 * @param ObjectEntity        $department The department as stored.
-	 * @param array<string,mixed> $data       The stored fields.
-	 *
-	 * @return void
-	 */
-	private function recordSwitch(ObjectEntity $department, array $data): void {
-		if ($this->auditTrailMapper === null) {
-			return;
-		}
-
-		try {
-			$this->auditTrailMapper->recordObjectEvent(
-				event: new ObjectAuditEvent(
-					object: $department,
-					action: self::SWITCH_ACTION,
-					context: [
-						'group' => (string)($data['group'] ?? ''),
-						'aiOff' => ($data['aiOff'] === true),
-						'switchedBy' => (string)$data['switchedBy'],
-						'switchedAt' => (string)$data['switchedAt'],
-						'reason' => (string)$data['reason'],
-					]
-				)
-			);
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Hermiq could not record the department switch in the audit trail: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-		}
-	}//end recordSwitch()
-
-	/**
-	 * The department marked for a group, or null.
-	 *
-	 * @param string $group The group id.
-	 *
-	 * @return ObjectEntity|null
-	 */
-	private function department(string $group): ?ObjectEntity {
-		foreach ($this->departments() as $department) {
+		foreach ($this->marked() as $department) {
 			if ((string)($department->getObject()['group'] ?? '') === $group) {
 				return $department;
 			}
 		}
 
 		return null;
-	}//end department()
-
-	/**
-	 * Every marked department.
-	 *
-	 * @return array<int,ObjectEntity>
-	 */
-	private function departments(): array {
-		try {
-			return $this->readDepartments();
-		} catch (Throwable $e) {
-			$this->logger->error(
-				'Hermiq could not load the department switches: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return [];
-		}
-	}//end departments()
+	}//end markedFor()
 
 	/**
 	 * Every marked department; a read that fails throws.
