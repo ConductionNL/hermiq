@@ -105,7 +105,7 @@ class TurnGuard {
 	 *
 	 * @return bool
 	 */
-	private function switchedOff(): bool {
+	protected function switchedOff(): bool {
 		return $this->agentStillOn !== null && ($this->agentStillOn)() === false;
 	}//end switchedOff()
 
