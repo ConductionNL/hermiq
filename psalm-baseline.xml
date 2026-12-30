@@ -645,11 +645,6 @@
       <code><![CDATA[parentBelow]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/KnowledgeBase/VectorFacadeProbe.php">
-    <UnusedMethod>
-      <code><![CDATA[knownStates]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/LessonAuthoringEngine.php">
     <UnusedMethod>
       <code><![CDATA[bulletList]]></code>
