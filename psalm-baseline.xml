@@ -874,11 +874,6 @@
       <code><![CDATA[resolvePath]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/ToolInvocationRows.php">
-    <UnusedMethod>
-      <code><![CDATA[bound]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/WebResearch/WebResearchSettingsHandler.php">
     <UnusedMethod>
       <code><![CDATA[mergeSettings]]></code>
