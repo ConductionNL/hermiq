@@ -1070,12 +1070,6 @@
       <code><![CDATA[slug]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Speech/TranslationChain.php">
-    <UnusedMethod>
-      <code><![CDATA[markSpoken]]></code>
-      <code><![CDATA[saveSpoken]]></code>
-    </UnusedMethod>
-  </file>
   <file src="lib/Service/ToolAccessApprovals.php">
     <UnusedMethod>
       <code><![CDATA[approvalEntry]]></code>
