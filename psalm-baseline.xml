@@ -8,11 +8,4 @@
       <code><![CDATA[key]]></code>
     </UnusedMethod>
   </file>
-  <file src="lib/Service/Llm/ProviderFactory.php">
-    <TaintedSSRF>
-      <code><![CDATA[$loop->url]]></code>
-      <code><![CDATA[$url]]></code>
-      <code><![CDATA[$url]]></code>
-    </TaintedSSRF>
-  </file>
 </files>
