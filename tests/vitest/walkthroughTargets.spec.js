@@ -1,7 +1,9 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
- *
+ */
+
+/**
  * Every walkthrough step points at something the manifest still has.
  *
  * CnWalkthrough falls back to a centred card when a target is missing, so a menu
