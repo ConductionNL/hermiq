@@ -47,6 +47,8 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 #[UsesClass(\OCA\Hermiq\Service\SeedFreshnessService::class)]
 #[UsesClass(\OCA\Hermiq\Service\NamedObjectRows::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Seed\LearningsSeedTarget::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Repair\Seed\SeedSkillRun::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Repair\Seed\RefreshedSeedSkill::class)]
 class SeedMaturityExampleSkillsRunTest extends TestCase {
 
 	/**

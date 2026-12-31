@@ -127,7 +127,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -179,7 +179,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -238,7 +238,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -288,7 +288,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -342,7 +342,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -392,7 +392,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -446,7 +446,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -496,7 +496,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -555,7 +555,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -605,7 +605,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -659,7 +659,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -709,7 +709,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -766,7 +766,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -816,7 +816,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						},
@@ -870,7 +870,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -1029,7 +1029,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -1233,7 +1233,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -1446,7 +1446,7 @@
 								},
 								{
 									"key": "password",
-									"value": "{{admin_password}}"
+									"value": "{{admin_app_password}}"
 								}
 							]
 						}
@@ -1501,6 +1501,21 @@
 					}
 				}
 			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Sign in with an app password: Nextcloud's password hash check adds about 300 ms to every Basic-auth request.",
+					"if (!pm.collectionVariables.get('admin_app_password')) { pm.collectionVariables.set('admin_app_password', pm.variables.get('admin_password')); pm.sendRequest({ url: pm.variables.get('base_url') + '/ocs/v2.php/core/getapppassword', method: 'GET', header: { 'OCS-APIRequest': 'true', Accept: 'application/json', Authorization: 'Basic ' + btoa(pm.variables.get('admin_user') + ':' + pm.variables.get('admin_password')) } }, (err, res) => { try { const token = res.json().ocs.data.apppassword; if (!err && token) { pm.collectionVariables.set('admin_app_password', token); } } catch (e) { /* already an app password: keep it */ } }); }",
+					"// A session cookie from an app-password request would make Nextcloud refuse the user provisioning calls, which",
+					"// need the account password. Clear the jar so each request is authenticated by its own credentials only.",
+					"pm.cookies.jar().clear(pm.variables.replaceIn('{{base_url}}'), () => {});"
+				]
+			}
 		}
 	]
 }

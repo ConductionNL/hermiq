@@ -78,6 +78,9 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 
 #### Scenario: The scoped list names its scope
 
+@e2e exclude covered in part by SessionControllerLinksTest::testAContextNarrowsTheListAndNamesItsScope and ::testAScopeWithNoSessionYetIsStillNamed (phpunit): the list answers with only the sessions linked to the entity and the scope's type, id and label; the heading and the "view all sessions" entry are drawn by the client and are not asserted
+
+
 - **GIVEN** the companion opened on `subsidiebesluit.docx`
 - **WHEN** the sessions menu is shown
 - **THEN** the recent list MUST be headed with that document's label
@@ -95,6 +98,9 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 
 #### Scenario: No context means no scoping
 
+@e2e exclude covered by SessionControllerLinksTest::testNoContextMeansTheUnscopedList (phpunit); the answer lists every session and carries no scope; the heading itself is client rendering
+
+
 - **GIVEN** the companion opened on a page with no file or object reference
 - **WHEN** the sessions menu is shown
 - **THEN** the unscoped recent list MUST be shown, with no scope heading
@@ -108,6 +114,9 @@ record is of which documents a person consulted an assistant about, which is sen
 independently of the documents themselves.
 
 #### Scenario: A user removes a link
+
+@e2e exclude covered by SessionControllerLinksTest::testTheOwnerRemovesALinkAndTheSessionLeavesTheScopedList and SessionLinksTest::testARemovedLinkIsGoneAndTheSessionLeavesTheScopedList (phpunit); the session settings button that calls the removal is not driven
+
 
 - **GIVEN** a session with a link recorded automatically
 - **WHEN** the user removes it from session settings
