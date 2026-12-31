@@ -206,7 +206,7 @@ class RunRetentionPolicyTest extends TestCase {
 		];
 		$config = $this->appConfig(initial: ['runRetentionDays' => '30']);
 		$policy = new RunRetentionPolicy(appConfig: $config, features: $this->features(features: $features));
-		$failing = $this->createMock(originalClassName: AiFeatureLookup::class);
+		$failing = $this->createMock(type: AiFeatureLookup::class);
 		$failing->method('findBySlug')->willThrowException(new \RuntimeException(message: 'register gone'));
 		$broken = new RunRetentionPolicy(appConfig: $this->appConfig(initial: ['runRetentionDays' => '30']), features: $failing);
 

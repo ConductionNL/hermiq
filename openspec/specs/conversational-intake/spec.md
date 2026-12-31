@@ -254,3 +254,4 @@ register must be able to say so independently of the assistant that helps a hand
 - **GIVEN** intake registered as high risk with no acknowledgement recorded
 - **WHEN** enabling it is attempted
 - **THEN** the existing acknowledgement gate MUST refuse it
+- @e2e exclude covered by SeedAiFeaturesTest::testTheSeededIntakeCannotBeEnabledWithoutAnAcknowledgement (phpunit; the seeded intake is high risk and disabled, and the acknowledgement guard refuses to enable it without an acknowledgement)

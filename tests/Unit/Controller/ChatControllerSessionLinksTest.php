@@ -34,6 +34,8 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -42,13 +44,17 @@ use RuntimeException;
 /**
  * Session-entity-links D2: a SENT turn records what its page shows; a turn
  * that fails records nothing.
- *
- * @covers \OCA\Hermiq\Controller\ChatController
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Controller\ChatFailureResponses
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatErrorResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatCliWarmer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatFeedbackStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 final class ChatControllerSessionLinksTest extends TestCase {
 
 	/**
@@ -139,11 +145,23 @@ final class ChatControllerSessionLinksTest extends TestCase {
 			}
 
 			$body = implode('', array_slice($file, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
-			if (str_contains($body, 'recordTurn') === true) {
+			if (str_contains($body, 'recordTurn') === true || str_contains($body, 'followUp->complete') === true) {
 				$reaching[] = $method->getName();
 			}
 		}
 
 		$this->assertSame(['sendMessage'], $reaching);
+
+		$recorders = [];
+		$followUp = new \ReflectionClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class);
+		$followUpFile = (array)file($followUp->getFileName());
+		foreach ($followUp->getMethods() as $method) {
+			$body = implode('', array_slice($followUpFile, ($method->getStartLine() - 1), ($method->getEndLine() - $method->getStartLine() + 1)));
+			if (str_contains($body, 'recordTurn') === true) {
+				$recorders[] = $method->getName();
+			}
+		}
+
+		$this->assertSame(['complete'], $recorders);
 	}//end testOnlySendingATurnCanRecordALink()
 }//end class

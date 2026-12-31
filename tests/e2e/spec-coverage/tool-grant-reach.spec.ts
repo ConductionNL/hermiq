@@ -11,6 +11,7 @@
  *
  * @e2e agent-capability-reach::the-reach-of-every-catalogue-entry-is-readable-through-the-tool-catalogue-api
  * @e2e agent-capability-reach::a-non-owner-is-refused-on-the-generic-object-write-path
+ * @e2e agent-management-ui::a-non-owner-cannot-rewrite-an-agents-tool-grants
  *
  * 🔴 The catalogue test is the one that cannot be replaced by a unit test.
  * `reach` is declared in Hermiq, forwarded by OpenRegister's

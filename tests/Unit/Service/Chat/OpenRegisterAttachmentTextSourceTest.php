@@ -97,7 +97,7 @@ final class OpenRegisterAttachmentTextSourceTest extends TestCase {
 	 * @return OpenRegisterAttachmentTextSource
 	 */
 	private function source(?object $facade, string $class = FileTextFacadeStub::class): OpenRegisterAttachmentTextSource {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($facade === null) {
 			$container->method('get')->willThrowException(new RuntimeException(message: 'no service'));
 		} else {
@@ -106,7 +106,7 @@ final class OpenRegisterAttachmentTextSourceTest extends TestCase {
 
 		return new OpenRegisterAttachmentTextSource(
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			facadeClass: $class
 		);
 	}//end source()
@@ -131,11 +131,11 @@ final class OpenRegisterAttachmentTextSourceTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheFacadeIsResolvedOnce(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->once())->method('get')->willReturn(new FileTextFacadeStub());
 		$source = new OpenRegisterAttachmentTextSource(
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			facadeClass: FileTextFacadeStub::class
 		);
 

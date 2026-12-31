@@ -466,6 +466,7 @@ run's completion, and the displayed delta MUST NOT be conveyed by color alone.
 
 #### Scenario: No evidence shows an honest empty state
 
+
 - GIVEN a skill with no `levelEvidence.l5` and no linked dataset
 - WHEN the owner opens `/skills/:id`
 - THEN the card MUST state that no eval evidence exists and how to obtain it

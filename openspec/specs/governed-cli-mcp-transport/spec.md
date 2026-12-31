@@ -50,6 +50,7 @@ only through Hermiq's governed dispatch.
 - **AND** no write/destructive tool and no tool from another schema appears
 
 #### Scenario: a tool call is governed, not passed through
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; partly covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsCallGrantedToolDispatchesAndMapsRefusal (the call is dispatched through the governed ToolLoop function set and a refusal from it comes back to the CLI as result.isError true) and ::testToolsCallPastTheRunsCapIsRefusedWithoutRunning (phpunit). Not covered: the redaction of the returned result and the run-trace record of the call
 
 @e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route with no screen; covered by tests/Unit/Controller/McpRunControllerTest.php::testToolsCallGrantedToolDispatchesAndMapsRefusal (a granted call goes through the governed dispatch and a refusal comes back as isError), ::testAGrantedToolCallIsRecordedOnTheRunTrace (the call is recorded on the run trace with its tool, arguments and result) and ::testAThrowingToolDispatchIsRecordedAsAnErrorWithoutLeakingDetail (a failed dispatch is recorded as an error and shows no exception detail) (phpunit)
 
@@ -212,6 +213,7 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 - **AND** only an explicit allow from Hermiq permits a tunnel
 
 #### Scenario: one policy source governs both layers
+@e2e exclude two backend decision points with no screen; covered by tests/Unit/Controller/EgressAuthorizeControllerTest.php::testNonAllowlistedHostIsDenied (the network layer denies a host that is not on the allowlist with the guard's not_allowlisted code) and tests/Unit/Service/WebResearch/WebFetchServiceTest.php::testGuardRejectionPreventsAnyRequest (the tool layer refuses on the same WebResearchEgressGuard and sends no request) (phpunit). Both ask the one guard class; no test removes a host once and checks both layers in a single run
 
 - **GIVEN** an admin removes a host from the allowlist in Hermiq's settings
 - **WHEN** the agent calls `hermiq.webFetch` for that host, and separately when any process connects to it
@@ -229,6 +231,7 @@ absent from the assembled arguments.
 @e2e exclude Backend transport failure modes — covered by PHPUnit (ProviderFactory cli branch)
 
 #### Scenario: a tool-requiring turn with an unreachable governed endpoint raises
+@e2e exclude no screen; partly covered by tests/Unit/Service/Llm/CliRunTokensTest.php::testAGovernedTurnWithoutAnMcpUrlIsRefused (a governed turn whose endpoint URL cannot be resolved, or resolves empty, raises a 503 ProviderUnavailableException naming the cause) and tests/Unit/Service/Llm/ProviderFactoryCliFailuresTest.php::testAGovernedTurnWithoutATokenIsRefused (nothing is sent to the runner) (phpunit). The code checks that the URL resolves, not that the runner can reach it, so a network failure between the runner and Hermiq is not covered
 
 - **GIVEN** `executionMode: cli` and a turn that requires tools
 - **WHEN** the governed MCP endpoint cannot be reached from the runner

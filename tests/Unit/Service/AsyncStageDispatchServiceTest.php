@@ -30,6 +30,8 @@ use OCA\Hermiq\Service\StageRequest;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryRunTokenStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -97,22 +99,21 @@ class ExposedAsyncStageDispatchService extends AsyncStageDispatchService {
 }//end class
 
 /**
- * @covers \OCA\Hermiq\Service\AsyncStageDispatchService
  *
  * `@uses`, not `@covers`, and the distinction is enforced: PHPUnit runs with
  * `beStrictAboutCoverageMetadata`, so a test that EXECUTES a class it has not
  * declared is risky and fails the cell. Constructing the subject unavoidably
  * runs its parent's constructor and the run-token service — used, not under
  * test.
- *
- * @uses \OCA\Hermiq\Service\Llm\RunTokenService
- * @uses \OCA\Hermiq\Service\StageOptions
- * @uses \OCA\Hermiq\Service\StageRequest
- * @uses \OCA\Hermiq\Service\StageDispatchService
- * @uses \OCA\Hermiq\Service\StageResultMapper
- * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
- * @uses \OCA\Hermiq\Service\StageTargetArchive
  */
+#[CoversClass(\OCA\Hermiq\Service\AsyncStageDispatchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenService::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageResultMapper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageTargetArchive::class)]
 final class AsyncStageDispatchServiceTest extends TestCase {
 
 	/**
@@ -129,11 +130,11 @@ final class AsyncStageDispatchServiceTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		$this->service = new ExposedAsyncStageDispatchService(
-			$this->createMock(originalClassName: LoggerInterface::class),
+			$this->createMock(type: LoggerInterface::class),
 			new RunTokenService(
 				new InMemoryRunTokenStore(),
-				$this->createMock(originalClassName: ISecureRandom::class),
-				$this->createMock(originalClassName: ITimeFactory::class)
+				$this->createMock(type: ISecureRandom::class),
+				$this->createMock(type: ITimeFactory::class)
 			)
 		);
 

@@ -166,10 +166,21 @@ final class ResearchCaps {
 			return $value;
 		}
 
-		if (is_string($value) === true && ctype_digit($value) === true && (int)$value > 0) {
+		if (self::isPositiveDigits(value: $value) === true) {
 			return (int)$value;
 		}
 
 		return $fallback;
 	}//end positive()
+
+	/**
+	 * Whether a value is a string of digits above zero.
+	 *
+	 * @param mixed $value The configured value.
+	 *
+	 * @return bool
+	 */
+	private static function isPositiveDigits(mixed $value): bool {
+		return is_string($value) === true && ctype_digit($value) === true && (int)$value > 0;
+	}//end isPositiveDigits()
 }//end class

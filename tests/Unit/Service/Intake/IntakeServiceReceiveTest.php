@@ -27,6 +27,8 @@ use OCA\Hermiq\Service\Intake\IntakeToolGrant;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,10 +37,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for receive(): joining the open conversation of the same person and subject.
- *
- * @covers \OCA\Hermiq\Service\Intake\IntakeService
- * @uses   \OCA\Hermiq\Service\Intake\IntakeMessage
  */
+#[CoversClass(\OCA\Hermiq\Service\Intake\IntakeService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Intake\IntakeMessage::class)]
 class IntakeServiceReceiveTest extends TestCase {
 
 	/**

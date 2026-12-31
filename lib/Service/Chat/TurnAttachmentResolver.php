@@ -221,15 +221,10 @@ class TurnAttachmentResolver {
 	 *
 	 * @return Node|null
 	 */
-	private function findNode(Folder $userFolder, array $entry): ?Node {
+	private function findNode(Folder $userFolder, array $entry): Node|null {
 		try {
 			if (isset($entry['fileId']) === true) {
-				$fileId = filter_var($entry['fileId'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-				if ($fileId === false) {
-					return null;
-				}
-
-				return ($userFolder->getById($fileId)[0] ?? null);
+				return $this->byFileId(userFolder: $userFolder, fileId: $entry['fileId']);
 			}
 
 			if (is_string($entry['path'] ?? null) === true && trim($entry['path']) !== '') {
@@ -241,6 +236,23 @@ class TurnAttachmentResolver {
 
 		return null;
 	}//end findNode()
+
+	/**
+	 * Find a node by file id; null for an id that is not a positive integer or matches nothing.
+	 *
+	 * @param Folder $userFolder The user's home folder.
+	 * @param mixed  $fileId     The submitted file id.
+	 *
+	 * @return Node|null
+	 */
+	private function byFileId(Folder $userFolder, mixed $fileId): Node|null {
+		$id = filter_var($fileId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+		if ($id === false) {
+			return null;
+		}
+
+		return ($userFolder->getById($id)[0] ?? null);
+	}//end byFileId()
 
 	/**
 	 * The one answer for a file that is missing and for one the speaker cannot read.

@@ -28,6 +28,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\ReportSimilarity;
 use InvalidArgumentException;
 use OCA\Hermiq\Service\ReportSimilarity\ReportSimilaritySettings;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -124,9 +125,8 @@ class ReportSimilaritySettingsTest extends TestCase {
 	 * @param string     $message The expected message.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider refusals
 	 */
+	#[DataProvider('refusals')]
 	public function testInvalidSettingsAreRefused(?float $upper, ?float $lower, ?array $windows, string $message): void {
 		$settings = $this->settings();
 

@@ -85,6 +85,6 @@ class EvalRegressionNotifier {
 			return null;
 		}
 
-		return (int)round(num: ((float)$passRate * 100));
+		return (int)round(num: ((float)$passRate * 100.0));
 	}//end percent()
 }//end class

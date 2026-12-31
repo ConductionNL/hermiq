@@ -21,13 +21,13 @@ namespace OCA\Hermiq\Tests\Unit\Notification;
 use OCA\Hermiq\Notification\NotificationRegistrar;
 use OCA\Hermiq\Notification\Notifier;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The notification registrar.
- *
- * @covers \OCA\Hermiq\Notification\NotificationRegistrar
  */
+#[CoversClass(\OCA\Hermiq\Notification\NotificationRegistrar::class)]
 final class NotificationRegistrarTest extends TestCase {
 
 	/**

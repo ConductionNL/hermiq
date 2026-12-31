@@ -26,15 +26,16 @@ use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCP\IGroupManager;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the schedule findings and that a draft naming no tools and no model
  * asks neither the tool catalogue nor the model policy.
- *
- * @covers \OCA\Hermiq\Service\Agent\AgentDraftService
- * @uses   \OCA\Hermiq\Service\Agent\DraftModel
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentDraftService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\DraftModel::class)]
 class AgentDraftServiceScheduleTest extends TestCase {
 
 	/**

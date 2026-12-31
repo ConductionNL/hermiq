@@ -114,6 +114,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 
 #### Scenario: Only one CLI process is spawned on the reply path
 
+@e2e exclude covered in part by `EngineTest::testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt` (phpunit): the first message of an untitled conversation gets its reply with no call to `generateConversationTitle` or `ensureUniqueTitle` on the reply's path and the naming is queued as a `ConversationTitleJob`, so the title's process is not spawned there. Not asserted: that exactly one `claude` process is spawned for the reply, because the response handler is doubled in that test
+
 - **GIVEN** one user message
 - **WHEN** the turn runs
 - **THEN** exactly one `claude` process MUST be spawned on the reply's critical path
@@ -276,6 +278,7 @@ Rows: `ch-stream`. Board: `hermiq/HmChat`.
 - **WHEN** they send a message
 - **THEN** the answer bubble shows the first words before the `final` event arrives
 - **AND** after `final` the bubble holds the whole answer as stored
+- @e2e exclude covered by ChatStreamGoldenTest::testStreamedTokensArriveInOrderBeforeFinal (phpunit; every token reaches the wire in order before the final frame, and the final frame carries the whole answer) and tests/vitest/chat-page.spec.js 'streams a turn, showing tokens and tool calls as they come' (vitest; the page shows the streamed text as it arrives and reloads the stored session when the turn ends)
 
 #### Scenario: A broken stream falls back once
 @e2e exclude partly covered by tests/vitest/chat-page.spec.js 'falls back to a post when the stream cannot open, but not on a server-side failure' (vitest): a stream that cannot open sends the turn once to the non-streaming path with the same message and session, and a server-side failure does not. That the conversation holds the person's message once is not asserted there.

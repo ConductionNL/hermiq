@@ -44,18 +44,28 @@ final class SkillDuplicateRule {
 	 * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-curator-shall-propose-merging-duplicate-skills
 	 */
 	public function reason(array $one, array $two): ?string {
-		$name = $this->nameKey(value: ($one['name'] ?? null));
-		if ($name !== '' && $name === $this->nameKey(value: ($two['name'] ?? null))) {
+		if ($this->sameKey(key: $this->nameKey(value: ($one['name'] ?? null)), other: $this->nameKey(value: ($two['name'] ?? null))) === true) {
 			return 'same-name';
 		}
 
-		$body = $this->bodyKey(value: ($one['body'] ?? null));
-		if ($body !== '' && $body === $this->bodyKey(value: ($two['body'] ?? null))) {
+		if ($this->sameKey(key: $this->bodyKey(value: ($one['body'] ?? null)), other: $this->bodyKey(value: ($two['body'] ?? null))) === true) {
 			return 'same-instructions';
 		}
 
 		return null;
 	}//end reason()
+
+	/**
+	 * Whether two normalised keys match; an empty key matches nothing.
+	 *
+	 * @param string $key   The first key.
+	 * @param string $other The second key.
+	 *
+	 * @return bool True when both are the same non-empty key.
+	 */
+	private function sameKey(string $key, string $other): bool {
+		return $key !== '' && $key === $other;
+	}//end sameKey()
 
 	/**
 	 * A name with case, punctuation and spacing set aside.

@@ -29,15 +29,15 @@ use OCA\Hermiq\Service\Approval\ApprovalInbox;
 use OCA\Hermiq\Service\Mcp\DomainTools;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Mcp\DomainTools
- * @uses   \OCA\Hermiq\Service\Schedule\OwnedSchedule
- */
+#[CoversClass(\OCA\Hermiq\Service\Mcp\DomainTools::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnedSchedule::class)]
 final class DomainToolsTest extends TestCase {
 
 	private AgentCatalogInterface&MockObject $agents;
@@ -162,6 +162,13 @@ final class DomainToolsTest extends TestCase {
 		}
 	}
 
+	/**
+	 * The tool returns the skills whose name or description holds every word of the query.
+	 *
+	 * @spec openspec/specs/hermiq-domain-mcp-tools/spec.md#scenario-a-user-asks-the-companion-to-find-a-skill
+	 *
+	 * @return void
+	 */
 	public function testSearchSkillsMatchesEveryWordInNameOrDescription(): void {
 		$this->skills->method('listSkills')->willReturn([
 			self::entity('k-1', null, ['name' => 'Woo request triage', 'description' => 'Sorts incoming requests']),

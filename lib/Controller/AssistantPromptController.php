@@ -85,12 +85,12 @@ class AssistantPromptController extends Controller {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
 		}
 
-		$scope = $this->request->getParam('scope');
+		$scope = $this->scopeParam();
 
 		try {
 			$prompts = null;
-			if (is_string($scope) === true && trim($scope) !== '') {
-				$prompts = $this->library->forScope(usageScope: trim($scope));
+			if ($scope !== null) {
+				$prompts = $this->library->forScope(usageScope: $scope);
 			}
 
 			if ($prompts === null) {
@@ -128,6 +128,15 @@ class AssistantPromptController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
 
+		return $this->store(id: $id, payload: $this->payload());
+	}//end save()
+
+	/**
+	 * The prompt fields the request carries, absent ones left out.
+	 *
+	 * @return array<string, mixed> The fields to store.
+	 */
+	private function payload(): array {
 		$payload = [];
 		foreach (['label', 'prompt', 'usageScope', 'order', 'enabled'] as $field) {
 			$value = $this->request->getParam($field);
@@ -136,6 +145,18 @@ class AssistantPromptController extends Controller {
 			}
 		}
 
+		return $payload;
+	}//end payload()
+
+	/**
+	 * Store one prompt and answer with it, or with the refusal or failure.
+	 *
+	 * @param string|null          $id      The prompt uuid, absent when creating.
+	 * @param array<string, mixed> $payload The fields to store.
+	 *
+	 * @return JSONResponse The stored prompt, the refusal's status, or 500.
+	 */
+	private function store(?string $id, array $payload): JSONResponse {
 		try {
 			return new JSONResponse($this->library->upsert(id: $id, payload: $payload));
 		} catch (AssistantPromptRefusedException $e) {
@@ -144,8 +165,7 @@ class AssistantPromptController extends Controller {
 			$this->logger->error('Hermiq prompt save failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not save the prompt'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
-
-	}//end save()
+	}//end store()
 
 	/**
 	 * Disable every prompt, wholesale or within one scope, in one act
@@ -171,11 +191,7 @@ class AssistantPromptController extends Controller {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_FORBIDDEN);
 		}
 
-		$scope = $this->request->getParam('scope');
-		$usageScope = null;
-		if (is_string($scope) === true && trim($scope) !== '') {
-			$usageScope = trim($scope);
-		}
+		$usageScope = $this->scopeParam();
 
 		try {
 			$disabled = $this->library->disableAll(usageScope: $usageScope, actor: $user->getUID());
@@ -186,4 +202,19 @@ class AssistantPromptController extends Controller {
 
 		return new JSONResponse(['disabled' => $disabled, 'scope' => ($usageScope ?? '*')]);
 	}//end disableAll()
+
+	/**
+	 * The trimmed `scope` request parameter, or null when absent or blank.
+	 *
+	 * @return string|null The usage scope.
+	 */
+	private function scopeParam(): ?string {
+		$scope = $this->request->getParam('scope');
+		if (is_string($scope) === true && trim($scope) !== '') {
+			return trim($scope);
+		}
+
+		return null;
+
+	}//end scopeParam()
 }//end class

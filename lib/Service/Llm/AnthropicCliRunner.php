@@ -345,6 +345,28 @@ final class AnthropicCliRunner {
 	 * @spec openspec/changes/cli-runner-text-turn-dispatch/specs/cli-execution-mode/spec.md#requirement-the-subscription-token-is-resolved-through-the-broker-and-never-persisted-by-hermiq
 	 */
 	private function assertPersonalScopeCredential(string $credentialId): void {
+		$scope = $this->verifiedScope(credentialId: $credentialId);
+		if ($scope !== self::CREDENTIAL_SCOPE_PERSONAL) {
+			throw new ProviderUnavailableException(
+				'Anthropic executionMode "cli" refuses this credential: it is organisation-scope, and a '
+				. 'Claude Max/Pro subscription is PERSONAL-SCOPE ONLY under the Anthropic Terms of Service — '
+				. 'it may serve only its owner. Use a personal credential, or an Anthropic API key over '
+				. 'executionMode "http".',
+				503
+			);
+		}
+	}//end assertPersonalScopeCredential()
+
+	/**
+	 * The scope the credential broker reports for the credential.
+	 *
+	 * @param string $credentialId The credential id.
+	 *
+	 * @return string The scope.
+	 *
+	 * @throws ProviderUnavailableException When the scope cannot be verified (503).
+	 */
+	private function verifiedScope(string $credentialId): string {
 		if ($this->credentialResolver === null) {
 			throw new ProviderUnavailableException(
 				'Anthropic executionMode "cli" is unavailable: the credential scope could not be verified, '
@@ -362,17 +384,8 @@ final class AnthropicCliRunner {
 			);
 		}
 
-		if ($scope !== self::CREDENTIAL_SCOPE_PERSONAL) {
-			throw new ProviderUnavailableException(
-				'Anthropic executionMode "cli" refuses this credential: it is organisation-scope, and a '
-				. 'Claude Max/Pro subscription is PERSONAL-SCOPE ONLY under the Anthropic Terms of Service — '
-				. 'it may serve only its owner. Use a personal credential, or an Anthropic API key over '
-				. 'executionMode "http".',
-				503
-			);
-		}
-
-	}//end assertPersonalScopeCredential()
+		return $scope;
+	}//end verifiedScope()
 
 	/**
 	 * Dispatch one turn to the runner ExApp and return its body once the runner answered.
@@ -462,10 +475,6 @@ final class AnthropicCliRunner {
 	 * @param string  $token The subscription token.
 	 *
 	 * @return array<string, mixed> The request parameters.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
-	 *   digest shared with the invalidator, so the tag a pooled process is filed under
-	 *   and the tag a grant change reaps can never be computed two ways.
 	 */
 	private function dispatchParams(CliTurn $turn, string $token): array {
 		// `credentialEnv`'s key is EXACTLY the one the runner's anthropic adapter allowlists.
@@ -493,6 +502,26 @@ final class AnthropicCliRunner {
 			$params['runToken'] = $turn->runToken;
 		}
 
+		return array_merge($params, $this->poolParams(turn: $turn));
+	}//end dispatchParams()
+
+	/**
+	 * The pool parameters of a turn: its pool key, the agent's tag and the process lifetime;
+	 * none when the turn has no pool key (the cold path).
+	 *
+	 * @param CliTurn $turn The turn.
+	 *
+	 * @return array<string, mixed> The pool parameters.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
+	 */
+	private function poolParams(CliTurn $turn): array {
+		if ($turn->poolKey === '') {
+			return [];
+		}
+
 		// The pool key is (conversation, agent, user, model), hashed. A stream-json
 		// process REMEMBERS its turns (measured: a second turn recalled a canary with
 		// no history re-sent), so any key wider than one conversation carries one
@@ -500,18 +529,16 @@ final class AnthropicCliRunner {
 		// the cold path, which is always correct and never pooled. The full history
 		// is still sent: the runner writes only what the process has not seen, and
 		// spawns fresh when the history is not a strict extension of it.
-		if ($turn->poolKey !== '') {
-			$params['poolKey'] = $turn->poolKey;
+		return [
+			'poolKey' => $turn->poolKey,
 			// The agent's hashed tag, so a grant change reaps its processes at once (D2).
-			$params['poolAgent'] = CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId);
+			'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
 			// Sent rather than configured separately in the runner, so both sides agree
 			// on the cap. No token follows it: every turn brings its own fresh token,
 			// which the runner's relay presents for that turn only (D0.1 option (a)).
-			$params['poolLifetimeSeconds'] = $this->poolLifetimeSeconds;
-		}
-
-		return $params;
-	}//end dispatchParams()
+			'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
+		];
+	}//end poolParams()
 
 	/**
 	 * Refuse a dispatch the runner did not answer: AppAPI's never-throws error array,

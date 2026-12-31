@@ -21,7 +21,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
+use OCA\Hermiq\Controller\McpRunImpersonation;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Engine\RunToolCallCounter;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -109,11 +111,18 @@ final class McpRunControllerTest extends TestCase {
 	private ?RunToolCallCounter $toolCallCounter = null;
 
 	/**
-	 * The run step recorder the controller is built with; a fresh mock when a test sets none.
+	 * Set by a test that asserts on the steps a governed tool call records.
 	 *
 	 * @var RunStepBus|null
 	 */
-	private ?RunStepBus $stepBus = null;
+	private ?RunStepBus $stepBusOverride = null;
+
+	/**
+	 * The conversation id every valid token is bound to.
+	 *
+	 * @var string
+	 */
+	private string $tokenConversationId = '';
 
 	/**
 	 * The throttler to build the controller with.
@@ -159,7 +168,7 @@ final class McpRunControllerTest extends TestCase {
 		$userManager->method('get')->willReturn($user);
 		$userSession = $this->createMock(IUserSession::class);
 
-		return new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $search, $userManager, $userSession, $this->throttlerFor(), ($this->stepBus ?? $this->createMock(RunStepBus::class)), new NullLogger(), $body, $this->toolCallCounter) extends McpRunController {
+		return new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $search, $userManager, $userSession, $this->throttlerFor(), ($this->stepBusOverride ?? $this->createMock(RunStepBus::class)), new NullLogger(), $body, $this->toolCallCounter) extends McpRunController {
 			// phpcs:ignore
 			public function __construct(
 				$request,
@@ -177,7 +186,7 @@ final class McpRunControllerTest extends TestCase {
 				private string $rawBody,
 				$counter = null,
 			) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $runStepBus, $logger, null, $counter);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $runStepBus, $logger, null, $counter);
 			}
 			protected function readRawBody(): string {
 				return $this->rawBody;
@@ -196,9 +205,9 @@ final class McpRunControllerTest extends TestCase {
 	private function tokens(string $valid): RunTokenService {
 		$tokens = $this->createMock(RunTokenService::class);
 		$tokens->method('verify')->willReturnCallback(
-			static function (string $token) use ($valid): ?array {
+			function (string $token) use ($valid): ?array {
 				if ($token === $valid) {
-					return ['runId' => 'r', 'agentId' => 'agent-1', 'userId' => 'alice', 'conversationId' => ''];
+					return ['runId' => 'r', 'agentId' => 'agent-1', 'userId' => 'alice', 'conversationId' => $this->tokenConversationId];
 				}
 				return null;
 			}
@@ -596,6 +605,55 @@ final class McpRunControllerTest extends TestCase {
 	}//end testToolsCallGrantedToolDispatchesAndMapsRefusal()
 
 	/**
+	 * A governed tool call is recorded as a step against the conversation its token is bound to,
+	 * so the chat renders it like an in-process call.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/warm-start-and-cli-step-visibility/spec.md#scenario-a-governed-tool-call-appears-as-a-step
+	 */
+	public function testAGovernedToolCallIsRecordedAsAStepOfItsConversation(): void {
+		$this->tokenConversationId = 'conv-1';
+		$bus = $this->createMock(RunStepBus::class);
+		$bus->expects($this->once())->method('record')->with(
+			'conv-1',
+			'openregister_contact_search',
+			$this->anything(),
+			$this->anything(),
+			$this->anything()
+		);
+		$this->stepBusOverride = $bus;
+
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($this->catalog());
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('find')->willReturn($this->agent());
+
+		$functionInfo = new class {
+			public string $name = 'openregister_contact_search';
+			public function callWithArguments(array $args): string {
+				return '{"results":[]}';
+			}
+		};
+		$toolLoop = $this->createMock(ToolLoop::class);
+		$toolLoop->method('buildFunctionInfos')->willReturn([$functionInfo]);
+		$search = $this->createMock(ToolSearchService::class);
+
+		$controller = $this->controller(
+			'Bearer good',
+			'{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"openregister_contact_search","arguments":{"q":"x"}}}',
+			$this->tokens('good'),
+			$objects,
+			$facade,
+			$toolLoop,
+			$search
+		);
+
+		$data = $controller->handle()->getData();
+		$this->assertArrayNotHasKey('error', $data);
+	}//end testAGovernedToolCallIsRecordedAsAStepOfItsConversation()
+
+	/**
 	 * A granted tool call runs through the governed invoker and is recorded on the run trace
 	 * with its tool name, arguments and the invoker's result.
 	 *
@@ -621,7 +679,7 @@ final class McpRunControllerTest extends TestCase {
 
 		$bus = $this->createMock(RunStepBus::class);
 		$bus->expects($this->once())->method('record')->with('', 'openregister_contact_search', ['q' => 'ada', 'agentId' => 'agent-1'], '{"results":[{"name":"Ada"}]}', $this->anything());
-		$this->stepBus = $bus;
+		$this->stepBusOverride = $bus;
 
 		$controller = $this->controller(
 			'Bearer good',
@@ -665,7 +723,7 @@ final class McpRunControllerTest extends TestCase {
 
 		$bus = $this->createMock(RunStepBus::class);
 		$bus->expects($this->once())->method('record')->with('', 'openregister_contact_search', $this->anything(), 'The tool call could not be completed.', $this->anything(), 'error');
-		$this->stepBus = $bus;
+		$this->stepBusOverride = $bus;
 
 		$controller = $this->controller(
 			'Bearer good',

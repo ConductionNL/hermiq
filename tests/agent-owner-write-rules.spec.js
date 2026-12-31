@@ -25,7 +25,7 @@ const agent = register.components.schemas.Agent
 const authorization = agent.authorization || {}
 
 const failures = []
-const check = (name, fn) => {
+function check(name, fn) {
 	try {
 		fn()
 		console.log(`ok - ${name}`)
@@ -36,12 +36,13 @@ const check = (name, fn) => {
 }
 
 // Whether a rule hands the action to everybody signed in.
-const opensToEveryone = (rules) =>
-	(rules || []).some((rule) =>
+function opensToEveryone(rules) {
+	return (rules || []).some((rule) =>
 		typeof rule === 'string'
 			? rule === 'authenticated' || rule === 'public'
 			: (rule.group === 'authenticated' || rule.group === 'public') && !rule.match,
 	)
+}
 
 check('a non-owner cannot rewrite an agent: update and delete are not opened to everyone', () => {
 	assert.strictEqual(opensToEveryone(authorization.update), false)

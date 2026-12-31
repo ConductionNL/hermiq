@@ -48,14 +48,14 @@ final class ToolAccessApprovalsTest extends TestCase {
 	 * @return ToolAccessApprovals
 	 */
 	private function approvals(?object $objects): ToolAccessApprovals {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		if ($objects === null) {
 			$container->method('get')->willThrowException(new RuntimeException('no openregister'));
 		} else {
 			$container->method('get')->willReturn($objects);
 		}
 
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ToolAccessApprovals(container: $container, logger: $this->logger);
 	}//end approvals()

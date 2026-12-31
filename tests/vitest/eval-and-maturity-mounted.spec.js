@@ -61,11 +61,12 @@ function t(app, text, vars = {}) {
  * Mount a widget on the route of object x1 and let it load.
  *
  * @param {object} component The widget.
+ * @param {object} stubs Child components to render (false) or stub, on top of shallowMount's.
  * @return {Promise<object>} The wrapper.
  */
-async function mountIt(component) {
+async function mountIt(component, stubs = {}) {
 	const w = shallowMount(component, {
-		global: { mocks: { t, $route: { params: { id: 'x1' } } } },
+		global: { mocks: { t, $route: { params: { id: 'x1' } } }, stubs },
 	})
 	await flushPromises()
 	return w
@@ -183,7 +184,8 @@ describe('EvalRunPanelWidget mounted', () => {
 				],
 			},
 		])
-		const w = await mountIt(EvalRunPanelWidget)
+		// The case lines are EvalCaseResultItem rows; render them so their text shows.
+		const w = await mountIt(EvalRunPanelWidget, { EvalCaseResultItem: false })
 		w.vm.toggleExpanded('r1')
 		await w.vm.$nextTick()
 		const skillRow = w.find('.eval-run-panel-widget__skill-table tbody').text()
@@ -212,13 +214,9 @@ describe('EvalRunPanelWidget mounted', () => {
 		expect(w.vm.pairedModeLabel('joint')).toBe(
 			'Paired baseline: joint contribution of the linked set',
 		)
-		expect(w.vm.caseOutcomeLabel({ passed: true, prompt: 'Short' })).toBe(
-			'passed — Short',
-		)
-		expect(
-			w.vm.caseOutcomeLabel({ passed: false, prompt: 'x'.repeat(70) }),
-		).toBe(`failed — ${'x'.repeat(60)}…`)
-		expect(w.vm.caseOutcomeLabel({ passed: false })).toBe('failed — ')
+		expect(w.vm.hasDetails({ baselineMode: 'joint' })).toBe(true)
+		expect(w.vm.hasDetails({ results: [{ passed: true }] })).toBe(true)
+		expect(w.vm.hasDetails({ results: [] })).toBe(false)
 		expect(['failed', 'passed', null].map(w.vm.regressionLabel)).toEqual([
 			'Regressed',
 			'No regression',
@@ -318,6 +316,20 @@ describe('SkillEvalEvidence mounted', () => {
 		)
 		expect(w.find('.skill-eval-evidence__facts').exists()).toBe(false)
 		expect(w.find('.skill-eval-evidence__trend').exists()).toBe(false)
+	})
+
+	it('tells a skill with no evidence and no linked dataset how to get evidence, with no metric', async () => {
+		skillStore.fetchObject.mockResolvedValue({ levelEvidence: {} })
+		datasetStore.fetchCollection.mockResolvedValue([
+			{ uuid: 'd3', skillRefs: ['other'] },
+		])
+		const w = await mountIt(SkillEvalEvidence)
+		const empty = w.find('.skill-eval-evidence__empty').text()
+		expect(empty).toContain('No eval evidence yet')
+		expect(empty).toContain('Link this skill to an evaluation dataset')
+		expect(w.find('.skill-eval-evidence__facts').exists()).toBe(false)
+		expect(w.find('.skill-eval-evidence__trend').exists()).toBe(false)
+		expect(w.text()).not.toMatch(/\d+%/)
 	})
 
 	it('names the delta per mode and asks to link a dataset when none is', async () => {

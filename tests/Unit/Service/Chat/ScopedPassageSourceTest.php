@@ -30,15 +30,15 @@ use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\Node;
 use OCP\IL10N;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Chat\ScopedPassageSource
- * @uses \OCA\Hermiq\Service\Chat\PassageText
- * @uses \OCA\Hermiq\Service\Chat\TurnScopeException
- */
+#[CoversClass(\OCA\Hermiq\Service\Chat\ScopedPassageSource::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\PassageText::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScopeException::class)]
 class ScopedPassageSourceTest extends TestCase {
 
 	/**

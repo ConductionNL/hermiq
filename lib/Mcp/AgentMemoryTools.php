@@ -229,20 +229,16 @@ final class AgentMemoryTools {
 			query: $query,
 			projectKey: self::projectKeyOf(arguments: $arguments)
 		);
-		$turns = $this->memoryService->recallSessions(agentId: $agentId, query: $query);
-
-		$sessionTurns = [];
-		foreach ($turns as $turn) {
-			$sessionTurns[] = $this->shapeSessionTurn(turn: $turn);
-		}
 
 		return [
 			'query' => $query,
 			'memoryEntries' => $entries['memoryEntries'],
 			'userProfileEntries' => $entries['userProfileEntries'],
-			'sessionTurns' => $sessionTurns,
+			'sessionTurns' => array_map(
+				callback: fn($turn): array => $this->shapeSessionTurn(turn: $turn),
+				array: $this->memoryService->recallSessions(agentId: $agentId, query: $query)
+			),
 		];
-
 	}//end recallMemory()
 
 	/**

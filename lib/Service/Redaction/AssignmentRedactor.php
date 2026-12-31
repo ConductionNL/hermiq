@@ -185,11 +185,14 @@ final class AssignmentRedactor {
 	 * @return string The text with matched values masked.
 	 */
 	private function maskAssignments(string $regex, string $text): string {
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			$regex,
 			fn (array $matches): string => $this->envAssignReplacement(matches: $matches),
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end maskAssignments()
 
 	/**
@@ -220,13 +223,16 @@ final class AssignmentRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			self::JSON_RE,
 			function (array $matches): string {
 				return $matches[1] . ': "' . $this->masker->mask(token: $matches[2]) . '"';
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactJsonFields()
 
 	/**
@@ -245,12 +251,15 @@ final class AssignmentRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			self::YAML_RE,
 			function (array $matches): string {
 				return $matches[1] . $matches[2] . $this->masker->mask(token: $matches[3]);
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactYaml()
 }//end class

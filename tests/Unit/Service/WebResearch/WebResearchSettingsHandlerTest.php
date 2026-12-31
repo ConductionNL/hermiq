@@ -154,6 +154,34 @@ class WebResearchSettingsHandlerTest extends TestCase {
 	}//end testPartialPatchPreservesOtherFields()
 
 	/**
+	 * Numeric and boolean limits submitted in a patch replace the stored values.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/web-research-tool/spec.md#requirement-pluggable-admin-configured-search-backend
+	 */
+	public function testPatchReplacesLimitsAndFlags(): void {
+		$stored = json_encode(
+			[
+				'searchProvider' => 'generic-json',
+				'maxResponseBytes' => 500000,
+				'timeoutSeconds' => 10,
+				'allowInsecureHttp' => false,
+			]
+		);
+
+		$written = null;
+		$handler = new WebResearchSettingsHandler($this->appConfig((string)$stored, $written));
+		$result = $handler->updateWebResearchSettingsOnly(['timeoutSeconds' => 30, 'maxResponseBytes' => 1000, 'allowInsecureHttp' => true]);
+
+		$this->assertSame(30, $result['timeoutSeconds']);
+		$this->assertSame(1000, $result['maxResponseBytes']);
+		$this->assertTrue($result['allowInsecureHttp']);
+		$this->assertSame(30, json_decode((string)$written, true)['timeoutSeconds']);
+
+	}//end testPatchReplacesLimitsAndFlags()
+
+	/**
 	 * The `searchFieldMapping` sub-object merges field-by-field, like `openaiConfig`
 	 * does for `LlmSettingsHandler`.
 	 *

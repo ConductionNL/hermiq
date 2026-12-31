@@ -28,6 +28,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,11 +37,10 @@ use RuntimeException;
 
 /**
  * Failure-path coverage for the department switch routes.
- *
- * @covers \OCA\Hermiq\Controller\DepartmentControlController
- * @uses   \OCA\Hermiq\Service\DepartmentSwitch
- * @uses   \OCA\Hermiq\Service\DepartmentEvidence
  */
+#[CoversClass(\OCA\Hermiq\Controller\DepartmentControlController::class)]
+#[UsesClass(\OCA\Hermiq\Service\DepartmentSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\DepartmentEvidence::class)]
 class DepartmentControlControllerCoverageTest extends TestCase {
 
 	private ObjectService&MockObject $objectService;

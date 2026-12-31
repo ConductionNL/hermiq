@@ -477,7 +477,7 @@ class MailReadService implements MailReadServiceInterface {
 	 *
 	 * @spec openspec/specs/nc-native-tools/spec.md#requirement-per-object-idor-guard-on-every-provider
 	 */
-	protected function mail(string $key): ?object {
+	protected function mail(string $key): object|null {
 		$class = (self::MAIL_CLASSES[$key] ?? '');
 		if ($class === '' || class_exists($class) === false) {
 			return null;

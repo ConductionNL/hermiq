@@ -27,8 +27,10 @@ use OCA\Hermiq\Kernel\Contracts\TaskWriteServiceInterface;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
 use OCA\Hermiq\Mcp\ImageToolDescriptors;
 use OCA\Hermiq\Mcp\NcTaskToolDescriptors;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\Chat\ImageGenerationService;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
+use OCA\Hermiq\Service\CustomTool\CustomToolInvoker;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
 use OCA\Hermiq\Service\NcNative\MailReadService;
@@ -37,7 +39,6 @@ use OCA\Hermiq\Service\NcNative\TaskWriteService;
 use OCA\Hermiq\Service\ToolAccessRequestService;
 use OCA\Hermiq\Service\WebResearch\WebFetchService;
 use OCA\Hermiq\Service\WebResearch\WebSearchClient;
-use OCA\Hermiq\Service\CustomTool\CustomToolInvoker;
 use OCP\App\IAppManager;
 use OCP\Calendar\IManager as ICalendarManager;
 use OCP\Contacts\IManager as IContactsManager;
@@ -45,6 +46,8 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -52,11 +55,11 @@ use RuntimeException;
 
 /**
  * A `hermiq.custom_<slug>` call reaches CustomToolInvoker, and never throws.
- *
- * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Mcp\NativeToolCall
  */
+#[CoversClass(\OCA\Hermiq\Mcp\HermiqToolProvider::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\PimToolRouter::class)]
 class HermiqToolProviderCustomToolTest extends TestCase {
 
 	/**
@@ -74,10 +77,12 @@ class HermiqToolProviderCustomToolTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),

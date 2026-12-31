@@ -25,14 +25,14 @@ namespace OCA\Hermiq\Tests\Unit\Service\Chat;
 use OCA\Hermiq\Kernel\Contracts\MemoryServiceInterface;
 use OCA\Hermiq\Service\Chat\SessionProjects;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A session started in project `subsidie-2027` gets that project's memory and
  * carries the key; one started outside a project is left as it was.
- *
- * @covers \OCA\Hermiq\Service\Chat\SessionProjects
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionProjects::class)]
 final class SessionProjectsTest extends TestCase {
 
 	/**

@@ -244,6 +244,38 @@ class LlmSettingsControllerTest extends TestCase {
 	}//end testUpdateAcceptsNextcloudProvider()
 
 	/**
+	 * update() hands an Ollama provider, its URL and its model to the handler and answers
+	 * the persisted configuration: the settings an admin needs to run the agents on a local server.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/taskprocessing-consume-ui/spec.md#scenario-an-admin-runs-the-agents-on-a-local-ollama-server
+	 */
+	public function testUpdateAcceptsALocalOllamaServer(): void {
+		$patch = ['chatProvider' => 'ollama', 'ollamaConfig' => ['url' => 'http://ollama.intern:11434', 'chatModel' => 'qwen2.5']];
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->with('llm')->willReturn($patch);
+
+		$merged = $this->storedConfig();
+		$merged['chatProvider'] = 'ollama';
+		$merged['ollamaConfig'] = $patch['ollamaConfig'];
+
+		$handler = $this->createMock(LlmSettingsHandler::class);
+		$handler->expects($this->once())
+			->method('updateLLMSettingsOnly')
+			->with($this->callback(static fn ($received): bool => ($received['chatProvider'] ?? null) === 'ollama' && ($received['ollamaConfig'] ?? null) === $patch['ollamaConfig']))
+			->willReturn($merged);
+
+		$response = $this->controller($request, $handler)->update();
+		$data = $response->getData();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('ollama', $data['config']['chatProvider']);
+		$this->assertSame('http://ollama.intern:11434', $data['config']['ollamaConfig']['url']);
+		$this->assertSame('qwen2.5', $data['config']['ollamaConfig']['chatModel']);
+	}//end testUpdateAcceptsALocalOllamaServer()
+
+	/**
 	 * update() takes the whole request as the patch when no `llm` key is sent,
 	 * without the route name.
 	 *
@@ -414,9 +446,9 @@ class LlmSettingsControllerTest extends TestCase {
 	 * @spec openspec/specs/tenant-model-policy/spec.md#scenario-a-hop-for-a-provider-that-is-not-connected-is-refused-on-save
 	 */
 	public function testUpdateValidatesTheModelDefaults(): void {
-		$refused = $this->createMock(originalClassName: IRequest::class);
+		$refused = $this->createMock(type: IRequest::class);
 		$refused->method('getParam')->with('llm')->willReturn(['modelDefaults' => ['fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama']]]]);
-		$handler = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$handler = $this->createMock(type: LlmSettingsHandler::class);
 		$handler->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$handler->expects($this->never())->method('updateLLMSettingsOnly');
 
@@ -424,11 +456,11 @@ class LlmSettingsControllerTest extends TestCase {
 		$this->assertSame(expected: Http::STATUS_UNPROCESSABLE_ENTITY, actual: $response->getStatus());
 		$this->assertSame(expected: 'A fallback names a provider that is not connected.', actual: $response->getData()['error']);
 
-		$accepted = $this->createMock(originalClassName: IRequest::class);
+		$accepted = $this->createMock(type: IRequest::class);
 		$accepted->method('getParam')->with('llm')->willReturn(
 			['modelDefaults' => ['fallbackChain' => [['provider' => ' openai ', 'model' => 'gpt-4o-mini']], 'attemptsBeforeSwitch' => 2]]
 		);
-		$saving = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$saving = $this->createMock(type: LlmSettingsHandler::class);
 		$saving->method('getLLMSettingsOnly')->willReturn($this->storedConfig());
 		$saving->expects($this->once())
 			->method('updateLLMSettingsOnly')
@@ -443,7 +475,7 @@ class LlmSettingsControllerTest extends TestCase {
 
 		$this->assertSame(expected: Http::STATUS_OK, actual: $this->controller(request: $accepted, handler: $saving)->update()->getStatus());
 
-		$broken = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$broken = $this->createMock(type: LlmSettingsHandler::class);
 		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
 		$this->assertSame(
 			expected: Http::STATUS_INTERNAL_SERVER_ERROR,

@@ -24,14 +24,14 @@ use InvalidArgumentException;
 use OCA\Hermiq\Service\ToolOversight\ToolCallMarks;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Row ov-tool-oversight: a mark needs a reason and records the operator.
- *
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolCallMarks
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolCallMarks::class)]
 class ToolCallMarksTest extends TestCase {
 
 	/**

@@ -28,6 +28,7 @@ use OCA\Hermiq\Mcp\FileTools;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
 use OCA\Hermiq\Mcp\MailTools;
 use OCA\Hermiq\Mcp\NativeToolCall;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Mcp\ToolErrorEnvelope;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
@@ -48,6 +49,7 @@ use OCP\IUserSession;
 use OCP\Mail\IMailer;
 use OCP\Mail\IMessage;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -67,6 +69,7 @@ use RuntimeException;
 #[UsesClass(DeckTools::class)]
 #[UsesClass(FileTools::class)]
 #[UsesClass(MailTools::class)]
+#[UsesClass(PimToolRouter::class)]
 final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 
 	private IUser&MockObject $user;
@@ -105,10 +108,12 @@ final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 
 		$this->provider = new HermiqToolProvider(
 			$session,
-			$this->rootFolder,
-			$this->contacts,
-			$this->createMock(ICalendarManager::class),
-			$this->mailer,
+			new PimToolRouter(
+				rootFolder: $this->rootFolder,
+				contactsManager: $this->contacts,
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->mailer
+			),
 			$this->appManager,
 			$this->container,
 			$this->createMock(CourseRecommendationEngine::class),
@@ -490,9 +495,7 @@ final class HermiqToolProviderNativeToolsCoverageTest extends TestCase {
 		];
 	}//end badPartsLists()
 
-	/**
-	 * @dataProvider badPartsLists
-	 */
+	#[DataProvider('badPartsLists')]
 	public function testDelegateAgentsNeedsAListOfParts(mixed $parts): void {
 		$this->delegation->expects($this->never())->method('delegateMany');
 

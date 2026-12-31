@@ -41,11 +41,11 @@ final class TalkChainMentionsTest extends TestCase {
 	 * @return TalkChainMentions
 	 */
 	private function chain(array $room): TalkChainMentions {
-		$binding = $this->createMock(originalClassName: TalkAgentBindingInterface::class);
+		$binding = $this->createMock(type: TalkAgentBindingInterface::class);
 		$binding->method('agentsForRoom')->willReturn(array_keys($room));
 		$binding->method('agentName')->willReturnCallback(static fn (string $agentId): string => ($room[$agentId] ?? ''));
 
-		$matcher = $this->createMock(originalClassName: TalkMentionMatcherInterface::class);
+		$matcher = $this->createMock(type: TalkMentionMatcherInterface::class);
 		$matcher->method('matchesAny')->willReturnCallback(
 			static fn (string $content, array $names): bool => str_contains($content, '@' . $names[0])
 		);

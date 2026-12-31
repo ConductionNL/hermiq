@@ -27,16 +27,16 @@ use OCA\Hermiq\Service\Research\CitationCheck;
 use OCA\Hermiq\Service\Research\ResearchPlan;
 use OCA\Hermiq\Service\Research\ResearchReport;
 use OCA\Hermiq\Service\Research\ResearchRunState;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchPlan
- * @covers \OCA\Hermiq\Service\Research\ResearchReport
- * @uses   \OCA\Hermiq\Service\Research\ResearchRunState
- * @uses   \OCA\Hermiq\Service\Research\ResearchCaps
- * @uses   \OCA\Hermiq\Service\Research\SourceLedger
- * @uses   \OCA\Hermiq\Service\Research\CitationCheck
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchPlan::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchReport::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchRunState::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\SourceLedger::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\CitationCheck::class)]
 final class ResearchPlanTest extends TestCase {
 
 	/**

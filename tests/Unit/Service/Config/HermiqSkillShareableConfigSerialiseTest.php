@@ -28,6 +28,8 @@ use OCA\Hermiq\Service\Config\HermiqSkillShareableConfigType;
 use OCA\Hermiq\Service\SkillSerializer;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -35,11 +37,11 @@ use Psr\Container\ContainerInterface;
 /**
  * The bundle a skill selection becomes.
  *
- * @covers \OCA\Hermiq\Service\Config\HermiqSkillShareableConfigType
- * @uses   \OCA\Hermiq\Service\SkillSerializer
  *
  * @spec exclude Implements OpenRegister's IShareableConfigType; the canonical spec has its single home in openregister.
  */
+#[CoversClass(\OCA\Hermiq\Service\Config\HermiqSkillShareableConfigType::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
 class HermiqSkillShareableConfigSerialiseTest extends TestCase {
 
 	/**

@@ -35,21 +35,23 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unknown-object and session-race coverage for the skill controller.
- *
- * @covers \OCA\Hermiq\Controller\SkillController
- * @uses   \OCA\Hermiq\Controller\GitHubSkillStore
- * @uses   \OCA\Hermiq\Controller\GitHubSkillTarget
- * @uses   \OCA\Hermiq\Controller\BundlePublishRun
- * @uses   \OCA\Hermiq\Controller\BundleInstallRun
- * @uses   \OCA\Hermiq\Controller\SkillBundleAnswers
- * @uses   \OCA\Hermiq\Controller\PublishableSkills
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\GitHubSkillStore::class)]
+#[UsesClass(\OCA\Hermiq\Controller\GitHubSkillTarget::class)]
+#[UsesClass(\OCA\Hermiq\Controller\BundlePublishRun::class)]
+#[UsesClass(\OCA\Hermiq\Controller\BundleInstallRun::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillBundleAnswers::class)]
+#[UsesClass(\OCA\Hermiq\Controller\PublishableSkills::class)]
 class SkillControllerCoverageTest extends TestCase {
 
 	private SkillServiceInterface&MockObject $skills;
@@ -211,10 +213,10 @@ class SkillControllerCoverageTest extends TestCase {
 	 * @param callable $arrange Sets up the throwing collaborator.
 	 * @param callable $act     Calls the endpoint.
 	 *
-	 * @dataProvider unknownObjectCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('unknownObjectCases')]
 	public function testAnUnknownObjectIsRethrown(callable $arrange, callable $act): void {
 		$this->session->method('getUser')->willReturn($this->user);
 		$arrange($this);

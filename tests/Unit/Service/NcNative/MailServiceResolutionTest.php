@@ -25,17 +25,17 @@ namespace OCA\Hermiq\Tests\Unit\Service\NcNative;
 use OCA\Hermiq\Service\AiFeature\AiFeatureLookup;
 use OCA\Hermiq\Service\NcNative\MailReadService;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\NcNative\MailReadService
- *
- * @runTestsInSeparateProcesses
- * @preserveGlobalState disabled
- */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\MailReadService::class)]
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
 class MailServiceResolutionTest extends TestCase {
 
 	/**

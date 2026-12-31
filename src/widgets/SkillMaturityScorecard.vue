@@ -153,6 +153,7 @@ import SkillMaturityDots from './SkillMaturityDots.vue'
 import { attestSkillL4, qualifySkill } from '../api/skills.js'
 import { useSkillStore } from '../store/store.js'
 import { busyAction, BusyFields } from '../utils/busyAction.js'
+import { maturityLevelNames } from '../utils/skillRefs.js'
 
 /**
  * The line for a level the system checks by itself.
@@ -296,15 +297,7 @@ export default {
 		 * @return {Array<object>} The rows.
 		 */
 		rows() {
-			const names = [
-				this.t('hermiq', 'Anatomy'),
-				this.t('hermiq', 'Triggering'),
-				this.t('hermiq', 'Patterns'),
-				this.t('hermiq', 'Personalization'),
-				this.t('hermiq', 'Measurement'),
-				this.t('hermiq', 'Self-Improvement'),
-				this.t('hermiq', 'AI Workforce'),
-			]
+			const names = maturityLevelNames(this.t)
 			const evidence = this.skill?.levelEvidence || {}
 			return names.map((name, index) => {
 				const level = index + 1

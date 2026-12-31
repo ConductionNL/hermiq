@@ -44,6 +44,8 @@ use OCA\Hermiq\Service\DeliveryService;
 use OCA\Hermiq\Service\EvalRunService;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\SkillConsolidation\DraftEvalRunner;
+use OCA\Hermiq\Service\SkillConsolidation\SkillConsolidationAudit;
 use OCA\Hermiq\Service\SkillConsolidationService;
 use OCA\Hermiq\Service\SkillLearningsCaptureService;
 use OCA\Hermiq\Service\SkillLearningsPromotionService;
@@ -327,10 +329,13 @@ class SkillConsolidationServiceTest extends TestCase {
 			tenantKillSwitch: new TenantKillSwitch($this->killSwitchControls, new NullLogger()),
 			budgetService: $this->budgetService,
 			contentScanService: $this->contentScanService,
-			evalRunService: $this->evalRunService,
+			draftEval: new DraftEvalRunner(
+				evalRunService: $this->evalRunService,
+				agentMapper: $this->agentMapper,
+				logger: new NullLogger()
+			),
 			approvalService: $this->approvalService,
-			agentMapper: $this->agentMapper,
-			auditTrailMapper: $this->auditTrailMapper,
+			audit: new SkillConsolidationAudit(auditTrailMapper: $this->auditTrailMapper, logger: new NullLogger()),
 			deliveryService: $this->deliveryService,
 			appConfig: $appConfig,
 			userSession: $this->createMock(IUserSession::class),
@@ -444,6 +449,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-threshold-trigger-creates-a-draft-with-provenance
 	 */
 	public function testThresholdProposalCreatesDraftWithProvenanceAndNeverWritesTheSkill(): void {
 		$service = $this->service();
@@ -478,6 +484,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-an-open-draft-suppresses-new-proposals
 	 */
 	public function testOpenDraftSuppressesTriggersAndManualReturnsPointer(): void {
 		$service = $this->service();
@@ -501,6 +508,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-engaged-kill-switch-blocks-consolidation
 	 */
 	public function testKillSwitchBlocksConsolidationWithAuditedAttempt(): void {
 		$service = $this->service();
@@ -551,6 +559,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-dangerous-verdict-discards-the-draft-with-no-override
 	 */
 	public function testDangerousScanVerdictDiscardsWithNoOverride(): void {
 		$service = $this->service();
@@ -583,6 +592,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-every-draft-is-content-scanned-with-learnings-treated-as-instruction-content
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-scan-unavailability-fails-closed
 	 */
 	public function testScanUnavailabilityFailsClosed(): void {
 		$service = $this->service();
@@ -642,6 +652,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-a-regressing-draft-is-auto-discarded-and-learnings-survive
 	 */
 	public function testStrictlyWorseEvalAutoDiscardsRetainingLearnings(): void {
 		$service = $this->service();
@@ -763,6 +774,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-paired-draft-vs-active-eval-gates-the-draft-and-a-worse-draft-is-auto-discarded
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-no-linked-evals-yields-an-honestly-flagged-draft
 	 */
 	public function testNoLinkedDatasetFlagsNoEvalEvidence(): void {
 		$service = $this->service();
@@ -906,6 +918,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-editing-the-draft-invalidates-prior-gate-evidence
 	 */
 	public function testEditInvalidatesEvidenceAndRequiresRequalification(): void {
 		$service = $this->service();
@@ -1190,6 +1203,7 @@ class SkillConsolidationServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-and-its-evals-respect-the-kill-switch-and-budget-hard-caps
+	 * @spec openspec/specs/skill-self-improvement/spec.md#scenario-budget-hard-cap-blocks-the-paired-eval
 	 */
 	public function testBlockedPairedEvalKeepsDraftProposed(): void {
 		$service = $this->service();
@@ -1255,6 +1269,28 @@ class SkillConsolidationServiceTest extends TestCase {
 		$this->assertSame('threshold', $draft['trigger']);
 
 	}//end testRunPassProposesASkillOverTheThreshold()
+
+	/**
+	 * A skill with exactly the threshold's number of learnings is proposed: the threshold itself counts.
+	 *
+	 * @return void
+	 */
+	public function testRunPassProposesASkillAtExactlyTheThreshold(): void {
+		$service = $this->service();
+		$this->skill(entryCount: 20);
+
+		$this->providerFactory->expects($this->once())->method('generateText')->willReturn('IMPROVED BODY');
+		$this->versionService->method('currentVersionId')->willReturn('base-v1');
+		$this->contentScanService->method('scan')->willReturn($this->cleanScan());
+		$approval = new ObjectEntity();
+		$approval->setUuid('approval-1');
+		$this->approvalService->method('ensurePendingApprovalForSkillDraft')->willReturn($approval);
+
+		$summary = $service->runPass();
+
+		$this->assertSame(1, $summary['proposed']);
+
+	}//end testRunPassProposesASkillAtExactlyTheThreshold()
 
 	/**
 	 * A skill under the threshold with no open draft and no regression is left alone.

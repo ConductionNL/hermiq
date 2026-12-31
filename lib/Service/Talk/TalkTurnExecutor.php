@@ -75,7 +75,8 @@ class TalkTurnExecutor {
 	 *
 	 * @param mixed $argument The hand-off argument (the queued job's argument).
 	 *
-	 * @return string `ran`, `skipped` (claimed or done elsewhere) or `invalid`.
+	 * @return string `ran`, `skipped` (claimed or done elsewhere), `busy` (its
+	 *                session is not free yet; the queued job runs it later) or `invalid`.
 	 *
 	 * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
@@ -86,16 +87,108 @@ class TalkTurnExecutor {
 			return 'invalid';
 		}
 
-		$turnId = $turn['turnId'];
-		if ($this->claims->claim(turnId: $turnId) === false) {
-			return 'skipped';
+		$admission = $this->admit(turn: $turn, argument: (array)$argument);
+		if ($admission !== 'ran') {
+			return $admission;
 		}
 
-		$this->service->runTurn(turn: $this->talkTurn(fields: $turn));
-		$this->claims->markDone(turnId: $turnId);
+		$this->runAdmitted(turn: $turn);
 
 		return 'ran';
 	}//end execute()
+
+	/**
+	 * Run a turn that holds its session and claim, free the session whatever
+	 * happens, and mark the turn done once it ran.
+	 *
+	 * @param array<string, mixed> $turn The validated turn fields.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function runAdmitted(array $turn): void {
+		try {
+			$this->service->runTurn(turn: $this->talkTurn(fields: $turn));
+		} finally {
+			$this->freeSession(turn: $turn);
+		}
+
+		$this->claims->markDone(turnId: $turn['turnId']);
+	}//end runAdmitted()
+
+	/**
+	 * Take the turn's session and its claim, in that order.
+	 *
+	 * The session comes first: a turn that must wait takes nothing, so the
+	 * queued job can run it once the session is free. A turn someone else
+	 * claimed or finished frees the session it took.
+	 *
+	 * @param array<string, mixed> $turn     The validated turn fields.
+	 * @param array<string, mixed> $argument The hand-off argument.
+	 *
+	 * @return string `ran` when the caller may run the turn, else `busy` or `skipped`.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function admit(array $turn, array $argument): string {
+		if ($this->waitsForItsSession(turn: $turn, argument: $argument) === true) {
+			return 'busy';
+		}
+
+		if ($this->claims->claim(turnId: $turn['turnId']) === false) {
+			$this->freeSession(turn: $turn);
+			return 'skipped';
+		}
+
+		return 'ran';
+	}//end admit()
+
+	/**
+	 * Whether the turn must wait, so the turns of one (room, agent) session run
+	 * one at a time and in the order their messages arrived.
+	 *
+	 * A turn waits while the turn handed off before it in its session (`after`)
+	 * is not done, until `afterUntil` passes: a predecessor that never finishes
+	 * then stops holding the session up. When it may go, it takes the session;
+	 * a session another turn holds makes it wait too. A turn without a turn id
+	 * (a job from before instant-talk) is not ordered.
+	 *
+	 * @param array<string, mixed> $turn     The validated turn fields.
+	 * @param array<string, mixed> $argument The hand-off argument.
+	 *
+	 * @return bool True when the turn must not run now; false when it holds the session.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function waitsForItsSession(array $turn, array $argument): bool {
+		if ($turn['turnId'] === '') {
+			return false;
+		}
+
+		$after = (string)($argument['after'] ?? '');
+		$until = (int)($argument['afterUntil'] ?? 0);
+		if ($after !== '' && time() < $until && $this->claims->isDone(turnId: $after) === false) {
+			return true;
+		}
+
+		return $this->claims->claimSession(roomToken: $turn['roomToken'], agentId: $turn['agentId']) === false;
+	}//end waitsForItsSession()
+
+	/**
+	 * Free the session the turn took; a turn without a turn id took none.
+	 *
+	 * @param array<string, mixed> $turn The validated turn fields.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function freeSession(array $turn): void {
+		if ($turn['turnId'] !== '') {
+			$this->claims->releaseSession(roomToken: $turn['roomToken'], agentId: $turn['agentId']);
+		}
+	}//end freeSession()
 
 	/**
 	 * The turn to run, from the hand-off's validated fields.

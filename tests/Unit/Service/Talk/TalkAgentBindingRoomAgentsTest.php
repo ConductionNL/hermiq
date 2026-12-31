@@ -25,16 +25,17 @@ use OCA\Hermiq\Service\Talk\TalkAgentBinding;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Talk's bot state first, the single-agent binding as the fallback.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkAgentBinding
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkAgentBinding::class)]
 final class TalkAgentBindingRoomAgentsTest extends TestCase {
 
 	/**

@@ -44,7 +44,7 @@ final class WorkspaceBudgetTest extends TestCase {
 	 * @return WorkspaceBudget
 	 */
 	private function budget(array $values=[]): WorkspaceBudget {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueInt')->willReturnCallback(
 			static fn (string $app, string $key, int $default): int => ($values[$key] ?? $default)
 		);

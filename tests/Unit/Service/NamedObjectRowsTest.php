@@ -25,13 +25,13 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\NamedObjectRows;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The first exact-name entity rule.
- *
- * @covers \OCA\Hermiq\Service\NamedObjectRows
  */
+#[CoversClass(\OCA\Hermiq\Service\NamedObjectRows::class)]
 class NamedObjectRowsTest extends TestCase {
 
 	/**

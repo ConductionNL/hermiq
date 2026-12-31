@@ -143,13 +143,13 @@ final class InstallToolServiceTest extends TestCase {
 	 * @return InstallToolService
 	 */
 	private function service(): InstallToolService {
-		$runCode = $this->createMock(originalClassName: RunCodeTool::class);
+		$runCode = $this->createMock(type: RunCodeTool::class);
 		$runCode->method('featureEnabled')->willReturnCallback(fn (): bool => $this->featureOn);
 
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(fn (): string => $this->stored);
 
-		$guardrails = $this->createMock(originalClassName: GuardrailPolicyService::class);
+		$guardrails = $this->createMock(type: GuardrailPolicyService::class);
 		$guardrails->method('effectivePolicyFor')->willReturnCallback(
 			function (string $organisation): array {
 				$this->askedOrganisations[] = $organisation;
@@ -159,10 +159,10 @@ final class InstallToolServiceTest extends TestCase {
 
 		$agent = new ObjectEntity();
 		$agent->setOrganisation('org-a');
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willReturn($agent);
 
-		$client = $this->createMock(originalClassName: CodeSandboxClient::class);
+		$client = $this->createMock(type: CodeSandboxClient::class);
 		$client->method('install')->willReturnCallback(
 			function (mixed ...$args): array {
 				$this->installs[] = $args;
@@ -183,7 +183,7 @@ final class InstallToolServiceTest extends TestCase {
 			),
 			client: $client,
 			keeper: new ToolLayerKeeper(scope: $this->scope(), workspaces: $this->workspaces()),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end service()
 
@@ -193,7 +193,7 @@ final class InstallToolServiceTest extends TestCase {
 	 * @return WorkspaceRunScope
 	 */
 	private function scope(): WorkspaceRunScope {
-		$scope = $this->createMock(originalClassName: WorkspaceRunScope::class);
+		$scope = $this->createMock(type: WorkspaceRunScope::class);
 		$scope->method('current')->willReturnCallback(
 			function (): array {
 				if ($this->hasWorkspace === false) {
@@ -213,7 +213,7 @@ final class InstallToolServiceTest extends TestCase {
 	 * @return ServerSideWorkspaceProvider
 	 */
 	private function workspaces(): ServerSideWorkspaceProvider {
-		$workspaces = $this->createMock(originalClassName: ServerSideWorkspaceProvider::class);
+		$workspaces = $this->createMock(type: ServerSideWorkspaceProvider::class);
 		$workspaces->method('root')->willReturn('/w/repo');
 		$workspaces->method('toolLayerStore')->willReturn($this->store);
 		$workspaces->method('recordInstalledTool')->willReturnCallback(

@@ -386,7 +386,7 @@ class DashboardControllerTest extends TestCase {
 			'pref_emptyone'        => '',
 			'unrelated'            => 'x',
 		];
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserKeys')->willReturn(array_keys(array: $stored));
 		$config->method('getUserValue')->willReturnCallback(
 			static fn (string $uid, string $app, string $key, mixed $default=''): string => $stored[$key] ?? ''
@@ -396,7 +396,7 @@ class DashboardControllerTest extends TestCase {
 		$this->assertEquals(expected: $expected, actual: $this->state['user_preferences']);
 
 		// Nothing stored still carries an object; signed out or without the config, nothing.
-		$empty = $this->createMock(originalClassName: IConfig::class);
+		$empty = $this->createMock(type: IConfig::class);
 		$empty->method('getUserKeys')->willReturn([]);
 		$this->controller(uid: 'alice', config: $empty)->page();
 		$this->assertSame(expected: '{}', actual: json_encode(value: $this->state['user_preferences']['values']));

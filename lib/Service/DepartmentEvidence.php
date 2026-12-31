@@ -139,6 +139,11 @@ final class DepartmentEvidence {
 	private static function runSummary(array $runs, array $names, bool $aiOff, ?DateTimeImmutable $switchedAt): array {
 		$lastRun = null;
 		$refused = 0;
+		$offSince = null;
+		if ($aiOff === true) {
+			$offSince = ($switchedAt ?? new DateTimeImmutable('@0'));
+		}
+
 		foreach ($runs as $run) {
 			if (isset($names[$run['agentId']]) === false) {
 				continue;
@@ -148,15 +153,23 @@ final class DepartmentEvidence {
 				$lastRun = $run['at'];
 			}
 
-			if ($aiOff === true && $run['status'] === DepartmentSwitch::SKIPPED_STATUS
-				&& ($switchedAt === null || $run['at'] >= $switchedAt)
-			) {
-				$refused++;
-			}
+			$refused += (int)self::refusedSince(run: $run, offSince: $offSince);
 		}
 
 		return [$lastRun, $refused];
 	}//end runSummary()
+
+	/**
+	 * Whether a run was refused because the department was off: skipped at or after the switch-off.
+	 *
+	 * @param array<string,mixed>    $run      The run entry.
+	 * @param DateTimeImmutable|null $offSince When the department went off, or null while it is on.
+	 *
+	 * @return bool
+	 */
+	private static function refusedSince(array $run, ?DateTimeImmutable $offSince): bool {
+		return $offSince !== null && $run['status'] === DepartmentSwitch::SKIPPED_STATUS && $run['at'] >= $offSince;
+	}//end refusedSince()
 
 	/**
 	 * The evidence file for one department, or null when the group is not a department.
@@ -260,37 +273,77 @@ final class DepartmentEvidence {
 	private function runEntries(): array {
 		$runs = [];
 		foreach ($this->auditTrailMapper->findAll(filters: ['action' => self::RUN_ACTIONS]) as $entry) {
-			if ($entry instanceof AuditTrail === false) {
+			if (($entry instanceof AuditTrail) === false) {
 				continue;
 			}
 
-			$context = ($entry->getChanged() ?? []);
-			$agentId = (string)($context['agentId'] ?? '');
-			$at = $this->parseTime(value: (string)($context['startedAt'] ?? ''));
-			if ($at === null && $entry->getCreated() !== null) {
-				$at = DateTimeImmutable::createFromInterface($entry->getCreated());
+			$run = $this->runEntry(entry: $entry);
+			if ($run !== null) {
+				$runs[] = $run;
 			}
-
-			if ($agentId === '' || $at === null) {
-				continue;
-			}
-
-			$trigger = 'flow';
-			if ($entry->getAction() === 'run') {
-				$trigger = 'schedule';
-			}
-
-			$runs[] = [
-				'agentId' => $agentId,
-				'status' => (string)($context['status'] ?? ''),
-				'at' => $at,
-				'trigger' => $trigger,
-				'objectUuid' => (string)$entry->getObjectUuid(),
-			];
-		}//end foreach
+		}
 
 		return $runs;
 	}//end runEntries()
+
+	/**
+	 * One run audit entry as agent, status, moment, trigger and object; null without an agent or a moment.
+	 *
+	 * @param AuditTrail $entry The audit entry.
+	 *
+	 * @return array{agentId:string,status:string,at:DateTimeImmutable,trigger:string,objectUuid:string}|null
+	 */
+	private function runEntry(AuditTrail $entry): ?array {
+		$context = ($entry->getChanged() ?? []);
+		$agentId = (string)($context['agentId'] ?? '');
+		$at      = $this->momentOf(entry: $entry, startedAt: (string)($context['startedAt'] ?? ''));
+		if ($agentId === '' || $at === null) {
+			return null;
+		}
+
+		return [
+			'agentId'    => $agentId,
+			'status'     => (string)($context['status'] ?? ''),
+			'at'         => $at,
+			'trigger'    => self::triggerOf(action: (string)$entry->getAction()),
+			'objectUuid' => (string)$entry->getObjectUuid(),
+		];
+	}//end runEntry()
+
+	/**
+	 * What started a run, by its audit action: `run` is a schedule, anything else a flow.
+	 *
+	 * @param string $action The audit action.
+	 *
+	 * @return string
+	 */
+	private static function triggerOf(string $action): string {
+		if ($action === 'run') {
+			return 'schedule';
+		}
+
+		return 'flow';
+	}//end triggerOf()
+
+	/**
+	 * When a run started: its recorded start, else when its audit entry was written.
+	 *
+	 * @param AuditTrail $entry     The audit entry.
+	 * @param string     $startedAt The recorded start, '' when none.
+	 *
+	 * @return DateTimeImmutable|null
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) DateTimeImmutable is used through its static API (a pure helper
+	 * or named constructor) with no state to inject.
+	 */
+	private function momentOf(AuditTrail $entry, string $startedAt): ?DateTimeImmutable {
+		$at = $this->parseTime(value: $startedAt);
+		if ($at === null && $entry->getCreated() !== null) {
+			$at = DateTimeImmutable::createFromInterface($entry->getCreated());
+		}
+
+		return $at;
+	}//end momentOf()
 
 	/**
 	 * The agents of every department: group id to agent uuid to agent name.

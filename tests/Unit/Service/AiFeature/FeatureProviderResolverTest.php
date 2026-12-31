@@ -125,9 +125,9 @@ class FeatureProviderResolverTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-12-06-admin-settings-tabs/tasks.md#2-live
 	 */
 	public function testAHeldFeatureResolvesWithoutAnotherRead(): void {
-		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);
+		$lookup = $this->createMock(type: AiFeatureLookup::class);
 		$lookup->expects($this->never())->method('findBySlug');
-		$policy = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$policy = $this->createMock(type: EffectiveModelPolicy::class);
 		$policy->expects($this->never())->method('effectivePolicyFor');
 		$resolver = new FeatureProviderResolver(
 			features: $lookup,
@@ -241,6 +241,8 @@ class FeatureProviderResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/a-provider-and-a-place-per-ai-feature/specs/ai-feature-governance/spec.md#scenario-narrowing-the-policy-disables-a-stale-binding
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#scenario-one-enforcement-point-whatever-the-trigger
 	 */
 	public function testNarrowingThePolicyRefusesAStaleBinding(): void {
 		$resolver = new FeatureProviderResolver(

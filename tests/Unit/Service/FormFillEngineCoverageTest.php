@@ -17,12 +17,11 @@ use OCA\Hermiq\Service\AiFeatureService;
 use OCA\Hermiq\Service\FormFillEngine;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\FormFillEngine
- */
+#[CoversClass(\OCA\Hermiq\Service\FormFillEngine::class)]
 final class FormFillEngineCoverageTest extends TestCase {
 
 	/**
@@ -63,6 +62,13 @@ final class FormFillEngineCoverageTest extends TestCase {
 		$list = $this->engine(answer: '{"0": "Jan", "1": "Piet"}')->fill(text: 't', fields: self::fields(), language: 'nl', userId: 'u');
 		self::assertFalse($list['available']);
 		self::assertSame('provider-error', $list['reason']);
+	}
+
+	public function testAnEmptyObjectIsAProposalWithNoValues(): void {
+		$result = $this->engine(answer: 'Nothing found: {}')->fill(text: 't', fields: self::fields(), language: 'nl', userId: 'u');
+
+		self::assertTrue($result['available']);
+		self::assertSame([], $result['values']);
 	}
 
 	public function testValuesOfTheWrongKindAreDroppedAndADecimalStringIsAFloat(): void {

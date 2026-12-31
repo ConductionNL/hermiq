@@ -179,10 +179,10 @@
 							<td>{{ statusLabel(runRow.status) }}</td>
 							<td>
 								<NcButton
-									v-if="runRow.baselineMode"
+									v-if="hasDetails(runRow)"
 									variant="tertiary"
 									:aria-label="
-										t('hermiq', 'Toggle paired run details')
+										t('hermiq', 'Toggle run details')
 									"
 									@click="
 										toggleExpanded(runRow.id || runRow.uuid)
@@ -197,6 +197,18 @@
 						</tr>
 						<tr v-if="expandedRunId === (runRow.id || runRow.uuid)">
 							<td colspan="6" class="eval-run-panel-widget__details">
+								<template v-if="!runRow.baselineMode">
+									<h4 class="eval-run-panel-widget__details-title">
+										{{ t('hermiq', 'Cases') }}
+									</h4>
+									<ol class="eval-run-panel-widget__case-list">
+										<EvalCaseResultItem
+											v-for="caseResult in runRow.results || []"
+											:key="'c' + caseResult.caseIndex"
+											:caseResult="caseResult" />
+									</ol>
+								</template>
+								<template v-else>
 								<h4 class="eval-run-panel-widget__details-title">
 									{{ pairedModeLabel(runRow.attributionMode) }}
 								</h4>
@@ -253,12 +265,11 @@
 											}}
 										</h5>
 										<ol class="eval-run-panel-widget__case-list">
-											<li
+											<EvalCaseResultItem
 												v-for="caseResult in runRow.results
 												|| []"
-												:key="'w' + caseResult.caseIndex">
-												{{ caseOutcomeLabel(caseResult) }}
-											</li>
+												:key="'w' + caseResult.caseIndex"
+												:caseResult="caseResult" />
 										</ol>
 									</div>
 									<div
@@ -267,16 +278,16 @@
 										class="eval-run-panel-widget__half">
 										<h5>{{ half.title }}</h5>
 										<ol class="eval-run-panel-widget__case-list">
-											<li
+											<EvalCaseResultItem
 												v-for="caseResult in half.results"
 												:key="
 													half.key + caseResult.caseIndex
-												">
-												{{ caseOutcomeLabel(caseResult) }}
-											</li>
+												"
+												:caseResult="caseResult" />
 										</ol>
 									</div>
 								</div>
+								</template>
 							</td>
 						</tr>
 					</template>
@@ -299,6 +310,7 @@ import {
 	NcSelect,
 } from '@nextcloud/vue'
 import EvalScheduleFormModal from '../modals/EvalScheduleFormModal.vue'
+import EvalCaseResultItem from './EvalCaseResultItem.vue'
 import {
 	listEvalSchedules,
 	runEval,
@@ -328,6 +340,7 @@ export default {
 	name: 'EvalRunPanelWidget',
 
 	components: {
+		EvalCaseResultItem,
 		EvalScheduleFormModal,
 		NcButton,
 		NcCheckboxRadioSwitch,
@@ -738,19 +751,14 @@ export default {
 		},
 
 		/**
-		 * One case's outcome line — pass/fail as TEXT (never color-only).
+		 * Whether a run has per-case results to expand: a paired run, or any run that recorded cases.
 		 *
 		 * @spec openspec/specs/agent-evals/spec.md#requirement-ui-surfaces-per-case-results-and-pass-rate-trend
-		 * @param {object} caseResult The per-case result.
-		 * @return {string} The line.
+		 * @param {object} runRow The run.
+		 * @return {boolean} True when the Details toggle shows.
 		 */
-		caseOutcomeLabel(caseResult) {
-			const outcome = caseResult.passed
-				? this.t('hermiq', 'passed')
-				: this.t('hermiq', 'failed')
-			const prompt = String(caseResult.prompt || '')
-			const short = prompt.length > 60 ? prompt.slice(0, 60) + '…' : prompt
-			return `${outcome} — ${short}`
+		hasDetails(runRow) {
+			return Boolean(runRow.baselineMode) || (runRow.results || []).length > 0
 		},
 
 		/**

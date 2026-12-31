@@ -138,23 +138,16 @@ class EvalScheduleEditor {
 			return null;
 		}
 
-		$stored = [];
-		if ($scheduleId !== null) {
-			$existing = $this->ownership->owned(schema: self::SCHEMA, id: $scheduleId, uid: $uid);
-			if ($existing === null || ($existing->getObject()['datasetId'] ?? '') !== $datasetId) {
-				return null;
-			}
-
-			$stored = $existing->getObject();
+		$stored = $this->storedSchedule(datasetId: $datasetId, uid: $uid, scheduleId: $scheduleId);
+		if ($stored === null) {
+			return null;
 		}
 
-		$data = array_merge(
-			$this->scheduleFields(input: $input),
-			['datasetId' => $datasetId, 'agentId' => (string)$agent->getUuid()]
+		$data = $this->scheduleData(
+			input: $input,
+			ids: ['datasetId' => $datasetId, 'agentId' => (string)$agent->getUuid()],
+			stored: $stored
 		);
-		if (isset($stored['lastRunId']) === true) {
-			$data['lastRunId'] = $stored['lastRunId'];
-		}
 
 		$saved = $this->objectService->saveObject(
 			object: $data,
@@ -166,6 +159,46 @@ class EvalScheduleEditor {
 
 		return self::view(schedule: $saved);
 	}//end save()
+
+	/**
+	 * The fields to store: the editable input, the owning ids and the last run kept from the stored schedule.
+	 *
+	 * @param array<string,mixed>  $input  The submitted fields.
+	 * @param array<string,string> $ids    The dataset and agent ids.
+	 * @param array<string,mixed>  $stored The stored fields of the schedule being edited.
+	 *
+	 * @return array<string,mixed>
+	 */
+	private function scheduleData(array $input, array $ids, array $stored): array {
+		$data = array_merge($this->scheduleFields(input: $input), $ids);
+		if (isset($stored['lastRunId']) === true) {
+			$data['lastRunId'] = $stored['lastRunId'];
+		}
+
+		return $data;
+	}//end scheduleData()
+
+	/**
+	 * The stored fields of the schedule being edited, an empty list for a new one, or null when it is not this user's schedule of the dataset.
+	 *
+	 * @param string      $datasetId  The dataset id.
+	 * @param string      $uid        The acting user's uid.
+	 * @param string|null $scheduleId The schedule being edited, or null for a new one.
+	 *
+	 * @return array<string, mixed>|null
+	 */
+	private function storedSchedule(string $datasetId, string $uid, ?string $scheduleId): ?array {
+		if ($scheduleId === null) {
+			return [];
+		}
+
+		$existing = $this->ownership->owned(schema: self::SCHEMA, id: $scheduleId, uid: $uid);
+		if ($existing === null || ($existing->getObject()['datasetId'] ?? '') !== $datasetId) {
+			return null;
+		}
+
+		return $existing->getObject();
+	}//end storedSchedule()
 
 	/**
 	 * The validated cron expression, switch, threshold and next run of a save.
@@ -194,18 +227,45 @@ class EvalScheduleEditor {
 			'nextRun'  => $next->format(DateTimeInterface::ATOM),
 		];
 
-		$threshold = ($input['regressionThresholdPercent'] ?? null);
-		if ($threshold === null || $threshold === '') {
-			return $fields;
+		$threshold = self::threshold(raw: ($input['regressionThresholdPercent'] ?? null));
+		if ($threshold !== null) {
+			$fields['regressionThresholdPercent'] = $threshold;
 		}
 
-		if (is_numeric($threshold) === false || (int)$threshold < 0 || (int)$threshold > 100) {
+		return $fields;
+	}//end scheduleFields()
+
+	/**
+	 * The regression threshold of a save, in points from 0 to 100; null when the save leaves it out.
+	 *
+	 * @param mixed $raw The requested threshold.
+	 *
+	 * @return int|null
+	 *
+	 * @throws InvalidArgumentException When it is not a number from 0 to 100.
+	 */
+	private static function threshold(mixed $raw): ?int {
+		if ($raw === null || $raw === '') {
+			return null;
+		}
+
+		if (self::isPercent(raw: $raw) === false) {
 			throw new InvalidArgumentException('The regression threshold is a number of points from 0 to 100.');
 		}
 
-		$fields['regressionThresholdPercent'] = (int)$threshold;
-		return $fields;
-	}//end scheduleFields()
+		return (int)$raw;
+	}//end threshold()
+
+	/**
+	 * Whether a value is a number of points from 0 to 100.
+	 *
+	 * @param mixed $raw The value.
+	 *
+	 * @return bool
+	 */
+	private static function isPercent(mixed $raw): bool {
+		return is_numeric($raw) === true && (int)$raw >= 0 && (int)$raw <= 100;
+	}//end isPercent()
 
 	/**
 	 * What the page shows of a schedule.

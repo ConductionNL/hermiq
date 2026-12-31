@@ -245,6 +245,17 @@ class ToolInvocationLog {
 			fputcsv($handle, $this->csvFields(row: $row), ',', '"', '\\');
 		}
 
+		return $this->drained(handle: $handle);
+	}//end toCsv()
+
+	/**
+	 * Everything written to a temp stream, which is closed afterwards ('' when unreadable).
+	 *
+	 * @param resource $handle The temp stream.
+	 *
+	 * @return string
+	 */
+	private function drained($handle): string {
 		rewind($handle);
 		$csv = stream_get_contents($handle);
 		fclose($handle);
@@ -254,7 +265,7 @@ class ToolInvocationLog {
 		}
 
 		return $csv;
-	}//end toCsv()
+	}//end drained()
 
 	/**
 	 * The agent's schedules: the schedule objects (one read, capped at 1000) whose agentId is the agent's.

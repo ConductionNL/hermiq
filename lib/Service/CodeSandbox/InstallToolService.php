@@ -89,6 +89,19 @@ class InstallToolService {
 			return $refusal;
 		}
 
+		return $this->installed(uid: $uid, request: $request, workspace: $workspace);
+	}//end invoke()
+
+	/**
+	 * Install the package and keep its layer, or the error envelope.
+	 *
+	 * @param string               $uid       The acting user.
+	 * @param array<string, mixed> $request   The validated install request.
+	 * @param array<string, mixed> $workspace The run's workspace.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function installed(string $uid, array $request, array $workspace): array {
 		try {
 			$installed = $this->client->install(manager: $request['manager'], package: $request['package'], version: $request['version'], uid: $uid);
 			$tool = $this->keeper->keep(workspaceKey: $workspace['workspaceKey'], request: $request, installed: $installed);
@@ -103,7 +116,7 @@ class InstallToolService {
 			'versions' => $installed['versions'],
 			'artefact' => ['type' => 'toolLayer', 'id' => $tool['sha256']],
 		];
-	}//end invoke()
+	}//end installed()
 
 	/**
 	 * An error envelope.

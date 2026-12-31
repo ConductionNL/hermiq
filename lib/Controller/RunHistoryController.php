@@ -216,6 +216,32 @@ class RunHistoryController extends Controller {
 			return new JSONResponse(['error' => 'Schedule not found'], Http::STATUS_NOT_FOUND);
 		}
 
+		$originalTrace = $this->replayableTrace(scheduleId: $scheduleId, runId: $runId);
+		if ($originalTrace instanceof JSONResponse === true) {
+			return $originalTrace;
+		}
+
+		try {
+			$result = $this->scheduleService->replayRun(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
+		} catch (EngineRequiredException $e) {
+			return new JSONResponse(['error' => $e->getMessage()], 422);
+		} catch (Throwable $e) {
+			$this->logger->error('Hermiq replay failed: ' . $e->getMessage(), ['exception' => $e]);
+			return new JSONResponse(['error' => 'Could not replay this run'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		return self::replayResponse(result: $result);
+	}//end replay()
+
+	/**
+	 * The recorded trace of a run that can be replayed, or the 404 that says why it cannot.
+	 *
+	 * @param string $scheduleId The Schedule object UUID.
+	 * @param string $runId      The run's AuditTrail entry UUID.
+	 *
+	 * @return array<string, mixed>|JSONResponse The trace, or a 404 for an unknown run or one recorded without its prompt.
+	 */
+	private function replayableTrace(string $scheduleId, string $runId): array|JSONResponse {
 		$originalTrace = $this->runHistoryService->getRunTrace(scheduleUuid: $scheduleId, runId: $runId);
 		if ($originalTrace === null) {
 			return new JSONResponse(['error' => 'Run not found'], Http::STATUS_NOT_FOUND);
@@ -229,15 +255,17 @@ class RunHistoryController extends Controller {
 			);
 		}
 
-		try {
-			$result = $this->scheduleService->replayRun(schedule: $schedule, runId: $runId, originalTrace: $originalTrace);
-		} catch (EngineRequiredException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], 422);
-		} catch (Throwable $e) {
-			$this->logger->error('Hermiq replay failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(['error' => 'Could not replay this run'], Http::STATUS_INTERNAL_SERVER_ERROR);
-		}
+		return $originalTrace;
+	}//end replayableTrace()
 
+	/**
+	 * A replay's outcome as the response: 409 with the gate when governance blocked it.
+	 *
+	 * @param array<string, mixed> $result The replay outcome.
+	 *
+	 * @return JSONResponse
+	 */
+	private static function replayResponse(array $result): JSONResponse {
 		if ($result['status'] === 'blocked') {
 			return new JSONResponse(
 				['error' => 'Blocked by governance', 'gate' => ($result['gate'] ?? null)],
@@ -246,7 +274,7 @@ class RunHistoryController extends Controller {
 		}
 
 		return new JSONResponse($result);
-	}//end replay()
+	}//end replayResponse()
 
 	/**
 	 * Load the schedule only if the given user owns it (IDOR guard).

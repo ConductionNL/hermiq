@@ -17,12 +17,12 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Llm\ProviderCallFailedException
- */
+#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
 class ProviderCallFailedExceptionTest extends TestCase {
 
 	/**
@@ -49,13 +49,13 @@ class ProviderCallFailedExceptionTest extends TestCase {
 	/**
 	 * Each status maps to its kind.
 	 *
-	 * @dataProvider statuses
 	 *
 	 * @param int    $status The HTTP status.
 	 * @param string $kind   The expected kind.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('statuses')]
 	public function testAStatusIsTypedByItsKind(int $status, string $kind): void {
 		$this->assertSame($kind, ProviderCallFailedException::kindForStatus(status: $status));
 	}//end testAStatusIsTypedByItsKind()
@@ -158,6 +158,26 @@ class ProviderCallFailedExceptionTest extends TestCase {
 	}//end testFromThrowableReadsTheStatusOfAResponse()
 
 	/**
+	 * A response without a status code is read through the message instead.
+	 *
+	 * @return void
+	 */
+	public function testAResponseWithoutAStatusFallsBackToTheMessage(): void {
+		$failure = new class('HTTP 429 slow down') extends RuntimeException {
+			/**
+			 * A response that names no status.
+			 *
+			 * @return object
+			 */
+			public function getResponse(): object {
+				return new \stdClass();
+			}//end getResponse()
+		};
+
+		$this->assertSame(429, ProviderCallFailedException::fromThrowable(failure: $failure)->httpStatus);
+	}//end testAResponseWithoutAStatusFallsBackToTheMessage()
+
+	/**
 	 * Messages that name a status, a time-out or a connection failure are typed by it.
 	 *
 	 * @return array<string, array{0: string, 1: string, 2: int|null}>
@@ -188,7 +208,6 @@ class ProviderCallFailedExceptionTest extends TestCase {
 	/**
 	 * A thrown cause is typed from its message.
 	 *
-	 * @dataProvider messages
 	 *
 	 * @param string   $message The cause's message.
 	 * @param string   $kind    The expected kind.
@@ -196,6 +215,7 @@ class ProviderCallFailedExceptionTest extends TestCase {
 	 *
 	 * @return void
 	 */
+	#[DataProvider('messages')]
 	public function testFromThrowableTypesAMessage(string $message, string $kind, ?int $status): void {
 		$cause = new RuntimeException($message);
 		$failure = ProviderCallFailedException::fromThrowable(failure: $cause);

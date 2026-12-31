@@ -198,8 +198,10 @@ describe('TranslateRecordingModal recording', () => {
 		await ctx.toggleRecording()
 
 		ctx.stopRecorder()
+		// The recorder clears `recording` once its stop promise settles.
+		await vi.waitFor(() => expect(ctx.recording).toBe(false))
 
-		expect(ctx.recording).toBe(false)
+		expect(ctx.recorder).toBeNull()
 		expect(recorders[0]).toBeDefined()
 	})
 })

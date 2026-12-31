@@ -20,13 +20,13 @@ namespace OCA\Hermiq\Tests\Unit\AppInfo;
 
 use OCA\Hermiq\AppInfo\OpenRegisterAutoloader;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * An OpenRegister app path without sources.
- *
- * @covers \OCA\Hermiq\AppInfo\OpenRegisterAutoloader
  */
+#[CoversClass(\OCA\Hermiq\AppInfo\OpenRegisterAutoloader::class)]
 class OpenRegisterAutoloaderCoverageTest extends TestCase {
 
 	/**

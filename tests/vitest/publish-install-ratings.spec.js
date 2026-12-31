@@ -68,6 +68,24 @@ async function mountIt(component, props, route = { id: 'a1' }) {
 	return w
 }
 
+/**
+ * Mount a GitHub publish modal with its shared GithubPublishDialog rendered
+ * (not stubbed) and return that dialog, which holds the form state; the
+ * modal's own publish call and `published` re-emit stay in the path.
+ *
+ * @param {object} component The publish modal.
+ * @param {object} props Its props.
+ * @return {Promise<object>} The inner dialog's wrapper.
+ */
+async function mountPublishForm(component, props) {
+	const w = shallowMount(component, {
+		props,
+		global: { mocks: { t }, stubs: { GithubPublishDialog: false } },
+	})
+	await flushPromises()
+	return w.findComponent({ name: 'GithubPublishDialog' })
+}
+
 beforeEach(() => {
 	vi.clearAllMocks()
 	vi.spyOn(axios, 'get').mockResolvedValue({
@@ -122,7 +140,7 @@ describe.each([
 	],
 ])('%s', (name, component, props, keys) => {
 	it('offers only GitHub credentials and publishes privately by default', async () => {
-		const w = await mountIt(component, props)
+		const w = await mountPublishForm(component, props)
 		expect(w.vm.githubCredentials).toEqual([
 			{ label: 'GH', value: 'c1' },
 			{ label: 'c3', value: 'c3' },
@@ -149,7 +167,7 @@ describe.each([
 	})
 
 	it('falls back to private without a visibility, and shows a refusal', async () => {
-		const w = await mountIt(component, props)
+		const w = await mountPublishForm(component, props)
 		w.vm[keys.visibility] = null
 		keys.api().mockRejectedValueOnce({
 			response: { data: { error: 'Repo exists' } },
@@ -162,7 +180,7 @@ describe.each([
 
 	it('has no credentials when they cannot be listed', async () => {
 		axios.get.mockRejectedValueOnce(new Error('x'))
-		const w = await mountIt(component, props)
+		const w = await mountPublishForm(component, props)
 		expect(w.vm[keys.list]).toEqual([])
 		axios.get.mockResolvedValueOnce({ data: {} })
 		await (w.vm.fetchGithubCredentials || w.vm.fetchCredentials)()

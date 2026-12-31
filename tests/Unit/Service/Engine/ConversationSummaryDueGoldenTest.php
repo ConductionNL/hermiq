@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Stringable;
@@ -38,10 +39,10 @@ use Stringable;
 /**
  * Golden comparison of when a conversation is summarised.
  *
- * @covers \OCA\Hermiq\Service\Engine\ConversationManagementHandler
  *
  * @spec openspec/changes/agent-engine-port/tasks.md#task-1-2
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ConversationManagementHandler::class)]
 class ConversationSummaryDueGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../../Fixtures/Golden/conversation-summary-due.json';
@@ -113,7 +114,7 @@ class ConversationSummaryDueGoldenTest extends TestCase {
 	 */
 	private function runCase(string $label, mixed $metadata): array {
 		$reads = 0;
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('findAll')->willReturnCallback(
@@ -136,7 +137,7 @@ class ConversationSummaryDueGoldenTest extends TestCase {
 		$logger = $this->logger();
 		$handler = new ConversationManagementHandler(
 			objectService: $objectService,
-			providerFactory: $this->createMock(originalClassName: ProviderFactory::class),
+			providerFactory: $this->createMock(type: ProviderFactory::class),
 			logger: $logger
 		);
 		$handler->checkAndSummarize(conversation: $conversation);

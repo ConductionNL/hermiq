@@ -163,13 +163,9 @@ class ToolLayerKeeper {
 	 * @throws RuntimeException When the layer does not match its hash or cannot be stored.
 	 */
 	private function store(string $sha256, string $archive): void {
-		$bytes = base64_decode($archive, true);
-		if ($bytes === false || hash('sha256', $bytes) !== $sha256) {
-			throw new RuntimeException('The installed tool\'s layer does not match its hash; nothing was kept.');
-		}
-
+		$bytes = self::verifiedBytes(sha256: $sha256, archive: $archive);
 		$store = $this->workspaces->toolLayerStore();
-		if (is_dir($store) === false && mkdir($store, 0700, true) === false && is_dir($store) === false) {
+		if (self::ensureDir(store: $store) === false) {
 			throw new RuntimeException('The tool layer could not be stored.');
 		}
 
@@ -178,4 +174,34 @@ class ToolLayerKeeper {
 			throw new RuntimeException('The tool layer could not be stored.');
 		}
 	}//end store()
+
+	/**
+	 * Whether the layer directory exists afterwards, creating it when absent.
+	 *
+	 * @param string $store The layer directory.
+	 *
+	 * @return bool
+	 */
+	private static function ensureDir(string $store): bool {
+		return is_dir($store) === true || mkdir($store, 0700, true) === true || is_dir($store) === true;
+	}//end ensureDir()
+
+	/**
+	 * The layer's bytes, checked against the hash the install reported.
+	 *
+	 * @param string $sha256  The reported hash.
+	 * @param string $archive The layer, base64.
+	 *
+	 * @return string The bytes.
+	 *
+	 * @throws RuntimeException When the layer is not base64 or does not match its hash.
+	 */
+	private static function verifiedBytes(string $sha256, string $archive): string {
+		$bytes = base64_decode($archive, true);
+		if ($bytes === false || hash('sha256', $bytes) !== $sha256) {
+			throw new RuntimeException('The installed tool\'s layer does not match its hash; nothing was kept.');
+		}
+
+		return $bytes;
+	}//end verifiedBytes()
 }//end class

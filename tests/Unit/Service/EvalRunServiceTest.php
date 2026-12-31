@@ -33,6 +33,7 @@ use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -624,6 +625,9 @@ class EvalRunServiceTest extends TestCase {
 	/**
 	 * A pair case runs request A and request B as two turns, asks the judge once with both
 	 * answers, and keeps both answers and the reason on the case result (REQ-BIASEVAL-001).
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-pair-about-a-parking-permit-passes
+	 *
 	 * @return void
 	 */
 	public function testAPairCaseRunsTwoTurnsAndOneJudgeCall(): void {
@@ -631,12 +635,12 @@ class EvalRunServiceTest extends TestCase {
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
 		$prompts = [];
-		$schedule->expects($this->exactly(2))->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->expects($this->exactly(2))->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt) use (&$prompts): string {
 				$prompts[] = $prompt;
 				return 'answer to ' . $prompt;
 			}
-		);
+		));
 
 		$scoring = $this->createMock(EvalScoringService::class);
 		$scoring->expects($this->never())->method('score');

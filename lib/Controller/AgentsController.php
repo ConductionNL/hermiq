@@ -217,10 +217,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to retrieve agents'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->errorResponse(message: 'Failed to retrieve agents', statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end index()
 
@@ -241,10 +238,7 @@ class AgentsController extends Controller {
 			$userId = (string)$this->userSession->getUser()?->getUID();
 			$agent = $this->records->find(id: $id);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: ['error' => 'Agent not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
+				return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 			}
 
 			// Per-object visibility check (gate-7). A refusal is a 404, so a
@@ -252,10 +246,7 @@ class AgentsController extends Controller {
 			// admin gets the reduced row (agents-sharing-and-catalog-columns).
 			$row = $this->catalog->row(agent: $agent, uid: $userId);
 			if ($row === null) {
-				return new JSONResponse(
-					data: ['error' => 'Agent not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
+				return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 			}
 
 			return new JSONResponse(data: $row, statusCode: Http::STATUS_OK);
@@ -270,10 +261,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Agent not found'],
-				statusCode: Http::STATUS_NOT_FOUND
-			);
+			return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 		}//end try
 	}//end show()
 
@@ -301,79 +289,105 @@ class AgentsController extends Controller {
 	 */
 	public function create(): JSONResponse {
 		try {
-			$data = $this->stripProtectedKeys(data: $this->request->getParams());
-
-			// Set default values for new properties if not provided.
-			if (isset($data['isPrivate']) === false) {
-				// Private by default.
-				$data['isPrivate'] = true;
-			}
-
-			if (isset($data['searchFiles']) === false) {
-				// Search files by default.
-				$data['searchFiles'] = true;
-			}
-
-			if (isset($data['searchObjects']) === false) {
-				// Search objects by default.
-				$data['searchObjects'] = true;
-			}
-
-			// An ensemble names only models the organisation's policy allows
-			// (models-several-models-per-turn REQ-MENS-001).
-			if (array_key_exists('ensemble', $data) === true) {
-				$uid = (string)$this->userSession->getUser()?->getUID();
-				$ensemble = $this->records->ensemble(raw: $data['ensemble'], organisation: $this->referenceModels->organisationOf(uid: $uid));
-				if ($ensemble['error'] !== null) {
-					return new JSONResponse(data: ['error' => $ensemble['error']], statusCode: Http::STATUS_BAD_REQUEST);
-				}
-
-				$data['ensemble'] = $ensemble['ensemble'];
-			}
-
-			// Give a new agent the capability meta-tools so it can build up from
-			// there. Only when `tools` was not supplied at all — an explicit
-			// empty array is a deliberate "no tools" and is respected.
-			if (isset($data['tools']) === false) {
-				$data['tools'] = self::DEFAULT_AGENT_TOOLS;
+			$data = $this->ensembleChecked(data: $this->withDefaults(data: $this->stripProtectedKeys(data: $this->request->getParams())));
+			if ($data instanceof JSONResponse) {
+				return $data;
 			}
 
 			// Create the agent object (uuid/timestamps/owner/organisation are
 			// assigned by ObjectService).
-			$agent = $this->records->insert(data: $data);
-
-			$this->logger->info(
-				message: '[AgentsController] Agent created successfully',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'id' => $agent->getUuid(),
-					'organisation' => $agent->getOrganisation(),
-					'isPrivate' => ($agent->getObject()['isPrivate'] ?? null),
-				]
-			);
-
-			return new JSONResponse(
-				data: $this->records->serialize(agent: $agent),
-				statusCode: Http::STATUS_CREATED
-			);
+			return $this->created(agent: $this->records->insert(data: $data));
 		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[AgentsController] Failed to create agent',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-					'trace' => $e->getTraceAsString(),
-				]
-			);
-
-			return new JSONResponse(
-				data: ['error' => 'Failed to create agent: ' . $e->getMessage()],
-				statusCode: $this->failureStatus(exception: $e)
-			);
-		}//end try
+			return $this->createFailed(exception: $e);
+		}
 	}//end create()
+
+	/**
+	 * A new agent's defaults for the fields the request left out.
+	 *
+	 * Private, searching files and objects, and holding the capability
+	 * meta-tools so it can build up from there. The tools default applies only
+	 * when `tools` was not supplied at all: an explicit empty array is a
+	 * deliberate "no tools" and is respected.
+	 *
+	 * @param array<string, mixed> $data The request data.
+	 *
+	 * @return array<string, mixed> The data with its defaults.
+	 */
+	private function withDefaults(array $data): array {
+		$defaults = ['isPrivate' => true, 'searchFiles' => true, 'searchObjects' => true, 'tools' => self::DEFAULT_AGENT_TOOLS];
+		foreach ($defaults as $key => $value) {
+			if (isset($data[$key]) === false) {
+				$data[$key] = $value;
+			}
+		}
+
+		return $data;
+	}//end withDefaults()
+
+	/**
+	 * The data with its ensemble checked against the organisation's model policy, or the 400 refusal.
+	 *
+	 * An ensemble names only models the organisation's policy allows
+	 * (models-several-models-per-turn REQ-MENS-001).
+	 *
+	 * @param array<string, mixed> $data The request data.
+	 *
+	 * @return array<string, mixed>|JSONResponse The data, or 400.
+	 */
+	private function ensembleChecked(array $data): array|JSONResponse {
+		if (array_key_exists('ensemble', $data) === false) {
+			return $data;
+		}
+
+		$uid      = (string)$this->userSession->getUser()?->getUID();
+		$ensemble = $this->records->ensemble(raw: $data['ensemble'], organisation: $this->referenceModels->organisationOf(uid: $uid));
+		if ($ensemble['error'] !== null) {
+			return new JSONResponse(data: ['error' => $ensemble['error']], statusCode: Http::STATUS_BAD_REQUEST);
+		}
+
+		$data['ensemble'] = $ensemble['ensemble'];
+		return $data;
+	}//end ensembleChecked()
+
+	/**
+	 * The 201 for a created agent, logged.
+	 *
+	 * @param \OCA\OpenRegister\Db\ObjectEntity $agent The created agent.
+	 *
+	 * @return JSONResponse 201 with the serialized agent.
+	 */
+	private function created($agent): JSONResponse {
+		$this->logger->info(
+			message: '[AgentsController] Agent created successfully',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'id' => $agent->getUuid(),
+				'organisation' => $agent->getOrganisation(),
+				'isPrivate' => ($agent->getObject()['isPrivate'] ?? null),
+			]
+		);
+
+		return new JSONResponse(data: $this->records->serialize(agent: $agent), statusCode: Http::STATUS_CREATED);
+	}//end created()
+
+	/**
+	 * The failure answer for a create that threw, logged.
+	 *
+	 * @param Exception $exception The failure.
+	 *
+	 * @return JSONResponse The failure status with its message.
+	 */
+	private function createFailed(Exception $exception): JSONResponse {
+		$error = $exception->getMessage();
+		$this->logger->error(
+			message: '[AgentsController] Failed to create agent',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $error, 'trace' => $exception->getTraceAsString()]
+		);
+
+		return new JSONResponse(data: ['error' => 'Failed to create agent: ' . $error], statusCode: $this->failureStatus(exception: $exception));
+	}//end createFailed()
 
 	/**
 	 * Update an existing agent.
@@ -398,18 +412,12 @@ class AgentsController extends Controller {
 			$userId = (string)$this->userSession->getUser()?->getUID();
 			$agent = $this->records->find(id: $id);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: ['error' => 'Agent not found'],
-					statusCode: Http::STATUS_NOT_FOUND
-				);
+				return $this->errorResponse(message: 'Agent not found', statusCode: Http::STATUS_NOT_FOUND);
 			}
 
 			// Owner-only modification guard (gate-7).
 			if ($this->agentAccess->canUserModifyAgent(agent: $agent, userId: $userId) === false) {
-				return new JSONResponse(
-					data: ['error' => 'You do not have permission to modify this agent'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->errorResponse(message: 'You do not have permission to modify this agent', statusCode: Http::STATUS_FORBIDDEN);
 			}
 
 			$data = $this->stripProtectedKeys(data: $this->request->getParams());
@@ -455,10 +463,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to update agent: ' . $e->getMessage()],
-				statusCode: $this->failureStatus(exception: $e)
-			);
+			return $this->errorResponse(message: 'Failed to update agent: ' . $e->getMessage(), statusCode: $this->failureStatus(exception: $e));
 		}//end try
 	}//end update()
 
@@ -500,26 +505,17 @@ class AgentsController extends Controller {
 		try {
 			$userId = $this->userSession->getUser()?->getUID();
 			if ($userId === null) {
-				return new JSONResponse(
-					data: ['error' => 'User not authenticated'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->errorResponse(message: 'User not authenticated', statusCode: Http::STATUS_FORBIDDEN);
 			}
 
 			$agent = $this->records->find(id: $id);
 			if ($agent === null) {
-				return new JSONResponse(
-					data: ['error' => 'Failed to delete agent'],
-					statusCode: Http::STATUS_BAD_REQUEST
-				);
+				return $this->errorResponse(message: 'Failed to delete agent', statusCode: Http::STATUS_BAD_REQUEST);
 			}
 
 			// Owner-only modification guard (gate-7).
 			if ($this->agentAccess->canUserModifyAgent(agent: $agent, userId: $userId) === false) {
-				return new JSONResponse(
-					data: ['error' => 'You do not have permission to delete this agent'],
-					statusCode: Http::STATUS_FORBIDDEN
-				);
+				return $this->errorResponse(message: 'You do not have permission to delete this agent', statusCode: Http::STATUS_FORBIDDEN);
 			}
 
 			$this->records->remove(id: $id);
@@ -548,10 +544,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to delete agent'],
-				statusCode: Http::STATUS_BAD_REQUEST
-			);
+			return $this->errorResponse(message: 'Failed to delete agent', statusCode: Http::STATUS_BAD_REQUEST);
 		}//end try
 	}//end destroy()
 
@@ -596,10 +589,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to retrieve statistics'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->errorResponse(message: 'Failed to retrieve statistics', statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end stats()
 
@@ -661,10 +651,7 @@ class AgentsController extends Controller {
 				]
 			);
 
-			return new JSONResponse(
-				data: ['error' => 'Failed to retrieve tools'],
-				statusCode: Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->errorResponse(message: 'Failed to retrieve tools', statusCode: Http::STATUS_INTERNAL_SERVER_ERROR);
 		}//end try
 	}//end tools()
 
@@ -750,4 +737,17 @@ class AgentsController extends Controller {
 		return (int)($paginated['total'] ?? 0);
 	}//end countAgents()
 
+	/**
+	 * A JSON `{error}` response with the given status.
+	 *
+	 * @param string $message    The error text.
+	 * @param int    $statusCode The HTTP status.
+	 *
+	 * @return JSONResponse The error response.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	private function errorResponse(string $message, int $statusCode): JSONResponse {
+		return new JSONResponse(data: ['error' => $message], statusCode: $statusCode);
+	}//end errorResponse()
 }//end class

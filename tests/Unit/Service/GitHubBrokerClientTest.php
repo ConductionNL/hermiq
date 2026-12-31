@@ -23,19 +23,20 @@ use OCA\Hermiq\Service\GitHubBrokerClient;
 use OCA\Hermiq\Service\GitHubCall;
 use OCA\Hermiq\Service\GitHubPublishRun;
 use OCA\Hermiq\Service\GitHubRepoTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * The GitHub broker client.
- *
- * @covers \OCA\Hermiq\Service\GitHubBrokerClient
- * @uses   \OCA\Hermiq\Service\BrokerCredential
- * @uses   \OCA\Hermiq\Service\GitHubCall
- * @uses   \OCA\Hermiq\Service\GitHubPublishRun
- * @uses   \OCA\Hermiq\Service\GitHubRepoTarget
  */
+#[CoversClass(\OCA\Hermiq\Service\GitHubBrokerClient::class)]
+#[UsesClass(\OCA\Hermiq\Service\BrokerCredential::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubPublishRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubRepoTarget::class)]
 final class GitHubBrokerClientTest extends TestCase {
 
 	/**

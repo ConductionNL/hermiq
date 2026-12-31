@@ -112,20 +112,7 @@ class AgentFeedbackStats
      */
     public function latestLowRatings(string $agentId): array
     {
-        $rows = [];
-        foreach ($this->loadFeedback(visibleAgents: [$agentId => ''], agentId: $agentId) as $row) {
-            $comment = trim((string) ($row['comment'] ?? ''));
-            if (($row['type'] ?? '') !== 'negative' || $comment === '') {
-                continue;
-            }
-
-            $rows[] = [
-                'comment'        => $comment,
-                'date'           => $row['@date'],
-                'conversationId' => (string) ($row['conversationId'] ?? ''),
-            ];
-        }
-
+        $rows = $this->lowRatingRows(agentId: $agentId);
         usort(
             $rows,
             static function (array $a, array $b): int {
@@ -136,6 +123,30 @@ class AgentFeedbackStats
         return array_slice($rows, 0, self::LOW_RATINGS_LIMIT);
 
     }//end latestLowRatings()
+
+    /**
+     * The negative ratings of an agent that carry a comment, unsorted.
+     *
+     * @param string $agentId The agent id.
+     *
+     * @return array<int, array{comment: string, date: mixed, conversationId: string}> The rows.
+     */
+    private function lowRatingRows(string $agentId): array
+    {
+        $rows = [];
+        foreach ($this->loadFeedback(visibleAgents: [$agentId => ''], agentId: $agentId) as $row) {
+            $comment = trim((string) ($row['comment'] ?? ''));
+            if (($row['type'] ?? '') === 'negative' && $comment !== '') {
+                $rows[] = [
+                    'comment'        => $comment,
+                    'date'           => $row['@date'],
+                    'conversationId' => (string) ($row['conversationId'] ?? ''),
+                ];
+            }
+        }
+
+        return $rows;
+    }//end lowRatingRows()
 
     /**
      * Feedback rows on the visible agents, paged to exhaustion.

@@ -32,15 +32,14 @@ use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IURLGenerator;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\PublicChat\PublicRetrievalService
- * @covers \OCA\Hermiq\Service\PublicChat\QuestionTerms
- * @covers \OCA\Hermiq\Service\PublicChat\ScopeSchemas
- */
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicRetrievalService::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\QuestionTerms::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\ScopeSchemas::class)]
 class PublicRetrievalServiceTest extends TestCase {
 
 	/**
@@ -203,15 +202,15 @@ class PublicRetrievalServiceTest extends TestCase {
 			'woonboot'          => [['id' => 'b', 'title' => 'Houseboat parking permit']],
 			'aanvragen'         => [['id' => 'b', 'title' => 'Houseboat parking permit']],
 		];
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('runAsAnonymous')->willReturnCallback(callback: fn (callable $op): mixed => $op());
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
 			callback: static fn (array $query): array => ['results' => ($byTerm[$query['_search']] ?? [])]
 		);
 		$service = new PublicRetrievalService(
 			objectService: $objects,
-			urls: $this->createMock(originalClassName: IURLGenerator::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			urls: $this->createMock(type: IURLGenerator::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$sources = $service->retrieve(
@@ -230,7 +229,7 @@ class PublicRetrievalServiceTest extends TestCase {
 	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-a-visitor-chats-without-signing-in-and-gets-answers-only-from-public-content-req-pubchat-002
 	 */
 	public function testAWholeRegisterScopeSearchesItsSchemas(): void {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('runAsAnonymous')->willReturnCallback(callback: fn (callable $op): mixed => $op());
 		$objects->method('searchObjectsPaginated')->willReturnCallback(
 			callback: function (array $query): array {
@@ -238,9 +237,9 @@ class PublicRetrievalServiceTest extends TestCase {
 				return ['results' => []];
 			}
 		);
-		$register = $this->createMock(originalClassName: Register::class);
+		$register = $this->createMock(type: Register::class);
 		$register->method('getSchemas')->willReturn(value: [91, 92]);
-		$registers = $this->createMock(originalClassName: RegisterMapper::class);
+		$registers = $this->createMock(type: RegisterMapper::class);
 		$registers->method('find')->willReturnCallback(
 			callback: static function (string|int $id) use ($register): Register {
 				if ($id === 'pub') {
@@ -250,10 +249,10 @@ class PublicRetrievalServiceTest extends TestCase {
 				throw new RuntimeException(message: 'no such register');
 			}
 		);
-		$logger  = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger  = $this->createMock(type: LoggerInterface::class);
 		$service = new PublicRetrievalService(
 			objectService: $objects,
-			urls: $this->createMock(originalClassName: IURLGenerator::class),
+			urls: $this->createMock(type: IURLGenerator::class),
 			logger: $logger,
 			scopeSchemas: new ScopeSchemas(registers: $registers, logger: $logger)
 		);
@@ -347,7 +346,7 @@ class PublicRetrievalServiceTest extends TestCase {
 		$entity->setUuid('obj-7');
 		$entity->setSchema('42');
 		$entity->setObject(['id' => 'payload-id', 'summary' => 'Ophalen op maandag.']);
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$searched = '';
 		$objects->method('runAsAnonymous')->willReturnCallback(
 			callback: static function (callable $op) use (&$searched): mixed {
@@ -364,8 +363,8 @@ class PublicRetrievalServiceTest extends TestCase {
 		);
 		$service = new PublicRetrievalService(
 			objectService: $objects,
-			urls: $this->createMock(originalClassName: IURLGenerator::class),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			urls: $this->createMock(type: IURLGenerator::class),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 
 		$sources = $service->retrieve(scope: [['register' => 'pub', 'schema' => '']], question: 'grofvuil ophalen');

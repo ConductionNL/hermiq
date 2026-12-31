@@ -398,7 +398,7 @@ final class FederatedStorePublisherWireTest extends TestCase {
 			}//end request()
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($broker);
 
 		// The commit is the engine's; the broker serves hermiq's own repository calls.
