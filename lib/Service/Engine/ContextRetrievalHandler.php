@@ -42,15 +42,10 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
-use OCA\Hermiq\Service\RetrievalScope\FileScopeResolver;
-use OCA\Hermiq\Service\RetrievalScope\ValidatedFileSet;
 use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
 use Exception;
-use OCA\Hermiq\Service\Chat\ScopedPassageSource;
 use OCA\Hermiq\Service\Chat\TurnScope;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
-use OCA\Hermiq\Service\Graph\GraphContextRetriever;
-use OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseRetrieval;
 use OCA\OpenRegister\Contract\SearchOptions;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
@@ -71,13 +66,8 @@ class ContextRetrievalHandler {
 	 *
 	 * @param ObjectService $objectService OpenRegister object search (public surface).
 	 * @param LoggerInterface $logger Logger.
-	 * @param GraphContextRetriever|null $graphRetriever The graph mode (knowledge-graph); null keeps graph mode on the keyword path.
-	 * @param AppRegisterScope|null $appScope The registers of an agent's app (agents-bound-to-their-app).
-	 * @param FileScopeResolver|null $fileScope The agent's file filters as a file set (memory-retrieval-scope).
-	 * @param ScopedPassageSource|null $scopedSource The passages of a turn scoped to a file or folder; null refuses such a turn.
-	 * @param ValidatedFileSet|null $validatedFiles The files carrying the validated tag (memory-retrieval-scope); null is no file.
-	 * @param KnowledgeBaseRetrieval|null $knowledgeBases The agent's knowledge bases (memory-knowledge-bases); null searches none.
-	 * @param VectorSearch|null $vectorSearch OpenRegister's vector facade (vector-rag); null keeps semantic and hybrid on the keyword path.
+	 * @param RetrievalSources $sources The optional collaborators (graph, app registers, file scopes,
+	 *                                 scoped passages, validated files, knowledge bases, vector search).
 	 *
 	 * @return void
 	 *
@@ -86,13 +76,7 @@ class ContextRetrievalHandler {
 	public function __construct(
 		private readonly ObjectService $objectService,
 		private readonly LoggerInterface $logger,
-		private readonly ?GraphContextRetriever $graphRetriever = null,
-		private readonly ?AppRegisterScope $appScope = null,
-		private readonly ?FileScopeResolver $fileScope = null,
-		private readonly ?ScopedPassageSource $scopedSource = null,
-		private readonly ?ValidatedFileSet $validatedFiles = null,
-		private readonly ?KnowledgeBaseRetrieval $knowledgeBases = null,
-		private readonly ?VectorSearch $vectorSearch = null,
+		private readonly RetrievalSources $sources = new RetrievalSources(),
 	) {
 	}//end __construct()
 
@@ -174,89 +158,142 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-3
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
-	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function searchContext(array $turn, bool $validated): array {
-		$query         = (string)$turn['query'];
-		$agent         = $turn['agent'];
-		$selectedViews = $turn['selectedViews'];
-		$ragSettings   = $turn['ragSettings'];
-		$speaker       = (string)$turn['speaker'];
-
 		$agentData = [];
-		if ($agent !== null) {
-			$agentData = $agent->getObject();
+		if ($turn['agent'] !== null) {
+			$agentData = $turn['agent']->getObject();
 		}
 
+		$this->logRetrievalStart(turn: $turn);
+
+		$run = $this->withFileScope(
+			run: $this->buildRun(turn: $turn, agentData: $agentData),
+			validated: $validated
+		);
+
+		try {
+			return $this->scopedRetrieval(run: $run, validated: $validated);
+		} catch (Exception $e) {
+			return $this->failedRetrieval(
+				error: $e,
+				fileFilters: ($agentData['ragFileFilters'] ?? null),
+				validated: $validated
+			);
+		}
+	}//end searchContext()
+
+	/**
+	 * Log the start of an unscoped retrieval.
+	 *
+	 * @param array $turn The turn: `query`, `agent` and `ragSettings`.
+	 *
+	 * @return void
+	 */
+	private function logRetrievalStart(array $turn): void {
 		$this->logger->info(
 			message: '[ContextRetrievalHandler] Retrieving context',
 			context: [
 				'file' => __FILE__,
 				'line' => __LINE__,
-				'query' => substr($query, 0, 100),
-				'hasAgent' => $agent !== null,
-				'ragSettings' => $ragSettings,
+				'query' => substr((string)$turn['query'], 0, 100),
+				'hasAgent' => $turn['agent'] !== null,
+				'ragSettings' => $turn['ragSettings'],
+			]
+		);
+	}//end logRetrievalStart()
+
+	/**
+	 * Build the run of a turn: query, speaker, agent data, settings and view filters.
+	 *
+	 * @param array                $turn      The turn: `query`, `speaker`, `selectedViews` and `ragSettings`.
+	 * @param array<string, mixed> $agentData The agent's object data (empty without an agent).
+	 *
+	 * @return array<string, mixed> The run.
+	 */
+	private function buildRun(array $turn, array $agentData): array {
+		return [
+			'query' => (string)$turn['query'],
+			'speaker' => (string)$turn['speaker'],
+			'agentData' => $agentData,
+			'settings' => $this->retrievalSettings(agentData: $agentData, ragSettings: $turn['ragSettings']),
+			'viewFilters' => $this->resolveViewFilters(
+				agentViews: ($agentData['views'] ?? []),
+				selectedViews: $turn['selectedViews']
+			),
+		];
+	}//end buildRun()
+
+	/**
+	 * Log a failed retrieval and return the empty context with its retrieval-scope record.
+	 *
+	 * @param Exception $error       The failure.
+	 * @param mixed     $fileFilters The agent's file filters, or null.
+	 * @param bool      $validated   Whether validated mode is on.
+	 *
+	 * @return array{text: string, sources: array<int, mixed>, retrievalScope: mixed} The empty context.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
+	 */
+	private function failedRetrieval(Exception $error, mixed $fileFilters, bool $validated): array {
+		$this->logger->error(
+			message: '[ContextRetrievalHandler] Failed to retrieve context',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'error' => $error->getMessage(),
 			]
 		);
 
-		$run = [
-			'query' => $query,
-			'speaker' => $speaker,
-			'agentData' => $agentData,
-			'settings' => $this->retrievalSettings(agentData: $agentData, ragSettings: $ragSettings),
-			'viewFilters' => $this->resolveViewFilters(
-				agentViews: ($agentData['views'] ?? []),
-				selectedViews: $selectedViews
+		return [
+			'text' => '',
+			'sources' => [],
+			'retrievalScope' => ValidatedMode::record(
+				fileFilters: $fileFilters,
+				validated: $validated,
+				floor: null,
+				passed: 0,
+				best: null
 			),
 		];
+	}//end failedRetrieval()
 
-		$run         = $this->withFileScope(run: $run, validated: $validated);
-		$fileFilters = ($agentData['ragFileFilters'] ?? null);
+	/**
+	 * Retrieve the in-scope candidates of a run, drop those under the validated-mode floor and collect the sources.
+	 *
+	 * @param array<string, mixed> $run       The run: query, speaker, agent data, settings and view filters.
+	 * @param bool                 $validated Whether validated mode is on.
+	 *
+	 * @return array{text: string, sources: array<int, mixed>, retrievalScope: mixed} The context.
+	 *
+	 * @throws Exception When the retrieval fails.
+	 *
+	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `ValidatedMode` is a stateless helper over the
+	 *   validated-mode constants (pure functions, no collaborators).
+	 */
+	private function scopedRetrieval(array $run, bool $validated): array {
+		$floor = self::validatedFloor(agentData: $run['agentData'], validated: $validated);
+		$found = $this->scopedCandidates(run: $run, validated: $validated);
+		$passing = ValidatedMode::aboveFloor(rows: $found['results'], floor: ($floor ?? 0.0));
+		$found['results'] = $passing['rows'];
+		$collected = (new RetrievalSourceCollector(settings: $run['settings']))->collect(found: $found);
+		$this->logRetrieved(run: $run, collected: $collected + ['rawResultsCount' => count($found['results'])]);
 
-		try {
-			$floor = self::validatedFloor(agentData: $agentData, validated: $validated);
-			$found = $this->scopedCandidates(run: $run, validated: $validated);
-			$passing = ValidatedMode::aboveFloor(rows: $found['results'], floor: ($floor ?? 0.0));
-			$found['results'] = $passing['rows'];
-			$collected = (new RetrievalSourceCollector(settings: $run['settings']))->collect(found: $found);
-			$this->logRetrieved(run: $run, collected: $collected + ['rawResultsCount' => count($found['results'])]);
-
-			return [
-				'text' => $collected['text'],
-				'sources' => $collected['sources'],
-				'retrievalScope' => ValidatedMode::record(
-					fileFilters: $fileFilters,
-					validated: $validated,
-					floor: $floor,
-					passed: count($collected['sources']),
-					best: $passing['best']
-				),
-			];
-		} catch (Exception $e) {
-			$this->logger->error(
-				message: '[ContextRetrievalHandler] Failed to retrieve context',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'error' => $e->getMessage(),
-				]
-			);
-
-			return [
-				'text' => '',
-				'sources' => [],
-				'retrievalScope' => ValidatedMode::record(
-					fileFilters: $fileFilters,
-					validated: $validated,
-					floor: null,
-					passed: 0,
-					best: null
-				),
-			];
-		}//end try
-	}//end searchContext()
+		return [
+			'text' => $collected['text'],
+			'sources' => $collected['sources'],
+			'retrievalScope' => ValidatedMode::record(
+				fileFilters: $run['agentData']['ragFileFilters'] ?? null,
+				validated: $validated,
+				floor: $floor,
+				passed: count($collected['sources']),
+				best: $passing['best']
+			),
+		];
+	}//end scopedRetrieval()
 
 	/**
 	 * The relevance floor of a validated turn; null when the agent is not in validated mode.
@@ -300,7 +337,7 @@ class ContextRetrievalHandler {
 	 *   validated-mode constants (pure functions, no collaborators).
 	 */
 	private function withFileScope(array $run, bool $validated): array {
-		$run['fileIds'] = $this->fileScope?->resolve(filters: ($run['agentData']['ragFileFilters'] ?? null));
+		$run['fileIds'] = $this->sources->fileScope?->resolve(filters: ($run['agentData']['ragFileFilters'] ?? null));
 		if ($validated === true) {
 			if ($run['settings']['searchMode'] === 'hybrid') {
 				$run['settings']['searchMode'] = 'semantic';
@@ -308,7 +345,7 @@ class ContextRetrievalHandler {
 
 			$run['settings']['include']['object'] = false;
 			$run['viewFilters'] = [];
-			$run['fileIds'] = ValidatedMode::fileSet(fileIds: $run['fileIds'], tagged: ($this->validatedFiles?->fileIds() ?? []));
+			$run['fileIds'] = ValidatedMode::fileSet(fileIds: $run['fileIds'], tagged: ($this->sources->validatedFiles?->fileIds() ?? []));
 		}
 
 		if ($run['fileIds'] === []) {
@@ -385,7 +422,7 @@ class ContextRetrievalHandler {
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
-	private static function withinFileScope(mixed $results, ?array $fileIds): mixed {
+	private static function withinFileScope(mixed $results, array|null $fileIds): mixed {
 		if ($fileIds === null || is_array($results) === false) {
 			return $results;
 		}
@@ -419,11 +456,11 @@ class ContextRetrievalHandler {
 			return;
 		}
 
-		if ($this->scopedSource === null) {
+		if ($this->sources->scopedSource === null) {
 			throw new TurnScopeException(status: 404);
 		}
 
-		$this->scopedSource->assertReadable(scope: $scope, speaker: $speaker);
+		$this->sources->scopedSource->assertReadable(scope: $scope, speaker: $speaker);
 	}//end assertScopeReadable()
 
 	/**
@@ -443,13 +480,13 @@ class ContextRetrievalHandler {
 	 */
 	private function scopedContext(array $scope, string $query, string $speaker, int $limit): array {
 		$context = ['text' => '', 'sources' => [], 'scoped' => true, 'noMatch' => ''];
-		if ($this->scopedSource === null) {
+		if ($this->sources->scopedSource === null) {
 			return $context;
 		}
 
-		$context['noMatch'] = $this->scopedSource->noMatchReply(scope: $scope);
+		$context['noMatch'] = $this->sources->scopedSource->noMatchReply(scope: $scope);
 		try {
-			$passages = $this->scopedSource->matching(scope: $scope, query: $query, speaker: $speaker, limit: max(1, $limit));
+			$passages = $this->sources->scopedSource->matching(scope: $scope, query: $query, speaker: $speaker, limit: max(1, $limit));
 		} catch (Throwable $e) {
 			$this->logger->error(
 				message: '[ContextRetrievalHandler] Failed to read the scope of the turn',
@@ -586,7 +623,7 @@ class ContextRetrievalHandler {
 			return null;
 		}
 
-		if ($this->vectorSearch === null) {
+		if ($this->sources->vectorSearch === null) {
 			$this->logger->info(
 				message: '[ContextRetrievalHandler] semantic/hybrid RAG mode requested without vector search wired; degrading to keyword search',
 				context: ['searchMode' => $searchMode]
@@ -594,7 +631,7 @@ class ContextRetrievalHandler {
 			return null;
 		}
 
-		return $this->vectorSearch->search(
+		return $this->sources->vectorSearch->search(
 			mode: $searchMode,
 			query: (string)$run['query'],
 			limit: $limit,
@@ -658,11 +695,11 @@ class ContextRetrievalHandler {
 	 * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-agent-answers-from-its-attached-knowledge-bases-req-kb-002
 	 */
 	private function knowledgeBaseRows(array $run): array {
-		if ($this->knowledgeBases === null) {
+		if ($this->sources->knowledgeBases === null) {
 			return [];
 		}
 
-		return $this->knowledgeBases->rows(
+		return $this->sources->knowledgeBases->rows(
 			agentData: $run['agentData'],
 			query: $run['query'],
 			speaker: (string)$run['speaker'],
@@ -718,10 +755,10 @@ class ContextRetrievalHandler {
 	private function graphContext(string $query, array $agentData, int $limit): ?array {
 		$reason = 'the agent has not enabled the knowledge graph';
 		$graph = null;
-		if (($agentData['graphEnabled'] ?? false) === true && $this->graphRetriever !== null) {
+		if (($agentData['graphEnabled'] ?? false) === true && $this->sources->graphRetriever !== null) {
 			$reason = 'the graph names no visible entity in the query';
 			try {
-				$graph = $this->graphRetriever->retrieve(query: $query, limit: $limit);
+				$graph = $this->sources->graphRetriever->retrieve(query: $query, limit: $limit);
 			} catch (Throwable $e) {
 				$reason = 'the graph could not be read: ' . $e->getMessage();
 			}
@@ -790,7 +827,7 @@ class ContextRetrievalHandler {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-apps-agent-answers-from-the-apps-data-first-req-appag-003
 	 */
 	private function searchScoped(string $query, int $limit, array $viewFilters, string $applicationSlug = ''): array {
-		if (empty($viewFilters) === true && trim($applicationSlug) !== '' && $this->appScope !== null) {
+		if (empty($viewFilters) === true && trim($applicationSlug) !== '' && $this->sources->appScope !== null) {
 			return $this->searchAppRegisters(query: $query, limit: $limit, applicationSlug: $applicationSlug);
 		}
 
@@ -876,7 +913,7 @@ class ContextRetrievalHandler {
 	 */
 	private function searchAppRegisters(string $query, int $limit, string $applicationSlug): array {
 		$hits = [];
-		foreach ($this->appScope?->registersFor(app: $applicationSlug) ?? [] as $register) {
+		foreach ($this->sources->appScope?->registersFor(app: $applicationSlug) ?? [] as $register) {
 			$results = $this->objectService->searchObjectsPaginated(
 				query: [
 					'_search' => $query,

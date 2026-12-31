@@ -62,6 +62,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) One injected collaborator per seam
  *   (skill service, maturity service, action auth, seed custody, user session,
  *   logger) plus the HTTP response/exception types every endpoint returns.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SkillMaturityController extends Controller {
 

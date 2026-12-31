@@ -45,6 +45,7 @@ use OCA\Hermiq\Service\BudgetService;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\Delegation\DelegatedRunStore;
 use OCA\Hermiq\Service\Delegation\ParallelDelegation;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\Hermiq\Tests\Unit\Service\Delegation\DelegatedRunsDouble;
 use OCP\BackgroundJob\IJobList;
 use OCP\Lock\ILockingProvider;
@@ -526,7 +527,7 @@ class DelegationServiceTest extends TestCase {
 		$scheduleService = $this->createMock(ScheduleService::class);
 		$scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with(
+			->with(OwnerRunArgs::matches(
 				$this->equalTo('alice'),
 				$this->equalTo('agent-b'),
 				$this->equalTo('do the thing'),
@@ -534,7 +535,7 @@ class DelegationServiceTest extends TestCase {
 				$this->equalTo(false),
 				$this->equalTo(true),
 				$this->anything()
-			)
+			))
 			->willReturn('sub-agent result');
 		$scheduleService->method('getLastRunId')->willReturn('run-sub-1');
 
@@ -899,6 +900,48 @@ class DelegationServiceTest extends TestCase {
 	}//end testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor()
 
 	/**
+	 * The sub-agent starts a new conversation holding only the delegated task,
+	 * and the parent's tool loop gets back only its final text.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sub-agent-delegation/spec.md
+	 */
+	public function testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText(): void {
+		$caller = $this->agent('agent-a', 'org-x', ['delegationAllowlist' => ['agent-b']]);
+		$target = $this->agent('agent-b', 'org-x');
+
+		$context = new DelegationContext();
+		$context->push(runId: 'run-a', agentId: 'agent-a', organisation: 'org-x', anchor: null);
+
+		// Positional: owner, agentId, prompt (2), ... continueSessionUuid (9).
+		$received        = null;
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$scheduleService->method('runAgentAsOwner')->willReturnCallback(
+			function (mixed ...$arguments) use (&$received): string {
+				$received = $arguments;
+				return 'the final answer';
+			}
+		);
+		$scheduleService->method('getLastRunId')->willReturn('run-sub-1');
+
+		$service = $this->service(
+			objectService: $this->objectService(['agent-a' => $caller, 'agent-b' => $target]),
+			delegationContext: $context,
+			scheduleService: $scheduleService,
+		);
+
+		$result = $service->delegate(callerAgentId: 'agent-a', targetAgentId: 'agent-b', task: 'summarise the file');
+
+		$this->assertSame('summarise the file', $received[2] ?? null, 'The sub-agent is handed the task alone.');
+		$this->assertNull($received[9] ?? null, 'No parent session is continued: the sub-agent starts a new conversation.');
+		$this->assertSame('the final answer', $result['result'] ?? null);
+		$this->assertArrayNotHasKey('toolCalls', $result);
+		$this->assertArrayNotHasKey('reasoning', $result);
+
+	}//end testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText()
+
+	/**
 	 * A target agent that cannot be resolved refuses with
 	 * `delegation_target_not_found` rather than throwing or crashing.
 	 *
@@ -1028,12 +1071,12 @@ class DelegationServiceTest extends TestCase {
 				return false;
 			}
 		);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (string $owner, string $agentId, string $prompt) use (&$log): string {
 				$log[] = 'run '.$agentId;
 				return $agentId.' did '.$prompt;
 			}
-		);
+		));
 		$schedule->method('getLastRunId')->willReturn('run-sub');
 		return $schedule;
 	}//end loggingSchedule()
@@ -1361,13 +1404,13 @@ class DelegationServiceTest extends TestCase {
 		$parallel = $this->parallelOver(runs: $runs);
 		$seen     = [];
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			static function (string $owner, string $agentId, string $prompt, string $organisation, bool $dryRun, bool $forceOwner) use ($context, &$seen): string {
 				$frame = $context->current();
 				$seen  = [$owner, $agentId, $prompt, $organisation, $forceOwner, $frame?->runId, $frame?->depth, $frame?->ancestorAgentIds];
 				return 'done it';
 			}
-		);
+		));
 		$schedule->method('getLastRunId')->willReturn('run-sub');
 		$service = $this->service(
 			objectService: $this->objectService(['agent-b' => $this->agent('agent-b', 'org-x')]),

@@ -27,17 +27,18 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unknown-object coverage for the skill marketplace routes.
- *
- * @covers \OCA\Hermiq\Controller\SkillMarketplaceController
- * @uses   \OCA\Hermiq\Controller\SkillInstallRun
- * @uses   \OCA\Hermiq\Controller\SkillGithubPublishRun
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillMarketplaceController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillInstallRun::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillGithubPublishRun::class)]
 class SkillMarketplaceControllerCoverageTest extends TestCase {
 
 	private SkillMarketplaceServiceInterface&MockObject $marketplace;

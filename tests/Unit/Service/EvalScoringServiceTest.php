@@ -63,6 +63,7 @@ class EvalScoringServiceTest extends TestCase {
 	 * `contains` passes when the substring is present, fails when absent.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-contains-case-passes
 	 */
 	public function testContainsSubstring(): void {
 		$service = $this->service();
@@ -119,6 +120,7 @@ class EvalScoringServiceTest extends TestCase {
 	 * A jsonPathEquals case over non-JSON output FAILS (not errors) — the run continues.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-jsonpathequals-case-with-malformed-output-fails-not-errors
 	 */
 	public function testJsonPathEqualsMalformedOutputFailsNotThrows(): void {
 		$result = $this->service()->score(
@@ -209,6 +211,27 @@ class EvalScoringServiceTest extends TestCase {
 		$this->assertNotNull($result['errorMessage']);
 
 	}//end testRubricUnparseableJudgeResponseFails()
+
+	/**
+	 * The judge object is read from the first `{` to the last `}`, across lines, so
+	 * a nested object or a brace inside the rationale does not cut it short.
+	 *
+	 * @return void
+	 */
+	public function testAJudgeObjectSpanningLinesWithNestedBracesIsReadWhole(): void {
+		$service = $this->service(
+			judge: "Verdict:\n{\"score\": 0.8,\n \"rationale\": \"kind {mostly}\", \"detail\": {\"tone\": 1}}\nDone."
+		);
+		$result = $service->score(
+			['expectationType' => 'rubric', 'rubric' => 'Is it polite?', 'rubricPassThreshold' => 0.7],
+			'Hello'
+		);
+
+		$this->assertTrue($result['passed']);
+		$this->assertSame(0.8, $result['score']);
+		$this->assertSame('kind {mostly}', $result['judgeRationale']);
+
+	}//end testAJudgeObjectSpanningLinesWithNestedBracesIsReadWhole()
 
 	/**
 	 * An unknown expectationType fails cleanly rather than throwing.

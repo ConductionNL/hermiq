@@ -177,11 +177,11 @@ final class AiFeatureBindingServiceOverviewTest extends TestCase {
 				return ['source' => 'organisation', 'allowed' => [], 'defaultModel' => ['provider' => 'ollama', 'model' => 'mistral']];
 			}
 		);
-		$lookup = $this->createMock(originalClassName: AiFeatureLookup::class);
+		$lookup = $this->createMock(type: AiFeatureLookup::class);
 		$lookup->expects($this->never())->method('findBySlug');
 		$resolver = new FeatureProviderResolver(
 			features: $lookup,
-			modelPolicy: $this->createMock(originalClassName: EffectiveModelPolicy::class),
+			modelPolicy: $this->createMock(type: EffectiveModelPolicy::class),
 			residency: new ProviderResidencyRegistry(appConfig: $this->config)
 		);
 

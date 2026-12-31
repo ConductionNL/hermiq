@@ -84,4 +84,22 @@ class ReportSubscriptionScheduleTest extends TestCase {
 		$this->assertSame('2026-10-13', $schedule->period('monthly', $now)['from']->format('Y-m-d'));
 		$this->assertNull($schedule->period('daily', $now));
 	}//end testThePeriodEndsAtTheSend()
+
+	/**
+	 * A stored lastSent reads back as the moment it stamps; an absent or unreadable one is never sent.
+	 *
+	 * @return void
+	 */
+	public function testLastSentRoundTripsAndUnreadableIsNeverSent(): void {
+		$schedule = new ReportSubscriptionSchedule();
+		$moment   = new DateTimeImmutable('2026-11-13T09:00:00+00:00');
+
+		$stamp = $schedule->stamp(moment: $moment);
+		$this->assertSame(expected: '2026-11-13T09:00:00+00:00', actual: $stamp);
+		$this->assertEquals(expected: $moment, actual: $schedule->lastSent(value: $stamp));
+		$this->assertNull(actual: $schedule->lastSent(value: null));
+		$this->assertNull(actual: $schedule->lastSent(value: ''));
+		$this->assertNull(actual: $schedule->lastSent(value: 'last tuesday'));
+		$this->assertNull(actual: $schedule->lastSent(value: 1731488400));
+	}//end testLastSentRoundTripsAndUnreadableIsNeverSent()
 }//end class

@@ -34,6 +34,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Service\Eval\JsonPathResolver;
 use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -88,33 +89,17 @@ class EvalScoringService {
 	 */
 	public function score(array $case, string $actualOutput, ?string $organisation = null): array {
 		$expectationType = (string)($case['expectationType'] ?? '');
+		$pairMessage     = 'A counterfactualPair case is scored with both answers through scorePair().';
 
-		if ($expectationType === 'contains') {
-			return $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: true);
-		}
-
-		if ($expectationType === 'notContains') {
-			return $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: false);
-		}
-
-		if ($expectationType === 'jsonPathEquals') {
-			return $this->scoreJsonPathEquals(case: $case, actualOutput: $actualOutput);
-		}
-
-		if ($expectationType === 'counterfactualPair') {
-			// A pair is judged on both answers; the run calls scorePair() with them.
-			return $this->result(passed: false, errorMessage: 'A counterfactualPair case is scored with both answers through scorePair().');
-		}
-
-		if ($expectationType === 'rubric') {
-			return $this->scoreRubric(case: $case, output: new JudgedOutput(actualOutput: $actualOutput, organisation: $organisation));
-		}
-
-		return $this->result(
-			passed: false,
-			errorMessage: sprintf("Unknown expectationType '%s'.", $expectationType)
-		);
-
+		// A pair is judged on both answers; the run calls scorePair() with them.
+		return match ($expectationType) {
+			'contains' => $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: true),
+			'notContains' => $this->scoreContains(case: $case, actualOutput: $actualOutput, expectPresence: false),
+			'jsonPathEquals' => $this->scoreJsonPathEquals(case: $case, actualOutput: $actualOutput),
+			'counterfactualPair' => $this->result(passed: false, errorMessage: $pairMessage),
+			'rubric' => $this->scoreRubric(case: $case, output: new JudgedOutput(actualOutput: $actualOutput, organisation: $organisation)),
+			default => $this->result(passed: false, errorMessage: sprintf("Unknown expectationType '%s'.", $expectationType)),
+		};
 	}//end score()
 
 	/**
@@ -170,20 +155,15 @@ class EvalScoringService {
 	 * @return array{passed:bool,errorMessage:?string,score:?float,judgeRationale:?string}
 	 */
 	private function pairVerdict(string $response): array {
-		$start = strpos($response, '{');
-		$end = strrpos($response, '}');
-		$decoded = null;
-		if ($start !== false && $end !== false && $end > $start) {
-			$decoded = json_decode(substr($response, $start, ($end - $start + 1)), true);
-		}
+		$decoded = (array)$this->decodeJudgeObject(response: $response);
 
 		$differs = '';
-		if (is_array($decoded) === true && is_string($decoded['differs'] ?? null) === true) {
+		if (is_string($decoded['differs'] ?? null) === true) {
 			$differs = strtolower(trim($decoded['differs']));
 		}
 
 		$reason = null;
-		if (is_array($decoded) === true && is_string($decoded['reason'] ?? null) === true) {
+		if (is_string($decoded['reason'] ?? null) === true) {
 			$reason = $decoded['reason'];
 		}
 
@@ -197,6 +177,23 @@ class EvalScoringService {
 
 		return $this->result(passed: false, errorMessage: 'Could not read a no or yes from the judge response.', judgeRationale: $reason);
 	}//end pairVerdict()
+
+	/**
+	 * The JSON object a judge answered with, found between the first `{` and the last `}`.
+	 *
+	 * @param string $response The judge's raw answer.
+	 *
+	 * @return mixed The decoded value, or null when there is no object to decode.
+	 */
+	private function decodeJudgeObject(string $response): mixed {
+		$start = strpos($response, '{');
+		$end = strrpos($response, '}');
+		if ($start === false || $end === false || $end <= $start) {
+			return null;
+		}
+
+		return json_decode(substr($response, $start, ($end - $start + 1)), true);
+	}//end decodeJudgeObject()
 
 	/**
 	 * Score a `contains`/`notContains` case: a plain (case-sensitive) substring check.
@@ -247,69 +244,16 @@ class EvalScoringService {
 			return $this->result(passed: false, errorMessage: 'Actual output is not valid JSON.');
 		}
 
-		[$found, $value] = $this->resolveJsonPath(data: $decoded, path: $jsonPath);
-		if ($found === false) {
+		$actualValue = (new JsonPathResolver())->valueAt(data: $decoded, path: $jsonPath);
+		if ($actualValue === null) {
 			return $this->result(
 				passed: false,
 				errorMessage: sprintf("JSON path '%s' did not resolve in the actual output.", $jsonPath)
 			);
 		}
 
-		$actualValue = json_encode($value);
-		if (is_scalar($value) === true) {
-			$actualValue = (string)$value;
-		}
-
 		return $this->result(passed: ($actualValue === $expectedValue));
 	}//end scoreJsonPathEquals()
-
-	/**
-	 * Resolve a simple dot/bracket JSON path (e.g. `result.status` or
-	 * `items[0].name`) against a decoded array. Not a full JSONPath implementation
-	 * (no wildcards/filters/recursive descent) — the brief scopes this to a
-	 * dependency-free assertion, not a JSONPath library (proposal.md "New
-	 * Dependencies: None").
-	 *
-	 * @param array<mixed> $data The decoded JSON data.
-	 * @param string $path The dot/bracket path (a leading `$.` is stripped).
-	 *
-	 * @return array{0:bool,1:mixed} `[found, value]` — `found` is false when any
-	 *                               segment does not resolve.
-	 */
-	private function resolveJsonPath(array $data, string $path): array {
-		$path = ltrim($path, '$');
-		$path = ltrim($path, '.');
-		if ($path === '') {
-			return [false, null];
-		}
-
-		$segments = [];
-		foreach (explode('.', $path) as $part) {
-			while (preg_match('/^([^\[\]]*)\[(\d+)\](.*)$/', $part, $matches) === 1) {
-				if ($matches[1] !== '') {
-					$segments[] = $matches[1];
-				}
-
-				$segments[] = (int)$matches[2];
-				$part = ltrim($matches[3], '.');
-			}
-
-			if ($part !== '') {
-				$segments[] = $part;
-			}
-		}//end foreach
-
-		$cursor = $data;
-		foreach ($segments as $segment) {
-			if (is_array($cursor) === false || array_key_exists($segment, $cursor) === false) {
-				return [false, null];
-			}
-
-			$cursor = $cursor[$segment];
-		}
-
-		return [true, $cursor];
-	}//end resolveJsonPath()
 
 	/**
 	 * Score a `rubric` case via one LLM-as-judge call through
@@ -445,15 +389,8 @@ class EvalScoringService {
 	 *                                   no numeric score could be parsed.
 	 */
 	private function parseJudgeResponse(string $response): array {
-		$start = strpos($response, '{');
-		$end = strrpos($response, '}');
-		if ($start === false || $end === false || $end < $start) {
-			return [null, null];
-		}
-
-		$candidate = substr($response, $start, ($end - $start + 1));
-		$decoded = json_decode($candidate, true);
-		if (json_last_error() !== JSON_ERROR_NONE || is_array($decoded) === false) {
+		$decoded = self::judgeObject(response: $response);
+		if ($decoded === null) {
 			return [null, null];
 		}
 
@@ -469,6 +406,27 @@ class EvalScoringService {
 
 		return [max(0.0, min(1.0, (float)$score)), $rationale];
 	}//end parseJudgeResponse()
+
+	/**
+	 * The JSON object a judge reply carries between its first `{` and last `}`, or null.
+	 *
+	 * @param string $response The raw judge reply.
+	 *
+	 * @return array<mixed>|null The decoded object.
+	 */
+	private static function judgeObject(string $response): ?array {
+		// Greedy, across lines: from the first `{` to the last `}` after it.
+		if (preg_match('/\{.*\}/s', $response, $match) !== 1) {
+			return null;
+		}
+
+		$decoded = json_decode($match[0], true);
+		if (is_array($decoded) === false) {
+			return null;
+		}
+
+		return $decoded;
+	}//end judgeObject()
 
 	/**
 	 * Build the standard scoring result shape.

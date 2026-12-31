@@ -30,17 +30,18 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Lenient result parsing and settings failures.
- *
- * @covers \OCA\Hermiq\Service\WebResearch\WebSearchClient
- * @covers \OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler
- * @uses   \OCA\Hermiq\Service\WebResearch\WebSearchRun
  */
+#[CoversClass(\OCA\Hermiq\Service\WebResearch\WebSearchClient::class)]
+#[CoversClass(\OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\WebResearch\WebSearchRun::class)]
 final class WebSearchResultParsingTest extends TestCase {
 
 	/**

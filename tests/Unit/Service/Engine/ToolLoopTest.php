@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolutionException;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\ToolSearchService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -147,6 +148,140 @@ class ToolLoopTest extends TestCase {
 	}//end testEmptyWhitelistYieldsNoToolsAtAll()
 
 	/**
+	 * A tools field that is absent, null-valued or only blank entries is an empty
+	 * grant list too: no functions, and no exception (a tool-less agent is a
+	 * legitimate conversational agent).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-empty-grants-yield-nothing
+	 */
+	public function testBlankGrantEntriesYieldNoToolsAtAll(): void {
+		$all = [
+			['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []],
+			['name' => 'openregister_search', 'mcpId' => 'openregister.schemas.search', 'description' => 'Search', 'parameters' => []],
+		];
+
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($all);
+		$loop = $this->loop(facade: $facade);
+
+		$this->assertSame([], $loop->listAgentFunctions(agent: $this->agent(tools: null)));
+		$this->assertSame([], $loop->listAgentFunctions(agent: $this->agent(tools: ['', '   ', "\t"])));
+
+	}//end testBlankGrantEntriesYieldNoToolsAtAll()
+
+	/**
+	 * The removed `HERMIQ_LEGACY_UNSCOPED_TOOLS` switch (tool-scope-security-default)
+	 * no longer widens an empty grant list, wherever it is set, and nothing in lib/
+	 * reads it any more.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-no-environment-variable-can-widen-it
+	 */
+	public function testNoEnvironmentVariableWidensAnEmptyGrant(): void {
+		$all = [
+			['name' => 'openregister_search', 'mcpId' => 'openregister.schemas.search', 'description' => 'Search', 'parameters' => []],
+		];
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($all);
+		$loop = $this->loop(facade: $facade);
+
+		$name = 'HERMIQ_LEGACY_UNSCOPED_TOOLS';
+		putenv($name . '=1');
+		$_ENV[$name]    = '1';
+		$_SERVER[$name] = '1';
+		try {
+			$this->assertSame([], $loop->listAgentFunctions(agent: $this->agent(tools: [])));
+		} finally {
+			putenv($name);
+			unset($_ENV[$name], $_SERVER[$name]);
+		}
+
+		$lib   = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(dirname(__DIR__, 4) . '/lib', \FilesystemIterator::SKIP_DOTS));
+		$found = [];
+		foreach ($lib as $file) {
+			if ($file->getExtension() === 'php' && str_contains((string) file_get_contents($file->getPathname()), $name) === true) {
+				$found[] = $file->getPathname();
+			}
+		}
+
+		$this->assertSame([], $found, 'no lib/ code may read the removed whole-catalog switch');
+
+	}//end testNoEnvironmentVariableWidensAnEmptyGrant()
+
+	/**
+	 * Discovery is not a route to invocation: a tool the agent can see listed but was
+	 * not granted is not in the turn's functions and not in the granted set, so a
+	 * call to it meets the same refusal as a call to a tool that does not exist
+	 * (UnofferedToolCall).
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tool-discovery-and-access-requests/spec.md#scenario-a-discovered-tool-is-still-refused
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-an-agents-tool-allowlist-restricts-the-turns-available-functions
+	 */
+	public function testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted(): void {
+		$granted    = ['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []];
+		$discovered = ['name' => 'shillinq_submitVat', 'mcpId' => 'shillinq.vat_return.submit', 'description' => 'Submit', 'parameters' => []];
+
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturnCallback(
+			static fn (array $whitelist): array => array_values(
+				array_filter([$granted, $discovered], static fn (array $tool): bool => in_array($tool['mcpId'], $whitelist, true))
+			)
+		);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturn(30);
+		$search = new ToolSearchService();
+		$loop   = new ToolLoop($facade, new NullLogger(), new ToolGrantResolver(), $search, $this->createMock(ApprovalService::class), $appConfig);
+
+		$functions = $loop->listAgentFunctions(agent: $this->agent(tools: ['decidesk.meeting.search']));
+
+		$this->assertSame(['decidesk.meeting.search'], array_column($functions, 'mcpId'));
+		$this->assertTrue($search->isGranted(id: 'decidesk.meeting.search'));
+		$this->assertFalse($search->isGranted(id: 'shillinq.vat_return.submit'));
+		$this->assertFalse($search->isGranted(id: 'no.such.tool'));
+
+	}//end testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted()
+
+	/**
+	 * An agent whose allowlist names recallMemory but not rememberMemory or
+	 * forgetMemory is offered only the read: the memory write tools are not in the
+	 * turn's functions although the catalogue carries them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-memory/spec.md#scenario-an-org-denies-an-agent-write-access-to-memory
+	 */
+	public function testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall(): void {
+		$catalog = [
+			['name' => 'hermiq_recallMemory', 'mcpId' => 'hermiq.recallMemory', 'description' => 'Recall', 'parameters' => []],
+			['name' => 'hermiq_rememberMemory', 'mcpId' => 'hermiq.rememberMemory', 'description' => 'Remember', 'parameters' => []],
+			['name' => 'hermiq_forgetMemory', 'mcpId' => 'hermiq.forgetMemory', 'description' => 'Forget', 'parameters' => []],
+			['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []],
+		];
+		$facade  = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturnCallback(
+			static fn (array $whitelist): array => array_values(
+				array_filter($catalog, static fn (array $tool): bool => in_array($tool['mcpId'], $whitelist, true))
+			)
+		);
+
+		$offered = array_column(
+			$this->loop(facade: $facade)->listAgentFunctions(agent: $this->agent(tools: ['hermiq.recallMemory', 'decidesk.meeting.search'])),
+			'mcpId'
+		);
+
+		$this->assertContains('hermiq.recallMemory', $offered);
+		$this->assertNotContains('hermiq.rememberMemory', $offered);
+		$this->assertNotContains('hermiq.forgetMemory', $offered);
+
+	}//end testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall()
+
+	/**
 	 * A non-empty whitelist is passed through to listTools(); bare legacy ids
 	 * are additionally expanded with the openregister. prefix.
 	 *
@@ -175,6 +310,8 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-engine-port/tasks.md#task-3-2
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-an-agents-tool-allowlist-restricts-the-turns-available-functions
 	 */
 	public function testSelectedToolsIntersectWhitelist(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);
@@ -322,6 +459,7 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-a-turn-that-cannot-be-governed-fails-loudly-and-is-never-silently-tool-less
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-an-empty-resolved-tool-set-raises-rather-than-running-text-only
 	 */
 	public function testGrantsResolvingToNoToolsRaise(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);
@@ -464,7 +602,7 @@ class ToolLoopTest extends TestCase {
 		$facade = $this->createMock(ToolRegistryFacade::class);
 		$loop = $this->loop(facade: $facade);
 
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor]);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor]));
 
 		$this->assertCount(1, $infos);
 		$info = $infos[0];
@@ -509,7 +647,7 @@ class ToolLoopTest extends TestCase {
 		];
 
 		$loop = $this->loop(facade: $this->createMock(ToolRegistryFacade::class));
-		$infos = $loop->buildFunctionInfos(functions: $functions);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: $functions));
 
 		$this->assertCount(2, $infos);
 		$this->assertSame('demo_bare', $infos[0]->name);
@@ -615,7 +753,7 @@ class ToolLoopTest extends TestCase {
 		$facade->expects($this->never())->method('invokeTool');
 
 		$loop = $this->loop(facade: $facade);
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true));
 
 		$invoker = $infos[0]->instance;
 		$encoded = $invoker->demo_create(name: 'x');
@@ -648,7 +786,7 @@ class ToolLoopTest extends TestCase {
 		$facade->expects($this->once())->method('invokeTool')->willReturn(['result' => [], 'isError' => false]);
 
 		$loop = $this->loop(facade: $facade);
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor], dryRun: true);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], dryRun: true));
 
 		$infos[0]->instance->pipelinq_searchLeads(query: 'x');
 
@@ -683,7 +821,7 @@ class ToolLoopTest extends TestCase {
 		$facade->expects($this->never())->method('invokeTool');
 
 		$loop = $this->loop(facade: $facade);
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true));
 
 		$decoded = json_decode($infos[0]->instance->hermiq_webFetch(url: 'https://example.com'), true);
 
@@ -811,4 +949,21 @@ class ToolLoopTest extends TestCase {
 		);
 
 	}//end testARegisterUpdateNeedsTheSchemasWriteGrant()
+
+	/**
+	 * A tool surface over the given descriptors, with the trace and dry-run flag set.
+	 *
+	 * @param array                  $functions The flattened descriptors.
+	 * @param RunTraceCollector|null $trace     The trace collector.
+	 * @param bool                   $dryRun    Whether the turn is a dry run.
+	 *
+	 * @return ToolSurfaceRun
+	 */
+	private static function surface(array $functions, ?RunTraceCollector $trace=null, bool $dryRun=false): ToolSurfaceRun {
+		$surface            = new ToolSurfaceRun();
+		$surface->functions = $functions;
+		$surface->trace     = $trace;
+		$surface->dryRun    = $dryRun;
+		return $surface;
+	}//end surface()
 }//end class

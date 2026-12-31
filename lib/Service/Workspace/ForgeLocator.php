@@ -50,6 +50,13 @@ class ForgeLocator {
 	public const DEFAULT_BASE_URL = 'https://github.com';
 
 	/**
+	 * The refusal shown when the egress policy denies the forge.
+	 *
+	 * @var string
+	 */
+	private const EGRESS_DENIED_MESSAGE = 'The egress policy does not allow this run to reach the forge.';
+
+	/**
 	 * A forge-relative slug: `owner/name`, nothing else.
 	 *
 	 * @var string
@@ -111,21 +118,31 @@ class ForgeLocator {
 			$base = self::DEFAULT_BASE_URL;
 		}
 
+		$this->assertReachable(base: $base);
+
+		return $base . '/' . $slug . '.git';
+	}//end cloneUrl()
+
+	/**
+	 * Refuse a forge base URL the egress policy does not allow.
+	 *
+	 * @param string $base The forge base URL.
+	 *
+	 * @return void
+	 *
+	 * @throws WorkspaceException When the egress policy denies the forge.
+	 */
+	private function assertReachable(string $base): void {
 		$config = $this->settings->getWebResearchSettingsOnly();
-		$verdict = $this->guard->assertSafe(
+		$allowed = $this->guard->assertSafe(
 			url: $base . '/',
 			isAdminConfiguredEndpoint: false,
 			allowlist: (array)($config['fetchAllowlist'] ?? []),
 			denylist: (array)($config['fetchDenylist'] ?? []),
 			allowInsecureHttp: false
-		);
-		if ($verdict['allowed'] !== true) {
-			throw new WorkspaceException(
-				errorCode: WorkspaceException::EGRESS_DENIED,
-				message: 'The egress policy does not allow this run to reach the forge.'
-			);
+		)['allowed'];
+		if ($allowed !== true) {
+			throw new WorkspaceException(errorCode: WorkspaceException::EGRESS_DENIED, message: self::EGRESS_DENIED_MESSAGE);
 		}
-
-		return $base . '/' . $slug . '.git';
-	}//end cloneUrl()
+	}//end assertReachable()
 }//end class

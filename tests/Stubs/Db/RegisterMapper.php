@@ -37,25 +37,12 @@ class RegisterMapper {
 	 * (openregister lib/Db/RegisterMapper.php), used by the agentflow
 	 * retirement prune to unlink a deleted schema id.
 	 *
-	 * @param int|null $limit Maximum rows.
-	 * @param int|null $offset First row.
 	 * @param array<string,mixed>|null $filters Column filters.
-	 * @param array<int,mixed>|null $searchConditions Search conditions.
-	 * @param array<string,mixed>|null $searchParams Search parameters.
-	 * @param bool $_rbac Whether RBAC applies.
 	 * @param bool $_multitenancy Whether multi-tenancy applies.
 	 *
 	 * @return Register[] The registers.
 	 */
-	public function findAll(
-		?int $limit = null,
-		?int $offset = null,
-		?array $filters = [],
-		?array $searchConditions = [],
-		?array $searchParams = [],
-		bool $_rbac = true,
-		bool $_multitenancy = true,
-	): array {
+	public function findAll(array|null $filters=[], bool $_multitenancy=true): array {
 		return [];
 	}//end findAll()
 

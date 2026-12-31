@@ -22,6 +22,7 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\HandoffTools;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\CustomTool\CustomToolService;
 use OCA\Hermiq\Service\DelegationService;
@@ -39,22 +40,23 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use stdClass;
 
-/**
- * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
- * @covers \OCA\Hermiq\Mcp\HandoffTools
- * @uses   \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
- * @uses   \OCA\Hermiq\Mcp\NativeToolCall
- * @uses   \OCA\Hermiq\Mcp\ToolErrorEnvelope
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses   \OCA\Hermiq\Mcp\AgentMemoryTools
- * @uses   \OCA\Hermiq\Service\Research\ResearchTool
- */
+#[CoversClass(\OCA\Hermiq\Mcp\HermiqToolProvider::class)]
+#[CoversClass(\OCA\Hermiq\Mcp\HandoffTools::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CodeSandboxToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\ToolErrorEnvelope::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\AgentMemoryTools::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\PimToolRouter::class)]
 final class HermiqToolProviderRemainingRoutesTest extends TestCase {
 
 	/**
@@ -97,10 +99,12 @@ final class HermiqToolProviderRemainingRoutesTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$this->container,
 			$this->createMock(CourseRecommendationEngine::class),

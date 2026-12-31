@@ -54,6 +54,7 @@ use OCA\Hermiq\Kernel\Contracts\ContextAgentInteractionServiceInterface;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
 use OCA\Hermiq\Service\ContextAgent\ConfirmationActor;
 use OCA\Hermiq\Service\Engine\Engine;
+use OCA\Hermiq\Service\Engine\EngineTurnRequest;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -178,6 +179,39 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 			throw new ProcessingException('Hermiq ContextAgent requires a non-empty message.');
 		}
 
+		$agent = $this->runnableAgent(userId: $userId);
+		$agentId = (string)$agent->getUuid();
+		$conversation = $this->resolveConversation(conversationToken: $conversationToken, userId: $userId, agentId: $agentId);
+
+		// Confirmation (0/1) → approval-gate decision on the user's pending Approval
+		// for this agent. A no-op when confirmation is absent or no such approval
+		// exists (the common single-turn case).
+		$confirmationOutcome = $this->applyConfirmation(
+			confirmation: $confirmation,
+			actor: new ConfirmationActor(userId: $userId, agentId: $agentId)
+		);
+
+		$result = $this->runTurn(conversation: $conversation, turn: ['userId' => $userId, 'agentId' => $agentId, 'input' => $input]);
+		$this->audit(object: $conversation, status: 'ok', summary: $confirmationOutcome, agentId: $agentId);
+
+		return [
+			'output' => (string)$result['message'],
+			'conversation_token' => (string)$conversation->getUuid(),
+			'actions' => $this->buildActions(agent: $agent),
+		];
+	}//end interact()
+
+	/**
+	 * The agent to run the turn with, once the organisation's kill-switch is known
+	 * to be off.
+	 *
+	 * @param string $userId The task user.
+	 *
+	 * @return ObjectEntity The agent.
+	 *
+	 * @throws ProcessingException When no agent is available or the kill-switch is engaged.
+	 */
+	private function runnableAgent(string $userId): ObjectEntity {
 		$agent = $this->resolveAgent(userId: $userId);
 		if ($agent === null) {
 			throw new ProcessingException(
@@ -185,66 +219,40 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 			);
 		}
 
-		$agentId = (string)$agent->getUuid();
-
 		// GATE — org kill-switch (EU-AI-Act Art. 14 / governance differentiator).
-		$organisation = (string)($agent->getOrganisation() ?? '');
-		if ($this->tenantKillSwitch->isOrganisationEngaged(organisation: $organisation) === true) {
-			$this->audit(object: $agent, status: 'skipped_killswitch', summary: '', agentId: $agentId);
+		if ($this->tenantKillSwitch->isOrganisationEngaged(organisation: (string)($agent->getOrganisation() ?? '')) === true) {
+			$this->audit(object: $agent, status: 'skipped_killswitch', summary: '', agentId: (string)$agent->getUuid());
 			throw new ProcessingException('Hermiq kill-switch is engaged for this organisation; the agent will not run.');
 		}
 
-		$conversation = $this->resolveConversation(
-			conversationToken: $conversationToken,
-			userId: $userId,
-			agentId: $agentId
-		);
+		return $agent;
+	}//end runnableAgent()
+
+	/**
+	 * Run one governed turn through Hermiq's engine (its own allowlist-gated tool
+	 * loop executes inline). A failed turn is audited and logged.
+	 *
+	 * @param ObjectEntity                                          $conversation The conversation.
+	 * @param array{userId: string, agentId: string, input: string} $turn         Who runs which message.
+	 *
+	 * @return array<string, mixed> The engine's result.
+	 *
+	 * @throws ProcessingException When the engine turn fails.
+	 */
+	private function runTurn(ObjectEntity $conversation, array $turn): array {
 		$conversationId = (string)$conversation->getUuid();
-
-		// Confirmation (0/1) → approval-gate decision on the user's pending Approval
-		// for this agent. A no-op when confirmation is absent or no such approval
-		// exists (the common single-turn case).
-		$confirmationOutcome = $this->applyConfirmation(
-			confirmation: $confirmation,
-			actor: new ConfirmationActor(
-				userId: $userId,
-				agentId: $agentId
-			)
-		);
-
-		// Run one governed turn through Hermiq's engine (its own allowlist-gated tool
-		// loop executes inline).
 		try {
-			$result = $this->engine->processMessage(
-				conversationId: $conversationId,
-				userId: $userId,
-				userMessage: $input
-			);
+			$request = new EngineTurnRequest(conversationId: $conversationId, userId: $turn['userId'], userMessage: $turn['input']);
+			return $this->engine->processMessage(request: $request);
 		} catch (Throwable $e) {
-			$this->audit(object: $conversation, status: 'error', summary: $e->getMessage(), agentId: $agentId);
+			$this->audit(object: $conversation, status: 'error', summary: $e->getMessage(), agentId: $turn['agentId']);
 			$this->logger->warning(
 				message: '[ContextAgentInteractionService] Engine turn failed',
 				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
 			);
 			throw new ProcessingException('Hermiq ContextAgent turn failed: ' . $e->getMessage(), 0, $e);
 		}
-
-		$output = (string)$result['message'];
-
-		$this->audit(
-			object: $conversation,
-			status: 'ok',
-			summary: $confirmationOutcome,
-			agentId: $agentId
-		);
-
-		return [
-			'output' => $output,
-			'conversation_token' => $conversationId,
-			'actions' => $this->buildActions(agent: $agent),
-		];
-
-	}//end interact()
+	}//end runTurn()
 
 	/**
 	 * Resolve the agent that serves ContextAgent interactions: the configured
@@ -256,26 +264,50 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	 * @return ObjectEntity|null The agent, or null when none is available.
 	 */
 	private function resolveAgent(string $userId): ?ObjectEntity {
+		return $this->configuredAgent() ?? $this->firstAccessibleAgent(userId: $userId);
+	}//end resolveAgent()
+
+	/**
+	 * The agent named in app configuration, or null when none is named or it cannot be found.
+	 *
+	 * @return ObjectEntity|null The agent.
+	 */
+	private function configuredAgent(): ObjectEntity|null {
 		$configured = $this->appConfig->getValueString(AppIdentity::APP_ID, self::AGENT_CONFIG_KEY, '');
-		if ($configured !== '') {
-			// _rbac false: this agent was named in app configuration for every user,
-			// and new agents are private by default, so the Agent read rule
-			// (hermiq#976) would hide it from everyone but its owner. The fallback
-			// below stays under the caller's own read rule.
-			$agent = $this->objectService->find(
-				id: $configured,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false
-			);
-			if ($agent instanceof ObjectEntity) {
-				return $agent;
-			}
+		if ($configured === '') {
+			return null;
 		}
 
-		// The fallback is decided by AgentAccessService::canUserAccessAgent(), not by
-		// the read rule alone (REQ-AGSHARE-002): a task usually runs in the background
-		// without a user session, so there is no caller for the read rule to apply
-		// to, and the session saved below binds this agent to the task user.
+		// _rbac false: this agent was named in app configuration for every user,
+		// and new agents are private by default, so the Agent read rule
+		// (hermiq#976) would hide it from everyone but its owner. The fallback
+		// stays under the caller's own read rule.
+		$agent = $this->objectService->find(
+			id: $configured,
+			options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
+			_rbac: false
+		);
+
+		if ($agent instanceof ObjectEntity) {
+			return $agent;
+		}
+
+		return null;
+	}//end configuredAgent()
+
+	/**
+	 * The first active agent the task user may use, or null.
+	 *
+	 * The fallback is decided by AgentAccessService::canUserAccessAgent(), not by
+	 * the read rule alone (REQ-AGSHARE-002): a task usually runs in the background
+	 * without a user session, so there is no caller for the read rule to apply
+	 * to, and the session saved below binds this agent to the task user.
+	 *
+	 * @param string $userId The task user.
+	 *
+	 * @return ObjectEntity|null The agent.
+	 */
+	private function firstAccessibleAgent(string $userId): ObjectEntity|null {
 		$agents = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::AGENT_SCHEMA)
@@ -290,7 +322,7 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 		}
 
 		return null;
-	}//end resolveAgent()
+	}//end firstAccessibleAgent()
 
 	/**
 	 * Resolve the conversation for this interaction: reuse the token's conversation
@@ -358,42 +390,40 @@ class ContextAgentInteractionService implements ContextAgentInteractionServiceIn
 	 *                'confirmation:approved' or 'confirmation:denied'.
 	 */
 	private function applyConfirmation(?int $confirmation, ConfirmationActor $actor): string {
-		$userId = $actor->userId;
-		$agentId = $actor->agentId;
 		if ($confirmation === null) {
 			return 'no-confirmation';
 		}
 
-		$pending = $this->approvalInbox->listPendingForReviewer(uid: $userId);
-		$match = null;
-		foreach ($pending as $record) {
-			if (($record['agentId'] ?? '') === $agentId) {
-				$match = $record;
-				break;
-			}
-		}
-
-		if ($match === null) {
-			return 'confirmation:no-pending';
-		}
-
-		$approval = $this->approvalService->loadApproval(uuid: (string)$match['id']);
+		$approval = $this->pendingApproval(actor: $actor);
 		if ($approval === null) {
 			return 'confirmation:no-pending';
 		}
 
 		if ($confirmation >= 1) {
-			$this->approvalService->approve(approval: $approval, deciderUid: $userId);
+			$this->approvalService->approve(approval: $approval, deciderUid: $actor->userId);
 			return 'confirmation:approved';
 		}
 
-		$this->approvalService->deny(
-			approval: $approval,
-			deciderUid: $userId,
-			reason: 'Denied via ContextAgent confirmation'
-		);
+		$this->approvalService->deny(approval: $approval, deciderUid: $actor->userId, reason: 'Denied via ContextAgent confirmation');
 		return 'confirmation:denied';
 	}//end applyConfirmation()
+
+	/**
+	 * The first approval the person may decide that is pending for this agent, or null.
+	 *
+	 * @param ConfirmationActor $actor The person and agent a confirmation is applied for.
+	 *
+	 * @return ObjectEntity|null The pending approval.
+	 */
+	private function pendingApproval(ConfirmationActor $actor): ObjectEntity|null {
+		foreach ($this->approvalInbox->listPendingForReviewer(uid: $actor->userId) as $record) {
+			if (($record['agentId'] ?? '') === $actor->agentId) {
+				return $this->approvalService->loadApproval(uuid: (string)$record['id']);
+			}
+		}
+
+		return null;
+	}//end pendingApproval()
 
 	/**
 	 * Build the `actions` output: the agent's tool allowlist plus a note that the

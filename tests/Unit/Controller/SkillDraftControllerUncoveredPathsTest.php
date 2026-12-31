@@ -42,6 +42,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -50,12 +52,12 @@ use RuntimeException;
 /**
  * List, edit-content and missing-draft answers of SkillDraftController.
  *
- * @covers \OCA\Hermiq\Controller\SkillDraftController
- * @uses   \OCA\Hermiq\Controller\DraftRejection
- * @uses   \OCA\Hermiq\Controller\SkillOwnership
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillDraftController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\DraftRejection::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillOwnership::class)]
 final class SkillDraftControllerUncoveredPathsTest extends TestCase {
 
 	/**

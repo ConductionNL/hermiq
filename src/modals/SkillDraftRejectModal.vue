@@ -49,13 +49,13 @@
 		</div>
 		<template #actions>
 			<NcButton
-				type="error"
+				variant="error"
 				:disabled="busy"
 				:aria-label="t('hermiq', 'Confirm the rejection')"
 				@click="$emit('reject', { note, rejectedLearningRefs: marked })">
 				{{ busy ? t('hermiq', 'Rejecting…') : t('hermiq', 'Reject draft') }}
 			</NcButton>
-			<NcButton type="tertiary" :disabled="busy" @click="$emit('close')">
+			<NcButton variant="tertiary" :disabled="busy" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
 		</template>

@@ -32,19 +32,23 @@ use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Session lifetime, session budget and the end of a session workspace.
- *
- * @covers \OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider
- * @uses \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
- * @uses \OCA\Hermiq\Service\Workspace\GitRunner
- * @uses \OCA\Hermiq\Service\Workspace\GitCommand
- * @uses \OCA\Hermiq\Service\Workspace\GitProcess
- * @uses \OCA\Hermiq\Service\Workspace\CheckoutRequest
- * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitCommand::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitProcess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\CheckoutRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceBudget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceReaper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceTree::class)]
 final class ServerSideWorkspaceProviderSessionTest extends TestCase {
 
 	private const SESSION = 'session:agent-1:conv-1:alice';

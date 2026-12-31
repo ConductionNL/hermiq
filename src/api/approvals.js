@@ -115,6 +115,10 @@ export async function releaseApproval(approvalId, edits = {}) {
 	return response.data
 }
 
+/**
+ *
+ * @param {string} organisation
+ */
 export async function getKillSwitch(organisation) {
 	const response = await axios.get(
 		generateUrl(`${TENANT_CONTROL_BASE}/${organisation}`),

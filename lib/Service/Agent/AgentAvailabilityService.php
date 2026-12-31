@@ -32,10 +32,6 @@ use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -45,6 +41,8 @@ use Throwable;
  * Switch an agent, read its state, count its schedules.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+ *
+ * @psalm-api Reached through AgentAvailabilityServiceInterface, so psalm sees no caller of its public methods.
  */
 class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 
@@ -54,24 +52,9 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	public const AUDIT_ACTION = 'agent.availability';
 
 	/**
-	 * Register slug.
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * Agent schema slug.
-	 */
-	private const AGENT_SCHEMA = 'agent';
-
-	/**
-	 * Schedule schema slug.
-	 */
-	private const SCHEDULE_SCHEMA = 'schedule';
-
-	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService OpenRegister objects.
+	 * @param AgentRecords $records The agent and its schedules in OpenRegister.
 	 * @param AgentAccessService $agentAccess Who may read and modify an agent.
 	 * @param IGroupManager $groupManager Instance admin check.
 	 * @param OrganisationMapper $organisationMapper Organisation owner check.
@@ -79,7 +62,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @param LoggerInterface $logger Logger.
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
+		private readonly AgentRecords $records,
 		private readonly AgentAccessService $agentAccess,
 		private readonly IGroupManager $groupManager,
 		private readonly OrganisationMapper $organisationMapper,
@@ -105,6 +88,28 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
 	 */
 	public function switchAgent(string $agentId, bool $active, string $reason, string $actorUid): ObjectEntity {
+		$agent = $this->agentToSwitch(agentId: $agentId, actorUid: $actorUid);
+		$fields = [
+			'active' => $active,
+			'availabilityChangedBy' => $actorUid,
+			'availabilityChangedAt' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c'),
+			'availabilityReason' => $this->switchReason(active: $active, reason: $reason),
+		];
+
+		return $this->recordSwitch(agent: $agent, change: ['agentId' => $agentId, 'fields' => $fields]);
+	}//end switchAgent()
+
+	/**
+	 * The agent to switch, once it exists and the actor may modify it.
+	 *
+	 * @param string $agentId  The agent UUID.
+	 * @param string $actorUid The user switching it.
+	 *
+	 * @return ObjectEntity The agent.
+	 *
+	 * @throws RuntimeException With code 404 when the agent is not found and 403 when the actor may not switch it.
+	 */
+	private function agentToSwitch(string $agentId, string $actorUid): ObjectEntity {
 		$agent = $this->findAgent(agentId: $agentId);
 		if ($agent === null) {
 			throw new RuntimeException('Agent not found', 404);
@@ -114,45 +119,56 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 			throw new RuntimeException('Only the agent owner or an admin of its organisation may switch it.', 403);
 		}
 
+		return $agent;
+	}//end agentToSwitch()
+
+	/**
+	 * The trimmed reason for a switch, null when empty; switching off needs one.
+	 *
+	 * @param bool   $active Whether the agent is being switched on.
+	 * @param string $reason The reason as given.
+	 *
+	 * @return string|null
+	 *
+	 * @throws RuntimeException With code 400 when an agent is switched off without a reason.
+	 */
+	private function switchReason(bool $active, string $reason): ?string {
 		$reason = trim($reason);
 		if ($active === false && $reason === '') {
 			throw new RuntimeException('Give a reason to switch the agent off.', 400);
 		}
 
-		$changedAt = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
-		$data = $agent->getObject();
-		$data['active'] = $active;
-		$data['availabilityChangedBy'] = $actorUid;
-		$data['availabilityChangedAt'] = $changedAt;
-		$data['availabilityReason'] = null;
-		if ($reason !== '') {
-			$data['availabilityReason'] = $reason;
+		if ($reason === '') {
+			return null;
 		}
 
-		$stored = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				uuid: (string)$agent->getUuid()
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		return $reason;
+	}//end switchReason()
 
+	/**
+	 * Store the switched agent and write its audit entry.
+	 *
+	 * @param ObjectEntity         $agent  The agent.
+	 * @param array<string, mixed> $change The requested `agentId` and the `fields` to set: the `active` flag and the availability fields.
+	 *
+	 * @return ObjectEntity The stored agent.
+	 */
+	private function recordSwitch(ObjectEntity $agent, array $change): ObjectEntity {
+		$fields = $change['fields'];
+		$stored = $this->records->store(agent: $agent, data: array_merge($agent->getObject(), $fields));
 		$this->audit(
 			agent: $stored,
 			context: [
-				'agentId' => $agentId,
-				'active' => $active,
-				'changedBy' => $actorUid,
-				'changedAt' => $changedAt,
-				'reason' => $data['availabilityReason'],
+				'agentId' => $change['agentId'],
+				'active' => $fields['active'],
+				'changedBy' => $fields['availabilityChangedBy'],
+				'changedAt' => $fields['availabilityChangedAt'],
+				'reason' => $fields['availabilityReason'],
 			]
 		);
 
 		return $stored;
-
-	}//end switchAgent()
+	}//end recordSwitch()
 
 	/**
 	 * Whether the stored agent is on right now; an unknown agent reads as on
@@ -270,19 +286,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-deleting-an-agent-removes-its-schedules-req-agoff-004
 	 */
 	public function scheduleCount(string $agentId): int {
-		try {
-			$result = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEDULE_SCHEMA)
-				->searchObjectsPaginated(
-					query: ['agentId' => $agentId, '_limit' => 1],
-					_rbac: false,
-					_multitenancy: false
-				);
-		} catch (Throwable $e) {
-			$this->logger->warning('Hermiq could not count the schedules of an agent: ' . $e->getMessage(), ['exception' => $e]);
-			return 0;
-		}
-
-		return (int)($result['total'] ?? 0);
+		return $this->records->scheduleCount(agentId: $agentId);
 
 	}//end scheduleCount()
 
@@ -317,20 +321,7 @@ class AgentAvailabilityService implements AgentAvailabilityServiceInterface {
 	 * @return ObjectEntity|null The agent.
 	 */
 	private function findAgent(string $agentId): ?ObjectEntity {
-		if ($agentId === '') {
-			return null;
-		}
-
-		try {
-			return $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
+		return $this->records->agent(agentId: $agentId);
 
 	}//end findAgent()
 

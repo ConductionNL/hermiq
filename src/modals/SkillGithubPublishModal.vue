@@ -9,82 +9,31 @@
   A form (owner/repo/visibility/credential) that calls the guarded
   `github/publish` endpoint — the PRIMARY skill-publish path. A broker
   `credentialId` is required; the GitHub token never reaches Hermiq —
-  mirrors AgentTemplateRowActions' publish-to-GitHub form exactly. Emits
+  the form is GithubPublishDialog, shared with AgentTemplatePublishModal. Emits
   `published` with the endpoint's `repoUrl` so the parent shows the notice
   and refreshes the list.
 
   @spec openspec/specs/skills-marketplace/spec.md#requirement-a-skill-can-be-published-to-a-tagged-github-repository-as-the-primary-path
 -->
 <template>
-	<CnDialog
-		:name="t('hermiq', 'Publish skill to GitHub')"
-		@closing="$emit('close')">
-		<div class="skill-github-publish-modal">
-			<NcNoteCard v-if="publishError" type="error">
-				{{ publishError }}
-			</NcNoteCard>
-			<NcTextField
-				v-model="form.owner"
-				:label="t('hermiq', 'Owner')"
-				:placeholder="t('hermiq', 'e.g. acme-council')" />
-			<NcTextField
-				v-model="form.repo"
-				:label="t('hermiq', 'Repository name')"
-				:placeholder="t('hermiq', 'e.g. demo-skill')" />
-			<NcSelect
-				v-model="visibility"
-				:options="visibilityOptions"
-				:inputLabel="t('hermiq', 'Visibility')"
-				:clearable="false"
-				label="label"
-				trackBy="value" />
-			<NcSelect
-				v-model="credential"
-				:options="githubCredentials"
-				:inputLabel="t('hermiq', 'GitHub credential')"
-				:loading="loadingCredentials"
-				:placeholder="t('hermiq', 'Select a credential')"
-				label="label" />
-			<p
-				v-if="!loadingCredentials && githubCredentials.length === 0"
-				class="skill-github-publish-modal__hint">
-				{{
-					t(
-						'hermiq',
-						'No GitHub credential yet. Add a personal one under your Personal settings, or ask an organisation admin to add one under the Hermiq admin settings, then reopen this dialog.',
-					)
-				}}
-			</p>
-			<NcButton
-				type="primary"
-				:disabled="publishing || !canPublish"
-				@click="doPublish">
-				{{
-					publishing ? t('hermiq', 'Publishing…') : t('hermiq', 'Publish')
-				}}
-			</NcButton>
-		</div>
-	</CnDialog>
+	<GithubPublishDialog
+		:title="t('hermiq', 'Publish skill to GitHub')"
+		:repoPlaceholder="t('hermiq', 'e.g. demo-skill')"
+		:publish="publishToGithub"
+		@close="$emit('close')"
+		@published="$emit('published', $event)" />
 </template>
 
 <script>
-import { CnDialog } from '@conduction/nextcloud-vue'
-import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import GithubPublishDialog from './GithubPublishDialog.vue'
 import { publishSkillToGithub } from '../api/skills.js'
-import { githubPublishForm } from './githubPublishForm.js'
 
 export default {
 	name: 'SkillGithubPublishModal',
 
 	components: {
-		NcButton,
-		CnDialog,
-		NcNoteCard,
-		NcSelect,
-		NcTextField,
+		GithubPublishDialog,
 	},
-
-	mixins: [githubPublishForm],
 
 	props: {
 		/** The skill uuid the publish applies to. */
@@ -114,18 +63,3 @@ export default {
 	},
 }
 </script>
-
-<style scoped>
-.skill-github-publish-modal {
-	padding: 20px;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.skill-github-publish-modal__hint {
-	color: var(--color-text-maxcontrast);
-	font-size: 0.9em;
-	margin: -4px 0 0;
-}
-</style>

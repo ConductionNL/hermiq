@@ -9,38 +9,12 @@
       "count": 2
     }
   },
-  "src/components/CnAgentRunsWidget/CnAgentRunsWidget.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/components/TalkDeliverySettings.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
   "src/components/settings/TalkBridgeSettings.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 4
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
     }
   },
-  "src/dialogs/CreateIncidentDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/dialogs/DeadEndWarningDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
   "src/dialogs/StepResultDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 2
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
     }
@@ -51,9 +25,6 @@
     }
   },
   "src/dialogs/agents/AgentVersionHistoryDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 4
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     },
@@ -69,95 +40,21 @@
       "count": 3
     }
   },
-  "src/modals/AgentTemplatePublishModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/modals/ApprovalDenyModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/modals/BudgetFormModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/modals/EvalDatasetFormModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 3
-    }
-  },
   "src/modals/LlmProviderModal.vue": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 2
-    }
-  },
-  "src/modals/ScheduleFormModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/modals/ScheduleWebhookSecretDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 3
-    }
-  },
-  "src/modals/SkillDraftEditModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 2
-    }
-  },
-  "src/modals/SkillDraftRejectModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
       "count": 2
     }
   },
   "src/modals/SkillFormModal.vue": {
     "@nextcloud/l10n-non-breaking-space": {
       "count": 1
-    },
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 4
-    }
-  },
-  "src/modals/SkillGithubPublishModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/modals/SkillImportModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 3
-    }
-  },
-  "src/modals/SkillInstallModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "src/modals/SkillScorecardModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
     }
   },
   "src/modals/WebResearchSettingsModal.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
     },
     "vue/no-useless-v-bind": {
-      "count": 1
-    }
-  },
-  "src/modals/WebhookSecretDialog.vue": {
-    "@nextcloud/no-deprecated-library-props": {
       "count": 1
     }
   },
@@ -177,21 +74,14 @@
     }
   },
   "src/views/Chat.vue": {
+    "@nextcloud/no-deprecated-library-props": {
+      "count": 4
+    },
     "@typescript-eslint/no-unused-vars": {
       "count": 8
     },
     "vue/multi-word-component-names": {
       "count": 1
-    }
-  },
-  "src/views/ComplianceDashboard.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
-  "src/views/GuardrailPolicySettings.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 5
     }
   },
   "src/views/TenantOps.vue": {
@@ -201,32 +91,23 @@
   },
   "src/widgets/AgentEvalBaselineWidget.vue": {
     "@nextcloud/no-deprecated-library-props": {
-      "count": 3
+      "count": 1
     },
     "@typescript-eslint/no-unused-vars": {
       "count": 1
     }
   },
   "src/widgets/AgentRunHistoryWidget.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 5
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 3
     }
   },
   "src/widgets/AgentRunOperationsWidget.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 4
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 5
     }
   },
   "src/widgets/AgentSkillsWidget.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 2
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
     }
@@ -236,47 +117,9 @@
       "count": 1
     }
   },
-  "src/widgets/AgentTemplateRowActions.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 5
-    }
-  },
-  "src/widgets/ComplianceOperations.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 3
-    }
-  },
-  "src/widgets/SkillDraftReview.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 4
-    }
-  },
-  "src/widgets/SkillEvalEvidence.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 1
-    }
-  },
   "src/widgets/SkillLinkPanel.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 2
-    },
     "@typescript-eslint/no-unused-vars": {
       "count": 2
-    }
-  },
-  "src/widgets/SkillMaturityScorecard.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 2
-    }
-  },
-  "src/widgets/SkillRowActions.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 6
-    }
-  },
-  "src/widgets/SkillVersionHistory.vue": {
-    "@nextcloud/no-deprecated-library-props": {
-      "count": 3
     }
   }
 }

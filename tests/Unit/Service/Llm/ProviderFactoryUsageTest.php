@@ -35,6 +35,7 @@ use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -151,14 +152,14 @@ class ProviderFactoryUsageTest extends TestCase {
 			]
 		);
 
-		$text = $factory->callAnthropicChat(
+		$text = $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred-anthropic',
 			model: 'claude-opus-4-8',
 			baseUrl: 'https://api.anthropic.com/v1',
 			messageHistory: $this->history(),
 			functions: [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]],
 			toolExecutor: static fn (string $name, array $input): string => '[]'
-		);
+		));
 
 		$this->assertSame('Two cases are due.', $text);
 		$this->assertSame(['promptTokens' => 920, 'completionTokens' => 100], $factory->lastCallUsage());
@@ -181,7 +182,7 @@ class ProviderFactoryUsageTest extends TestCase {
 		$factory = $this->factory(array_fill(0, 12, $askAgain));
 
 		$executed = 0;
-		$factory->callAnthropicChat(
+		$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred-anthropic',
 			model: 'claude-opus-4-8',
 			baseUrl: 'https://api.anthropic.com/v1',
@@ -192,7 +193,7 @@ class ProviderFactoryUsageTest extends TestCase {
 				return '[]';
 			},
 			maxToolCalls: 2
-		);
+		));
 
 		$this->assertSame(2, $executed, 'The third tool call must not run.');
 		$this->assertSame(3, $factory->lastCallUsage()['promptTokens'], 'Two tool rounds and one closing request.');
@@ -218,20 +219,41 @@ class ProviderFactoryUsageTest extends TestCase {
 			]
 		);
 
-		$factory->callAnthropicChat(
+		$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred-anthropic',
 			model: 'claude-opus-4-8',
 			baseUrl: 'https://api.anthropic.com/v1',
 			messageHistory: $this->history()
-		);
+		));
 		$this->assertSame(['promptTokens' => 10, 'completionTokens' => 2], $factory->lastCallUsage());
 
-		$factory->callAnthropicChat(
+		$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred-anthropic',
 			model: 'claude-opus-4-8',
 			baseUrl: 'https://api.anthropic.com/v1',
 			messageHistory: $this->history()
-		);
+		));
 		$this->assertSame([], $factory->lastCallUsage());
 	}//end testAnAnswerWithoutUsageReportsNone()
+
+	/**
+	 * A CLI completion keeps the runner's token usage, like the http branch does.
+	 *
+	 * @return void
+	 */
+	public function testACliCompletionReportsTheTokensOfItsAnswer(): void {
+		$factory = $this->factory([]);
+		$map     = new \ReflectionMethod(ProviderFactory::class, 'mapCliCompletion');
+
+		$text = $map->invoke(
+			$factory,
+			(string)json_encode(['text' => 'Done.', 'usage' => ['input_tokens' => 40, 'output_tokens' => 7]])
+		);
+
+		$this->assertSame('Done.', $text);
+		$this->assertSame(['promptTokens' => 40, 'completionTokens' => 7], $factory->lastCallUsage());
+
+		$map->invoke($factory, (string)json_encode(['text' => 'No usage.', 'usage' => 'none']));
+		$this->assertSame(['promptTokens' => 40, 'completionTokens' => 7], $factory->lastCallUsage());
+	}//end testACliCompletionReportsTheTokensOfItsAnswer()
 }//end class

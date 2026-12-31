@@ -24,11 +24,6 @@ use DateTimeInterface;
 use InvalidArgumentException;
 use OCA\Hermiq\BackgroundJob\HandoffResultJob;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
-use OCA\OpenRegister\Service\ObjectService;
-use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
 use Psr\Log\LoggerInterface;
@@ -109,7 +104,7 @@ class HandoffService {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService   $objectService OpenRegister object service.
+	 * @param HandoffRecords  $records       The handoff objects in OpenRegister.
 	 * @param ITimeFactory    $timeFactory   The clock deadlines are set and judged by.
 	 * @param LoggerInterface $logger        The logger.
 	 * @param IJobList        $jobList       Queues the delivery of a closed handoff.
@@ -117,7 +112,7 @@ class HandoffService {
 	 * @return void
 	 */
 	public function __construct(
-		private readonly ObjectService $objectService,
+		private readonly HandoffRecords $records,
 		private readonly ITimeFactory $timeFactory,
 		private readonly LoggerInterface $logger,
 		private readonly IJobList $jobList,
@@ -163,14 +158,7 @@ class HandoffService {
 
 		$data = array_merge($data, array_intersect_key($handoff, array_flip(self::KIND_FIELDS[$handoff['kind']] ?? [])));
 
-		$saved = $this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG)
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$saved = $this->records->create(data: $data);
 
 		return $this->toArray(object: $saved);
 	}//end open()
@@ -274,12 +262,23 @@ class HandoffService {
 			return null;
 		}
 
-		if (is_array($result) === true && ($result === [] || array_is_list($result) === false)) {
+		if (self::isObjectShaped(result: $result) === true) {
 			return $result;
 		}
 
 		return ['value' => $result];
 	}//end asObject()
+
+	/**
+	 * Whether a result is already an object: an array that is empty or keyed.
+	 *
+	 * @param mixed $result The handler's result.
+	 *
+	 * @return bool
+	 */
+	private static function isObjectShaped(mixed $result): bool {
+		return is_array($result) === true && ($result === [] || array_is_list($result) === false);
+	}//end isObjectShaped()
 
 	/**
 	 * A stored handoff in any state, or null when it does not exist.
@@ -295,19 +294,7 @@ class HandoffService {
 			return null;
 		}
 
-		try {
-			$object = $this->objectService->find(
-				id: $handoffId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (DoesNotExistException) {
-			// OpenRegister answers an unknown id with this exception as well as with null.
-			return null;
-		}
-
-		return $object?->getObject();
+		return $this->records->find(handoffId: $handoffId)?->getObject();
 	}//end find()
 
 	/**
@@ -320,11 +307,7 @@ class HandoffService {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-work-an-agent-starts-and-waits-for-is-recorded-as-a-handoff-req-handoff-001
 	 */
 	public function allWaiting(int $limit = 500): array {
-		$found   = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEMA_SLUG)->findAll(
-			config: ['filters' => ['status' => self::WAITING], 'limit' => $limit],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$found   = $this->records->matching(filters: ['status' => self::WAITING], limit: $limit);
 		$waiting = [];
 		foreach ($found as $object) {
 			if ($object instanceof ObjectEntity && ($object->getObject()['status'] ?? null) === self::WAITING) {
@@ -351,24 +334,34 @@ class HandoffService {
 		}
 
 		$filters = ['kind' => $kind, 'externalRef' => $externalRef, 'status' => self::WAITING];
-		$found   = $this->objectService->setRegister(self::REGISTER_SLUG)->setSchema(self::SCHEMA_SLUG)->findAll(
-			config: ['filters' => $filters, 'limit' => 10],
-			_rbac: false,
-			_multitenancy: false
-		);
+		$found   = $this->records->matching(filters: $filters, limit: 10);
 		foreach ($found as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
-			}
-
-			$data = $object->getObject();
-			if (array_intersect_assoc(array_map('strval', array_intersect_key($data, $filters)), $filters) === $filters) {
+			if (self::matchesFilters(object: $object, filters: $filters) === true) {
 				return (string) $object->getUuid();
 			}
 		}
 
 		return null;
 	}//end waitingFor()
+
+	/**
+	 * Whether a found row is a stored object whose fields equal every filter (compared as strings).
+	 *
+	 * @param mixed                 $object  The found row.
+	 * @param array<string, string> $filters The filters.
+	 *
+	 * @return bool True for an exact match.
+	 *
+	 * @psalm-assert-if-true ObjectEntity $object
+	 */
+	private static function matchesFilters(mixed $object, array $filters): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$data = $object->getObject();
+		return (array_intersect_assoc(array_map('strval', array_intersect_key($data, $filters)), $filters) === $filters);
+	}//end matchesFilters()
 
 	/**
 	 * Expire a waiting handoff whose deadline has passed.
@@ -483,15 +476,7 @@ class HandoffService {
 	 * @return void
 	 */
 	private function store(string $handoffId, array $handoff): void {
-		$this->objectService->saveObject(
-			object: $handoff,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-				uuid: $handoffId
-			),
-			_rbac: false,
-			_multitenancy: false
-		);
+		$this->records->store(handoffId: $handoffId, handoff: $handoff);
 	}//end store()
 
 	/**

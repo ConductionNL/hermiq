@@ -27,6 +27,9 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\SessionShareException;
+use OCA\Hermiq\Service\SessionShare\SessionShareNotifier;
+use OCA\Hermiq\Service\SessionShare\SessionSharePeople;
+use OCA\Hermiq\Service\SessionShare\SessionShareRecords;
 use OCA\Hermiq\Service\SessionShareService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -220,7 +223,11 @@ class SessionShareServiceTest extends TestCase {
 			}
 		);
 
-		return new SessionShareService($objectService, $users, $groups, $shares, $notifications, new NullLogger());
+		return new SessionShareService(
+			new SessionShareRecords($objectService),
+			new SessionSharePeople($users, $groups, $shares),
+			new SessionShareNotifier($users, $groups, $notifications, new NullLogger())
+		);
 	}//end service()
 
 	/**

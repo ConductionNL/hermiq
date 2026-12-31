@@ -37,23 +37,26 @@ use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
 use OCA\Hermiq\Service\PublicChat\PublicChatService;
 use OCA\Hermiq\Service\PublicChat\PublicRetrievalService;
 use OCA\Hermiq\Service\TenantKillSwitch;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Service\PublicChat\PublicChatService
- * @covers \OCA\Hermiq\Service\PublicChat\PublicChatGate
- * @covers \OCA\Hermiq\Service\PublicChat\PublicAnswer
- * @covers \OCA\Hermiq\Service\PublicChat\PublicChatRefusedException
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicRetrievalService
- * @uses   \OCA\Hermiq\Service\TenantKillSwitch
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- */
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicChatService::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicChatGate::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicAnswer::class)]
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicChatRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicRetrievalService::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
 class PublicChatServiceTest extends TestCase {
 
 	/**
@@ -197,10 +200,10 @@ class PublicChatServiceTest extends TestCase {
 		});
 
 		$responses = $this->createMock(ResponseGenerationHandler::class);
-		$responses->method('generateResponse')->willReturnCallback(function (string $userMessage, array $context, array $messageHistory, ?ObjectEntity $agent, array $selectedTools) use ($options): string {
+		$responses->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(function (string $userMessage, array $context, array $messageHistory, ?ObjectEntity $agent, array $selectedTools) use ($options): string {
 			$this->modelCalls[] = ['message' => $userMessage, 'context' => $context, 'history' => $messageHistory, 'agent' => $agent, 'tools' => $selectedTools];
 			return ($options['reply'] ?? 'On the first Monday [1].');
-		});
+		}));
 
 		$guardrails = $this->createMock(GuardrailPolicyService::class);
 		$guardrails->method('effectivePolicyFor')->with('org-1')->willReturn(['inputFilters' => []]);
@@ -324,9 +327,8 @@ class PublicChatServiceTest extends TestCase {
 	 * @param array<string, mixed> $options The doubles' options.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider stoppedChannels
 	 */
+	#[DataProvider('stoppedChannels')]
 	public function testAStoppedChannelIsNotAvailable(array $channel, array $options): void {
 		try {
 			$this->service(options: $options)->answer(channel: self::channel($channel), question: 'Hello?');

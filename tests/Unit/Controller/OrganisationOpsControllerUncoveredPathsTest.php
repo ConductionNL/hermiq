@@ -38,6 +38,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -46,11 +48,11 @@ use RuntimeException;
 /**
  * Failure answers of OrganisationOpsController.
  *
- * @covers \OCA\Hermiq\Controller\OrganisationOpsController
- * @uses   \OCA\Hermiq\Controller\ActionGate
  *
  * @spec openspec/changes/archive/2026-07-13-agent-lifecycle-governance/tasks.md#task-5-tenantopscontroller-access-review-reassign-endpoints
  */
+#[CoversClass(\OCA\Hermiq\Controller\OrganisationOpsController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ActionGate::class)]
 final class OrganisationOpsControllerUncoveredPathsTest extends TestCase {
 
 	/**

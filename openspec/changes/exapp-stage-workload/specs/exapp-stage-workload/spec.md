@@ -15,18 +15,21 @@ indistinguishable from a clean run.
 - **GIVEN** a repository and a ref
 - **WHEN** a stage is dispatched with an allowlisted command
 - **THEN** the command runs inside the clone and its output is returned
+- @e2e exclude covered by 'a remote-only branch checks out, and the exit code comes back verbatim' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: A branch that exists only on the remote still checks out
 
 - **GIVEN** a repository whose default branch is `main`
 - **WHEN** a stage asks for `development`
 - **THEN** the checkout resolves it as `origin/development` and succeeds
+- @e2e exclude covered by 'a remote-only branch checks out, and the exit code comes back verbatim' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: The scratch tree does not survive a failure
 
 - **GIVEN** a stage whose clone fails
 - **WHEN** the stage returns
 - **THEN** no scratch directory remains
+- @e2e exclude covered by 'the scratch tree is removed after a successful run AND after a failed one' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 ### Requirement: The command is an allowlist, checked before the clone
 
@@ -42,12 +45,14 @@ for the attack.
 - **GIVEN** a stage naming a command that is not on the allowlist
 - **WHEN** it is dispatched
 - **THEN** it is refused, and nothing is cloned
+- @e2e exclude covered by 'the refusal happens BEFORE anything is cloned' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: Arguments are not part of the match
 
 - **GIVEN** an allowlisted command with flags appended
 - **WHEN** it is dispatched
 - **THEN** it runs, and the flags are passed through unexamined
+- @e2e exclude covered by 'a command must be a non-empty argv array' (isAllowedCommand(['./probe.sh', '--flag'])) (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh) and 'every generated stage gives the recorded result' case 7 (./probe.sh a b runs and prints ARGS=a b) (node test in exapp/llm-runner/test/stage.golden.test.js, run by its test/test.sh)
 
 ### Requirement: A forge token never reaches argv or a persistent file
 
@@ -61,6 +66,7 @@ world-readable — and SHALL NOT be written to a file that outlives the run.
 - **GIVEN** a stage carrying a forge token
 - **WHEN** the command inspects its own environment
 - **THEN** `GIT_ASKPASS` points at the helper and the token is in the environment
+- @e2e exclude covered by 'the forge token reaches git through GIT_ASKPASS and never through argv' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 ### Requirement: A private target arrives as a broker-fetched archive, never through a forge token in the ExApp
 
@@ -75,18 +81,21 @@ history, so such a stage SHALL NOT push, and a missing archive SHALL refuse the 
 - **WHEN** it is dispatched
 - **THEN** the broker is asked for the target's tarball at `main`
 - **AND** the runner receives `targetTarball` and runs the command over the extracted tree
+- @e2e exclude covered by StageDispatchPayloadGoldenTest::testATargetArchiveIsFetchedThroughTheBrokerAndSent (phpunit) and 'a base64 TARGET archive replaces the clone: the command runs over its tree (task 10b)' (node test in exapp/llm-runner/test/stage.test.js, run by its test/test.sh)
 
 #### Scenario: A pushing stage cannot use an archive
 
 - **GIVEN** a stage with `targetArchive: true` and a `push` declaration
 - **WHEN** it is dispatched
 - **THEN** it is refused before the broker or the runner is called
+- @e2e exclude covered by StageDispatchPayloadGoldenTest::testATargetArchiveThatCannotBeHadRefusesTheStage ('a pushing stage') (phpunit)
 
 #### Scenario: A missing archive is a refusal, not a clone
 
 - **GIVEN** a stage with `targetArchive: true` whose broker fetch returns nothing
 - **WHEN** it is dispatched
 - **THEN** the stage fails with the reason and the runner is not called
+- @e2e exclude covered by StageDispatchPayloadGoldenTest::testATargetArchiveThatCannotBeHadRefusesTheStage ('the broker fetched nothing') (phpunit)
 
 ### Requirement: A flow can dispatch a workload as a step
 
@@ -103,18 +112,21 @@ unvalidated.
 - **GIVEN** hermiq and OpenRegister both installed
 - **WHEN** OpenRegister builds its flow palette
 - **THEN** `hermiq.workload-step` is in it
+- @e2e exclude covered by FlowStepValuesTest::testTheListenerRegistersTheFourNodesOnThePaletteEvent (phpunit)
 
 #### Scenario: A placeholder in an argument is rendered
 
 - **GIVEN** a step whose command carries `{{base}}`
 - **WHEN** it runs against an item holding a base
 - **THEN** the command receives the base, not the placeholder
+- @e2e exclude covered by HermiqWorkloadNodeTest::testPlaceholdersAreRenderedInRepoRefAndArguments (phpunit)
 
 #### Scenario: An unconfigured step does not pass items through
 
 - **GIVEN** a seeded flow with a workload step naming no command
 - **WHEN** the step executes
 - **THEN** the step fails rather than returning the items unchanged
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAnUnconfiguredStepFailsInExecuteToo (phpunit)
 
 ### Requirement: A command that ran and failed is data, not a step failure
 
@@ -133,18 +145,21 @@ ran", and both would otherwise look like a clean tick.
 - **GIVEN** a workload whose command exits 18
 - **WHEN** the step completes
 - **THEN** the item carries exit code 18 and the run continues
+- @e2e exclude covered by HermiqWorkloadNodeTest::testNonZeroExitCodeIsDataNotAFailure (phpunit)
 
 #### Scenario: An unreachable ExApp fails the step
 
 - **GIVEN** a workload step whose ExApp is not running
 - **WHEN** the step executes
 - **THEN** the step fails, so the run's `onError` policy decides
+- @e2e exclude covered by HermiqWorkloadNodeTest::testADispatchFailurePropagates (phpunit)
 
 #### Scenario: An answer that is not a stage result is never a pass
 
 - **GIVEN** a runner answering with an error object or non-JSON
 - **WHEN** the dispatcher maps it
 - **THEN** the step fails rather than reporting exit code 0
+- @e2e exclude covered by StageDispatchServiceTest::testAMalformedBodyIsNeverAPass (phpunit)
 
 ### Requirement: A workload step is attributable or it does not run
 
@@ -170,21 +185,25 @@ is precisely the state in which none may be selected.
 - **GIVEN** a step naming no owner, and a run recording none
 - **WHEN** the step executes
 - **THEN** it is refused, and nothing is dispatched
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAnUnattributableStageIsRefused (phpunit)
 
 #### Scenario: The run's owner attributes the stage
 
 - **GIVEN** a step naming no owner and a run triggered by a user
 - **WHEN** the step completes
 - **THEN** the result carries that user as its owner
+- @e2e exclude covered by HermiqWorkloadNodeTest::testTheRunOwnerAttributesTheStage (phpunit)
 
 #### Scenario: A public clone records no credential attribution
 
 - **GIVEN** a step configured with no credential
 - **WHEN** the step completes
 - **THEN** `credential_owner` and `credential_name` are null
+- @e2e exclude covered by HermiqWorkloadNodeTest::testNoCredentialMeansNoCredentialAttribution (phpunit)
 
 #### Scenario: A fan-out attributes every item
 
 - **GIVEN** a step running over several items
 - **WHEN** it completes
 - **THEN** every item's result carries the attribution
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAttributionTravelsWithEachItemsResult (phpunit)

@@ -25,6 +25,8 @@ use OCA\Hermiq\Kernel\Contracts\FormFillEngineInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,9 +34,8 @@ use RuntimeException;
 
 /**
  * Validation and availability coverage for the form-fill routes.
- *
- * @covers \OCA\Hermiq\Controller\FormFillController
  */
+#[CoversClass(\OCA\Hermiq\Controller\FormFillController::class)]
 class FormFillControllerCoverageTest extends TestCase {
 
 	private FormFillEngineInterface&MockObject $engine;
@@ -99,10 +100,10 @@ class FormFillControllerCoverageTest extends TestCase {
 	 * @param array<int, mixed> $fields The posted fields.
 	 * @param string            $error  The expected error.
 	 *
-	 * @dataProvider malformedFields
 	 *
 	 * @return void
 	 */
+	#[DataProvider('malformedFields')]
 	public function testAMalformedFieldIsRefused(array $fields, string $error): void {
 		$this->engine->expects($this->never())->method('fill');
 

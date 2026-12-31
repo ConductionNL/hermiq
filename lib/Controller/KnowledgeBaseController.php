@@ -42,6 +42,8 @@ use OCP\IUserSession;
  * Upload into a knowledge base and read its sources' state, as its owner.
  *
  * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class KnowledgeBaseController extends Controller {
 

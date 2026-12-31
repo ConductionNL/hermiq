@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 
 use OCA\Hermiq\Service\Agent\AgentAvailabilityService;
+use OCA\Hermiq\Service\Agent\AgentRecords;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -28,15 +29,16 @@ use OCA\OpenRegister\Db\Organisation;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Agent\AgentAvailabilityService
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentAvailabilityService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentRecords::class)]
 class AgentAvailabilityAccessTest extends TestCase {
 
 	/**
@@ -130,7 +132,7 @@ class AgentAvailabilityAccessTest extends TestCase {
 		$this->logger           = $this->createMock(LoggerInterface::class);
 
 		$this->service = new AgentAvailabilityService(
-			objectService: $this->objectService,
+			records: new AgentRecords($this->objectService, $this->logger),
 			agentAccess: new AgentAccessService($this->objectService, $this->logger, $groupManager),
 			groupManager: $groupManager,
 			organisationMapper: $this->organisationMapper,

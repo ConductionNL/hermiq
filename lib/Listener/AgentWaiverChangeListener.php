@@ -91,7 +91,7 @@ class AgentWaiverChangeListener implements IEventListener {
 	public function handle(Event $event): void {
 		try {
 			[$agent, $before] = $this->written(event: $event);
-			if ($agent === null || $this->agents->isAgent(object: $agent) === false || $this->announcesLeftDraft(event: $event, agent: $agent) === true) {
+			if ($this->skips(event: $event, agent: $agent) === true) {
 				return;
 			}
 
@@ -103,6 +103,20 @@ class AgentWaiverChangeListener implements IEventListener {
 			$this->logger->warning('[AgentWaiverChangeListener] agent write not audited: ' . $e->getMessage());
 		}
 	}//end handle()
+
+	/**
+	 * Whether the write is not an audited agent write: no object, not an agent, or a left-draft repeat.
+	 *
+	 * @param Event             $event The event.
+	 * @param ObjectEntity|null $agent The written object.
+	 *
+	 * @return bool True when it is ignored.
+	 */
+	private function skips(Event $event, ?ObjectEntity $agent): bool {
+		return $agent === null
+			|| $this->agents->isAgent(object: $agent) === false
+			|| $this->announcesLeftDraft(event: $event, agent: $agent) === true;
+	}//end skips()
 
 	/**
 	 * Whether this is the created event that follows an agent's save out of draft, already recorded.

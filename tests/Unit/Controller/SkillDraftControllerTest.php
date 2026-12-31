@@ -224,7 +224,9 @@ class SkillDraftControllerTest extends TestCase {
 		$controller = $this->controller(session: $this->session('mallory'));
 		$this->consolidation->method('getDraft')->willReturn($this->draft());
 		$this->skillService->method('getSkill')->willReturn($this->skill());
-		$this->actionAuth->method('requireAction')->willThrowException(new OCSForbiddenException('nope'));
+		$this->actionAuth->expects($this->exactly(3))->method('requireAction')
+			->with($this->anything(), 'skill.review-draft')
+			->willThrowException(new OCSForbiddenException('nope'));
 
 		$this->approvalService->expects($this->never())->method('approve');
 		$this->approvalService->expects($this->never())->method('deny');

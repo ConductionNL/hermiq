@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Config\HermiqAgentTemplateShareableConfigType;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -36,10 +37,10 @@ use RuntimeException;
 /**
  * A shared template installs the way a hub template does: quarantined, as the importer.
  *
- * @covers \OCA\Hermiq\Service\Config\HermiqAgentTemplateShareableConfigType
  *
  * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/specs/agent-template-github-store/spec.md
  */
+#[CoversClass(\OCA\Hermiq\Service\Config\HermiqAgentTemplateShareableConfigType::class)]
 final class HermiqAgentTemplateShareableConfigTypeTest extends TestCase {
 
 	/**

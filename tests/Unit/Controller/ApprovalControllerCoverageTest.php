@@ -26,11 +26,14 @@ use OCA\Hermiq\Kernel\Contracts\ApprovalServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\ComputerUseServiceInterface;
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
+use OCA\Hermiq\Service\Approval\ApprovalScreen;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,9 +41,9 @@ use RuntimeException;
 
 /**
  * Failure-path coverage for the approval inbox controller.
- *
- * @covers \OCA\Hermiq\Controller\ApprovalController
  */
+#[CoversClass(\OCA\Hermiq\Controller\ApprovalController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\ApprovalScreen::class)]
 class ApprovalControllerCoverageTest extends TestCase {
 
 	private ApprovalServiceInterface&MockObject $service;
@@ -81,7 +84,7 @@ class ApprovalControllerCoverageTest extends TestCase {
 			$this->session,
 			$this->logger,
 			$this->inbox,
-			$this->computerUse
+			new ApprovalScreen($this->computerUse)
 		);
 	}//end controller()
 

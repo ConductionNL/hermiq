@@ -38,6 +38,7 @@ schema's `required` list.
 - THEN the `Context` schema exposes a `documents` array property whose items are `{ name, body, format, description }`
 - AND `format` carries `default: "markdown"`
 - AND `documents` is absent from the schema's `required` list
+- @e2e exclude covered by ContextDocumentsSchemaShapeTest::testTheContextSchemaDeclaresAnOptionalDocumentsArray (phpunit)
 
 #### Scenario: A Context object persists a documents entry
 
@@ -45,6 +46,7 @@ schema's `required` list.
 - WHEN a Context object is saved with a `documents` value of one entry `{ name: "design.md", body: "# Design…", format: "markdown", description: "…" }`
 - THEN the object persists with that `documents` array intact
 - AND a Context object saved WITHOUT any `documents` value still validates (the field is optional and defaults to `[]`)
+- @e2e exclude covered by ContextDocumentsSchemaShapeTest::testAContextWithOrWithoutDocumentsValidates (phpunit)
 
 ### Requirement: The documents field mirrors the files field shape
 
@@ -62,8 +64,11 @@ introduced.
 - WHEN the `documents` field is compared to the `files` field
 - THEN both are `type: array` with `default: []` and array-of-typed-objects items
 - AND each `documents.items` sub-property (`name`, `body`, `format`, `description`) carries its own `title` and `description`
+- @e2e exclude covered by ContextDocumentsSchemaShapeTest::testDocumentsMirrorsTheShapeOfFiles (phpunit)
 
 #### Scenario: No collateral schema change
+
+@e2e exclude covered by tests/Unit/Settings/ContextDocumentsRegisterTest.php::testContextKeepsItsEarlierPropertiesBesideDocuments (phpunit: the Context schema still declares files, objectQueries, viewRefs, charBudget, needsConsolidation and documents); the diff the scenario names was a release-time check
 
 - GIVEN the change diff to `hermiq_register.json`
 - WHEN the `Context` schema block is inspected
@@ -78,6 +83,8 @@ re-import applies the widened schema on upgrade. An unchanged version MUST NOT b
 relied on to re-import.
 
 #### Scenario: Versions bumped so the re-import fires
+
+@e2e exclude covered by tests/Unit/Settings/ContextDocumentsRegisterTest.php::testTheRegisterVersionIsNotBelowTheReleaseThatAddedDocuments (phpunit: the register version stays at or above 0.15.0, the release that added documents); the bump itself was a release-time step
 
 - GIVEN the register `info.version` is 0.14.0 and the app has a prior `<version>`
 - WHEN this change is prepared

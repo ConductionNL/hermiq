@@ -21,11 +21,10 @@ use OCA\Hermiq\Service\NcNative\ContactWriteService;
 use OCA\Hermiq\Service\NcNative\FilesWriteService;
 use OCA\Hermiq\Service\NcNative\NcNativeWriteService;
 use OCA\Hermiq\Service\NcNative\NotesWriteService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\NcNative\NcNativeWriteService
- */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\NcNativeWriteService::class)]
 class NcNativeWriteServiceFilesTest extends TestCase {
 
 	/**

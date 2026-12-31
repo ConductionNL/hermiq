@@ -25,15 +25,18 @@ use OCA\Hermiq\Kernel\Contracts\GovernedMcpEndpointInterface;
 use OCA\Hermiq\Kernel\Contracts\RunTokenServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\WebResearchEgressGuardInterface;
 use OCA\Hermiq\Kernel\Contracts\WebResearchSettingsHandlerInterface;
+use OCA\Hermiq\Service\Llm\EgressVerdict;
 use OCP\IRequest;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The real request-body read of the egress authorizer.
- *
- * @covers \OCA\Hermiq\Controller\EgressAuthorizeController
  */
+#[CoversClass(\OCA\Hermiq\Controller\EgressAuthorizeController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\EgressVerdict::class)]
 class EgressAuthorizeControllerCoverageTest extends TestCase {
 
 	public function testAnEmptyBodyNamesNoDestinationAndIsRefused(): void {
@@ -47,11 +50,13 @@ class EgressAuthorizeControllerCoverageTest extends TestCase {
 		$controller = new EgressAuthorizeController(
 			$request,
 			$tokens,
-			$guard,
-			$this->createMock(WebResearchSettingsHandlerInterface::class),
-			$this->createMock(IThrottler::class),
-			$this->createMock(GovernedMcpEndpointInterface::class),
-			$this->createMock(ForgeEgressPolicyInterface::class)
+			new EgressVerdict(
+				$guard,
+				$this->createMock(WebResearchSettingsHandlerInterface::class),
+				$this->createMock(GovernedMcpEndpointInterface::class),
+				$this->createMock(ForgeEgressPolicyInterface::class)
+			),
+			$this->createMock(IThrottler::class)
 		);
 		$response = $controller->authorize();
 

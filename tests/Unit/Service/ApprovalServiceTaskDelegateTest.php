@@ -81,7 +81,7 @@ class ApprovalServiceTaskDelegateTest extends TestCase {
 	 * @return ApprovalService
 	 */
 	private function service(): ApprovalService {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willReturnCallback(
 			function (string $id): ?ObjectEntity {
 				$this->calls[] = 'find ' . $id;
@@ -103,7 +103,7 @@ class ApprovalServiceTaskDelegateTest extends TestCase {
 			}
 		);
 
-		$completion = $this->createMock(originalClassName: MirrorTaskCompletion::class);
+		$completion = $this->createMock(type: MirrorTaskCompletion::class);
 		$completion->method('complete')->willReturnCallback(
 			function (ObjectEntity $approval, string $outcome, string $deciderUid, ?string $comment): bool {
 				$this->calls[] = 'task ' . $outcome . ' ' . $deciderUid . ' ' . var_export($comment, true);
@@ -115,14 +115,14 @@ class ApprovalServiceTaskDelegateTest extends TestCase {
 			}
 		);
 
-		$scheduleService = $this->createMock(originalClassName: ScheduleService::class);
+		$scheduleService = $this->createMock(type: ScheduleService::class);
 		$scheduleService->method('runNow')->willReturnCallback(
 			function (): void {
 				$this->calls[] = 'run';
 			}
 		);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($completion, $scheduleService): mixed {
 				$this->calls[] = 'resolve ' . substr($id, (int)strrpos($id, '\\') + 1);
@@ -134,26 +134,26 @@ class ApprovalServiceTaskDelegateTest extends TestCase {
 			}
 		);
 
-		$bridge = $this->createMock(originalClassName: ApprovalTaskBridge::class);
+		$bridge = $this->createMock(type: ApprovalTaskBridge::class);
 		$bridge->method('releaseFor')->willReturnCallback(
 			function (ObjectEntity $approval, string $decision): void {
 				$this->calls[] = 'release ' . $decision;
 			}
 		);
 
-		$userManager = $this->createMock(originalClassName: IUserManager::class);
-		$userManager->method('get')->willReturn($this->createMock(originalClassName: IUser::class));
+		$userManager = $this->createMock(type: IUserManager::class);
+		$userManager->method('get')->willReturn($this->createMock(type: IUser::class));
 
 		return new ApprovalService(
 			objectService: $objects,
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+			userSession: $this->createMock(type: IUserSession::class),
 			userManager: $userManager,
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
-			deliveryService: $this->createMock(originalClassName: DeliveryService::class),
-			auditTrailMapper: $this->createMock(originalClassName: AuditTrailMapper::class),
-			redactionService: new RedactionService(config: $this->createMock(originalClassName: IConfig::class)),
+			groupManager: $this->createMock(type: IGroupManager::class),
+			deliveryService: $this->createMock(type: DeliveryService::class),
+			auditTrailMapper: $this->createMock(type: AuditTrailMapper::class),
+			redactionService: new RedactionService(config: $this->createMock(type: IConfig::class)),
 			container: $container,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			taskBridge: $bridge,
 		);
 	}//end service()

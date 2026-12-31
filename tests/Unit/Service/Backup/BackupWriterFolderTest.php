@@ -30,14 +30,14 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Backup\BackupWriter
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
- */
+#[CoversClass(\OCA\Hermiq\Service\Backup\BackupWriter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 final class BackupWriterFolderTest extends TestCase {
 
 	/**

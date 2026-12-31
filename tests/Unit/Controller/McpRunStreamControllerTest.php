@@ -26,13 +26,12 @@ use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
-/**
- * @covers \OCA\Hermiq\Controller\McpRunStreamController
- */
+#[CoversClass(\OCA\Hermiq\Controller\McpRunStreamController::class)]
 final class McpRunStreamControllerTest extends TestCase {
 
 	/**

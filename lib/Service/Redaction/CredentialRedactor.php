@@ -82,13 +82,16 @@ final class CredentialRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~((?:Proxy-)?Authorization:\s*)([A-Za-z][\w.+-]*\s+)?([^\s"\']+)~i',
 			function (array $matches): string {
 				return $matches[1] . $matches[2] . $this->masker->mask(token: $matches[3]);
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactAuthHeaders()
 
 	/**
@@ -109,13 +112,16 @@ final class CredentialRedactor {
 
 		$names = '(?:x-api-key|x-goog-api-key|api-key|apikey|x-api-token|x-auth-token|x-access-token)';
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~(' . $names . '\s*:\s*)(\S+)~i',
 			function (array $matches): string {
 				return $matches[1] . $this->masker->mask(token: $matches[2]);
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactApiKeyHeaders()
 
 	/**
@@ -134,13 +140,16 @@ final class CredentialRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~(bot)?(\d{8,}):([-A-Za-z0-9_]{30,})~',
 			function (array $matches): string {
 				return $matches[1] . $matches[2] . ':***';
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactTelegram()
 
 	/**
@@ -159,11 +168,14 @@ final class CredentialRedactor {
 			return $text;
 		}
 
-		return preg_replace(
+		$redacted = preg_replace(
 			'~-----BEGIN[A-Z ]*PRIVATE KEY-----[\s\S]*?-----END[A-Z ]*PRIVATE KEY-----~',
 			'[REDACTED PRIVATE KEY]',
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactPrivateKeys()
 
 	/**
@@ -184,11 +196,14 @@ final class CredentialRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~((?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://[^:\s]+:)([^@\s]+)(@)~i',
 			fn (array $matches): string => $this->dbPasswordReplacement(matches: $matches, codeFile: $codeFile),
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactDbConnStrings()
 
 	/**
@@ -225,13 +240,16 @@ final class CredentialRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~((?:https?|wss?|git|ssh|ftp|ftps|sftp)://)([^\s:@/]{8,})(@[^\s]+)~i',
 			function (array $matches): string {
 				return $matches[1] . $this->masker->mask(token: $matches[2]) . $matches[3];
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactUrlBareToken()
 
 	/**
@@ -250,12 +268,15 @@ final class CredentialRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			'~eyJ[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_=-]{4,}){0,2}~',
 			function (array $matches): string {
 				return $this->masker->mask(token: $matches[0]);
 			},
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redactJwt()
 }//end class

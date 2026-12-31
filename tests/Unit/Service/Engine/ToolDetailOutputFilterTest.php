@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
@@ -37,9 +39,13 @@ use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IAppConfig;
@@ -51,47 +57,62 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The stream frames, the recorded cli steps and their replay under an output policy.
- *
- * @covers \OCA\Hermiq\Service\Engine\Engine
- * @covers \OCA\Hermiq\Service\Engine\ToolLoop
- * @covers \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @covers \OCA\Hermiq\Service\GuardrailPolicyService
- * @covers \OCA\Hermiq\Controller\McpRunController
- * @covers \OCA\Hermiq\Service\Engine\RunStepBus
- * @covers \OCA\Hermiq\Service\Engine\TurnGuardrail
- * @uses   \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\TokenMasker
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses \OCA\Hermiq\Controller\Mcp\ToolCallRequest
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
- * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
- * @uses \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
- * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses \OCA\Hermiq\Service\Engine\ToolStep
- * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
- * @uses \OCA\Hermiq\Service\ToolSearchService
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\Engine::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolLoop::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[CoversClass(\OCA\Hermiq\Service\GuardrailPolicyService::class)]
+#[CoversClass(\OCA\Hermiq\Controller\McpRunController::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\RunStepBus::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Mcp\ToolCallRequest::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenance::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextUsageMeter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FunctionInfoBuilder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStep::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnReasoning::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolSearchService::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunShapes::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunImpersonation::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunToolCatalogue::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnEnvelopeParts::class)]
 final class ToolDetailOutputFilterTest extends TestCase {
 
 	private const SECRET = 'sk-probeAAAABBBBCCCCDDDD';
@@ -192,13 +213,13 @@ final class ToolDetailOutputFilterTest extends TestCase {
 		$model = '';
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (string $text, array $context, array $history, ?ObjectEntity $agent, array $tools, ?StreamYieldChannel $channel) use ($loop, $agentOrg, &$model): string {
-				$infos = $loop->buildFunctionInfos(functions: [$this->descriptor()], channel: $channel, organisation: $agentOrg);
+				$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [$this->descriptor()], channel: $channel, organisation: $agentOrg));
 				$model = (string)$infos[0]->callWithArguments(['q' => 'find ' . self::SECRET]);
 				return 'done';
 			}
-		);
+		));
 
 		$conversation = new ObjectEntity();
 		$conversation->setUuid('conv-1');
@@ -243,7 +264,7 @@ final class ToolDetailOutputFilterTest extends TestCase {
 			$frames[] = ['tool_result', $payload];
 		});
 
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'hi', channel: $channel);
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'hi', channel: $channel));
 
 		return ['frames' => $frames, 'model' => $model];
 	}//end streamOneCall()
@@ -531,7 +552,7 @@ final class ToolDetailOutputFilterTest extends TestCase {
 		$controller = new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $this->createMock(ToolSearchService::class), $userManager, $this->createMock(IUserSession::class), $this->createMock(IThrottler::class), $bus, new NullLogger(), $guardrail, $body) extends McpRunController {
 			// phpcs:ignore
 			public function __construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $runStepBus, $logger, $guardrail, private string $rawBody) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $runStepBus, $logger, null, null, $guardrail);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $runStepBus, $logger, null, null, $guardrail);
 			}
 
 			// phpcs:ignore

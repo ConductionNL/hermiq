@@ -94,10 +94,9 @@ class UnofferedToolCallTest extends TestCase {
 	public function testASecondUnofferedCallIsAnsweredAndOtherFailuresStillFail(): void {
 		$chat = $this->createMock(OpenAIChat::class);
 		$chat->method('generateChat')->willThrowException(new Exception("OpenAI tried to call hermiq.delete_all which doesn't exist"));
-		$this->assertSame(
-			sprintf(UnofferedToolCall::ANSWER, 'hermiq.delete_all'),
-			(new LlphantChatCall(chat: $chat, logger: new NullLogger()))->generate(run: $this->turn())
-		);
+		$answer = (new LlphantChatCall(chat: $chat, logger: new NullLogger()))->generate(run: $this->turn());
+		$this->assertSame(sprintf(UnofferedToolCall::ANSWER, 'hermiq.delete_all'), $answer);
+		$this->assertStringContainsString('I cannot do that here', $answer);
 
 		$failing = $this->createMock(OpenAIChat::class);
 		$failing->method('generateChat')->willReturnOnConsecutiveCalls(

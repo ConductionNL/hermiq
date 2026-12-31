@@ -28,6 +28,7 @@ use OCA\Hermiq\Service\Talk\TalkTurn;
 use OCA\Hermiq\Service\Talk\TalkTurnCollaborators;
 use OCA\Hermiq\Service\Talk\TalkTurnOptions;
 use OCA\Hermiq\Service\Talk\TalkTurnService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IURLGenerator;
 use OCP\IUser;
@@ -100,7 +101,7 @@ final class TalkTurnServiceTest extends TestCase {
 		);
 
 		$engine = $this->createMock(Engine::class);
-		$engine->method('processMessage')->willReturnCallback(
+		$engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			function (...$args) use ($reply): array {
 				$this->events[] = ['engine', $args];
 				if ($reply instanceof \Throwable) {
@@ -109,7 +110,7 @@ final class TalkTurnServiceTest extends TestCase {
 
 				return ['message' => $reply];
 			}
-		);
+		));
 
 		$bridge = $this->createMock(TalkBridge::class);
 		$bridge->method('postToRoom')->willReturnCallback(

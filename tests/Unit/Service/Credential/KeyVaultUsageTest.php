@@ -81,20 +81,20 @@ final class KeyVaultUsageTest extends TestCase {
 	 * @return void
 	 */
 	public function testDescribeReadsSettingsAndAgents(): void {
-		$settings = $this->createMock(originalClassName: LlmSettingsHandlerInterface::class);
+		$settings = $this->createMock(type: LlmSettingsHandlerInterface::class);
 		$settings->method('getLLMSettingsOnly')->willReturn(['openaiConfig' => ['credentialId' => 'key-a']]);
 
-		$entity = $this->createMock(originalClassName: ObjectEntity::class);
+		$entity = $this->createMock(type: ObjectEntity::class);
 		$entity->method('getObject')->willReturn(['credentialIds' => ['openai' => 'key-a']]);
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->with('hermiq')->willReturnSelf();
 		$objects->method('setSchema')->with('agent')->willReturnSelf();
 		$objects->expects(self::once())->method('findAll')
 			->with(['limit' => 1000], false, false)
 			->willReturn([$entity, ['credentialIds' => ['anthropic' => 'key-b']], 'junk']);
 
-		$usage = new KeyVaultUsage(settings: $settings, objectService: $objects, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$usage = new KeyVaultUsage(settings: $settings, objectService: $objects, logger: $this->createMock(type: LoggerInterface::class));
 
 		self::assertSame(
 			expected: ['usage' => [
@@ -111,15 +111,15 @@ final class KeyVaultUsageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailedAgentReadKeepsTheInstanceHalf(): void {
-		$settings = $this->createMock(originalClassName: LlmSettingsHandlerInterface::class);
+		$settings = $this->createMock(type: LlmSettingsHandlerInterface::class);
 		$settings->method('getLLMSettingsOnly')->willReturn(['anthropicConfig' => ['credentialId' => 'key-b']]);
 
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnSelf();
 		$objects->method('setSchema')->willReturnSelf();
 		$objects->method('findAll')->willThrowException(new RuntimeException('register missing'));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects(self::once())->method('warning');
 
 		$usage = new KeyVaultUsage(settings: $settings, objectService: $objects, logger: $logger);

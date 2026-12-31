@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Chat\AttachmentTextSource;
 use OCA\Hermiq\Service\Chat\ScopedPassageSource;
 use OCA\Hermiq\Service\Chat\TurnScopeException;
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
 use OCP\Files\Folder;
@@ -122,11 +123,7 @@ class ContextRetrievalScopeTest extends TestCase {
 			$objects->expects($this->never())->method('searchObjectsPaginated');
 		}
 
-		return new ContextRetrievalHandler(
-			objectService: $objects,
-			logger: new NullLogger(),
-			scopedSource: new ScopedPassageSource(rootFolder: $root, l10n: $l10n, logger: new NullLogger(), textSource: $textSource)
-		);
+		return new ContextRetrievalHandler(objectService: $objects, logger: new NullLogger(), sources: new RetrievalSources(scopedSource: new ScopedPassageSource(rootFolder: $root, l10n: $l10n, logger: new NullLogger(), textSource: $textSource)));
 	}//end handler()
 
 	/**

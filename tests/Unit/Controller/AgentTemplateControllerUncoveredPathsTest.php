@@ -43,6 +43,8 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -51,10 +53,11 @@ use RuntimeException;
 /**
  * Guard and failure answers of AgentTemplateController.
  *
- * @covers \OCA\Hermiq\Controller\AgentTemplateController
  *
  * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-agenttemplate-carries-no-secrets-and-no-tenant-data
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentTemplateController::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentTemplateOwnership::class)]
 final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 
 	/**
@@ -312,7 +315,7 @@ final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 		$this->objectService->method('find')->willThrowException(new RuntimeException('absent'));
 		$this->logger->expects($this->once())->method('warning')->with(
 			'Hermiq agent-template lookup failed for template-9: absent',
-			$this->isType('array')
+			$this->isArray()
 		);
 		$this->service->expects($this->never())->method('update');
 
@@ -494,7 +497,7 @@ final class AgentTemplateControllerUncoveredPathsTest extends TestCase {
 			->willThrowException(new RuntimeException('no org'));
 		$this->logger->expects($this->once())->method('warning')->with(
 			'Hermiq could not resolve active organisation: no org',
-			$this->isType('array')
+			$this->isArray()
 		);
 		$this->service->expects($this->once())->method('instantiate')
 			->with('template-1', '', ['name' => 'Mine'])

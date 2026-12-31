@@ -31,18 +31,17 @@ use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 use Throwable;
 
-/**
- * @covers \OCA\Hermiq\Controller\AiFeatureRunController
- *
- * @uses \OCA\Hermiq\Service\AiFeature\RedactionRequiredException
- * @uses \OCA\Hermiq\Service\AiFeature\ResidencyViolationException
- * @uses \OCA\Hermiq\Service\GuardrailBlockedException
- */
+#[CoversClass(\OCA\Hermiq\Controller\AiFeatureRunController::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\RedactionRequiredException::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\ResidencyViolationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\GuardrailBlockedException::class)]
 class AiFeatureRunControllerTest extends TestCase {
 
 	/**

@@ -194,7 +194,7 @@
 						{{ t('hermiq', 'Dry run') }}
 					</NcButton>
 					<NcButton
-						type="primary"
+						variant="primary"
 						:disabled="!schedule || running || dryRunning"
 						@click="runNow">
 						<template #icon>
@@ -223,7 +223,7 @@
 				:heading="t('hermiq', 'The last run reported an error')">
 				{{ runError }}
 				<template #action>
-					<NcButton type="tertiary" @click="runError = ''">
+					<NcButton variant="tertiary" @click="runError = ''">
 						{{ t('hermiq', 'Dismiss') }}
 					</NcButton>
 				</template>
@@ -266,7 +266,7 @@
 		<section v-if="previewResult" class="agent-run-ops-widget__section">
 			<div class="agent-run-ops-widget__section-head">
 				<h4>{{ t('hermiq', 'Dry-run preview') }}</h4>
-				<NcButton type="tertiary" @click="previewResult = null">
+				<NcButton variant="tertiary" @click="previewResult = null">
 					{{ t('hermiq', 'Dismiss') }}
 				</NcButton>
 			</div>
@@ -335,7 +335,7 @@
 						</NcButton>
 						<NcButton
 							v-if="webhookStatus.enabled"
-							type="error"
+							variant="error"
 							:disabled="webhookBusy"
 							@click="revokeWebhook">
 							{{ t('hermiq', 'Revoke') }}

@@ -55,6 +55,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.LongVariable) The promoted constructor property
  *   `$scheduleWebhookSecretService` mirrors its collaborator class name
  *   (ScheduleWebhookSecretService) — the length IS the clarity.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ScheduleWebhookSecretController extends Controller {
 

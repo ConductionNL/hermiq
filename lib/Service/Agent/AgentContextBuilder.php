@@ -49,6 +49,8 @@ use OCA\Hermiq\Kernel\Contracts\AgentContextBuilderInterface;
  * Builds a bounded, fail-closed agent context from a schema allowlist.
  *
  * @spec openspec/changes/archive/2026-09-06-hermiq-agent-leaf/tasks.md#3-declarative-context-allowlist
+ *
+ * @psalm-api Reached through AgentContextBuilderInterface, so psalm sees no caller of its public methods.
  */
 class AgentContextBuilder implements AgentContextBuilderInterface {
 

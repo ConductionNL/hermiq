@@ -41,6 +41,9 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -50,13 +53,13 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * Tests for MigrateConversationsToSessions::run().
- *
- * @covers \OCA\Hermiq\Repair\MigrateConversationsToSessions
- * @uses   \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity
- * @uses   \OCA\Hermiq\Repair\Migration\FamilyMigration
- * @uses   \OCA\Hermiq\Repair\Migration\MigratedConversation
- * @uses   \OCA\Hermiq\Repair\Migration\ProvenanceTarget
  */
+#[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceColumns::class)]
+#[CoversClass(\OCA\Hermiq\Repair\MigrateConversationsToSessions::class)]
+#[UsesTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]
 class MigrateConversationsToSessionsRunTest extends TestCase {
 
 	/**
@@ -327,6 +330,12 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 		};
 
 		$schemaMapper = new class extends SchemaMapper {
+			/**
+			 * Skips the real constructor: it needs a database connection and three services.
+			 */
+			public function __construct() {
+			}//end __construct()
+
 			public function find(string|int $id, ?array $_extend = [], bool $_rbac = true, bool $_multitenancy = true): Schema {
 				$schema = new Schema();
 				$schema->setId((int) $id);
@@ -334,9 +343,21 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 			}
 		};
 
+		$registerMapper = new class extends RegisterMapper {
+			/**
+			 * Skips the real constructor: it needs a database connection and three services.
+			 */
+			public function __construct() {
+			}//end __construct()
+
+			public function find(string|int $id, bool $_rbac = true, bool $_multitenancy = true): Register {
+				return new Register();
+			}
+		};
+
 		$container = $this->createMock(ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
-			static function (string $id) use ($objectService, $magic, $schemaMapper): mixed {
+			static function (string $id) use ($objectService, $magic, $schemaMapper, $registerMapper): mixed {
 				if ($id === ObjectService::class) {
 					if ($objectService instanceof \Throwable) {
 						throw $objectService;
@@ -348,7 +369,7 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				return match ($id) {
 					MagicMapper::class    => $magic,
 					SchemaMapper::class   => $schemaMapper,
-					RegisterMapper::class => new RegisterMapper(),
+					RegisterMapper::class => $registerMapper,
 				};
 			}
 		);

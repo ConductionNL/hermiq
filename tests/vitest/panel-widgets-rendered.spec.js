@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -209,6 +209,63 @@ describe('EvalRunPanelWidget, rendered', () => {
 				.map((li) => li.text()),
 		).toEqual(['passed — With', 'failed — Without'])
 		expect(find(w, 'NcButton', 'Hide details').exists()).toBe(true)
+	})
+
+	it('shows a failing case with its actual output and why it failed, apart from a passing case', async () => {
+		runStore.fetchCollection.mockResolvedValue([
+			{
+				id: 'p1',
+				datasetId: 'x1',
+				startedAt: '2026-03-01',
+				status: 'completed',
+				results: [
+					{ caseIndex: 0, passed: true, prompt: 'Fine', actualOutput: 'ok' },
+					{
+						caseIndex: 1,
+						passed: false,
+						prompt: 'Broken',
+						actualOutput: 'Wrong answer',
+						errorMessage: 'jsonPath did not match',
+						judgeRationale: 'ignored when an error is given',
+					},
+					{
+						caseIndex: 2,
+						passed: false,
+						prompt: 'Judged',
+						actualOutput: 'Meh',
+						judgeRationale: 'Too vague',
+					},
+				],
+			},
+		])
+		const w = await mountIt(EvalRunPanelWidget)
+		find(w, 'NcButton', 'Details').vm.$emit('click')
+		await flushPromises()
+		const rows = w.findAll('.eval-case-result')
+		expect(rows).toHaveLength(3)
+
+		expect(rows[0].classes()).not.toContain('eval-case-result--failed')
+		expect(rows[0].text()).toBe('passed — Fine')
+
+		expect(rows[1].classes()).toContain('eval-case-result--failed')
+		expect(rows[1].text()).toContain('failed — Broken')
+		expect(rows[1].find('pre').text()).toBe('Wrong answer')
+		expect(rows[1].text()).toContain('Error')
+		expect(rows[1].text()).toContain('jsonPath did not match')
+		expect(rows[1].text()).not.toContain('ignored when an error is given')
+
+		expect(rows[2].text()).toContain('Judge rationale')
+		expect(rows[2].text()).toContain('Too vague')
+	})
+
+	it('offers no details toggle for a run that recorded no cases', async () => {
+		runStore.fetchCollection.mockResolvedValue([
+			{ id: 'e1', datasetId: 'x1', startedAt: '2026-03-01', status: 'failed' },
+		])
+		const w = await mountIt(EvalRunPanelWidget)
+		expect(
+			w.findAllComponents({ name: 'NcButton' }).filter((c) => c.text() === 'Details'),
+		).toHaveLength(0)
 	})
 
 	it('picks an agent, switches on the baseline and runs it with a spinner', async () => {

@@ -36,18 +36,19 @@ use OCP\SystemTag\ISystemTagObjectMapper;
 use OCP\TaskProcessing\IManager;
 use OCP\TaskProcessing\Task;
 use OCP\TaskProcessing\TaskTypes\TextToImage;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Chat\ImageGenerationService
- * @covers \OCA\Hermiq\Service\Chat\GeneratedImageFiles
- * @uses \OCA\Hermiq\Service\Chat\ImageGenerationException
- * @uses \OCA\Hermiq\Service\NcNative\AgentArtefactMarker
- * @uses \OCA\Hermiq\Service\Files\UserFolders
- */
+#[CoversClass(\OCA\Hermiq\Service\Chat\ImageGenerationService::class)]
+#[CoversClass(\OCA\Hermiq\Service\Chat\GeneratedImageFiles::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ImageGenerationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\NcNative\AgentArtefactMarker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Files\UserFolders::class)]
 class ImageGenerationServiceFailureTest extends TestCase {
 
 	/**
@@ -221,14 +222,13 @@ class ImageGenerationServiceFailureTest extends TestCase {
 	}//end noImage()
 
 	/**
-	 * @dataProvider noImage
-	 *
 	 * @param int       $status The task status.
 	 * @param mixed     $image  The first output image.
 	 * @param File|null $node   What the id resolves to.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('noImage')]
 	public function testATaskWithoutAnImageIsRefused(int $status, mixed $image, ?File $node): void {
 		$result = $this->service($this->manager($status, $image), self::enabled(), $node)->invoke(uid: 'u', toolId: 'hermiq.generateImage', arguments: ['prompt' => 'a map']);
 

@@ -57,6 +57,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 #[UsesClass(ReportEvaluation::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\ReportSimilarity\GroupMembership::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\ReportSimilarity\NewSimilarityGroup::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\ReportSimilarity\GroupLastJoined::class)]
 class ReportSimilarityServiceEdgesTest extends TestCase {
 
 	/**

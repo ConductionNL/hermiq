@@ -231,8 +231,9 @@ class ApprovalTaskBridgeTest extends TestCase {
 			->method('terminateAsMoot')
 			->with(
 				'task-1',
-				$this->stringContains('approved by carol'),
-				ApprovalTaskBridge::RELEASE_SOURCE
+				null,
+				ApprovalTaskBridge::RELEASE_SOURCE,
+				$this->stringContains('approved by carol')
 			)
 			->willReturn(new Task());
 

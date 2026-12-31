@@ -122,8 +122,8 @@ class SkillControllerBundleGoldenTest extends TestCase {
 
 		$this->skills = $this->createMock(SkillService::class);
 		$this->serializer = $this->createMock(SkillBundleSerializer::class);
-		$this->push = $this->createMock(originalClassName: FederatedStorePublisher::class);
-		$this->catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$this->push = $this->createMock(type: FederatedStorePublisher::class);
+		$this->catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$this->installer = $this->createMock(SkillBundleInstaller::class);
 		$this->agents = $this->createMock(AgentAccessService::class);
 

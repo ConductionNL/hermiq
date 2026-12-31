@@ -26,13 +26,12 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Controller\ScheduleWebhookSecretController
- */
+#[CoversClass(\OCA\Hermiq\Controller\ScheduleWebhookSecretController::class)]
 class ScheduleWebhookSecretControllerFailureTest extends TestCase {
 
 	/**

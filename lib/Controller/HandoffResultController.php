@@ -44,6 +44,8 @@ use OCP\IRequest;
  * Accepts a webhook workflow's late result once, with its token.
  *
  * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-webhook-workflow-returns-its-result-to-a-one-time-address-req-handoff-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class HandoffResultController extends Controller {
 

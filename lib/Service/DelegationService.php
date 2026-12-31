@@ -43,9 +43,10 @@ namespace OCA\Hermiq\Service;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\DelegationServiceInterface;
 use OCA\Hermiq\Service\Delegation\DelegatedTurn;
+use OCA\Hermiq\Service\Delegation\DelegationChainGuard;
+use OCA\Hermiq\Service\Delegation\DelegationPolicyGuard;
 use OCA\Hermiq\Service\Delegation\DelegationAuditEntry;
 use OCA\Hermiq\Service\Delegation\DelegationPart;
 use OCA\Hermiq\Service\Delegation\DelegationSlots;
@@ -53,13 +54,13 @@ use OCA\Hermiq\Service\Delegation\ParallelDelegation;
 use OCA\Hermiq\Service\Delegation\PassedDelegation;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\Engine\DelegationFrame;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use SplObjectStorage;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
-use OCA\OpenRegister\Service\Capability\ToolReachResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\IUserSession;
@@ -110,34 +111,18 @@ class DelegationService implements DelegationServiceInterface {
 	private const RUN_ACTION = 'run';
 
 	/**
-	 * IAppConfig key (app `hermiq`) for the instance-wide maximum delegation
-	 * chain depth.
+	 * Self/cycle, allowlist and depth/fan-out gates.
 	 *
-	 * @var string
+	 * @var DelegationChainGuard
 	 */
-	private const MAX_DEPTH_KEY = 'delegation.maxDepth';
+	private readonly DelegationChainGuard $chainGuard;
 
 	/**
-	 * IAppConfig key (app `hermiq`) for the instance-wide maximum number of
-	 * delegate calls one agent turn may make.
+	 * Model-policy and budget gates, and the effective reach.
 	 *
-	 * @var string
+	 * @var DelegationPolicyGuard
 	 */
-	private const MAX_FAN_OUT_KEY = 'delegation.maxFanOut';
-
-	/**
-	 * Default maximum delegation chain depth when `delegation.maxDepth` is unset.
-	 *
-	 * @var string
-	 */
-	private const DEFAULT_MAX_DEPTH = '2';
-
-	/**
-	 * Default maximum per-turn fan-out when `delegation.maxFanOut` is unset.
-	 *
-	 * @var string
-	 */
-	private const DEFAULT_MAX_FAN_OUT = '3';
+	private readonly DelegationPolicyGuard $policyGuard;
 
 	/**
 	 * Constructor.
@@ -187,6 +172,8 @@ class DelegationService implements DelegationServiceInterface {
 		private readonly ToolGrantResolver $grantResolver = new ToolGrantResolver(),
 		private readonly ?ParallelDelegation $parallel = null,
 	) {
+		$this->chainGuard = new DelegationChainGuard(delegationContext: $delegationContext, appConfig: $appConfig);
+		$this->policyGuard = new DelegationPolicyGuard(modelPolicy: $tenantModelPolicyService, budgetService: $budgetService);
 	}//end __construct()
 
 	/**
@@ -255,7 +242,7 @@ class DelegationService implements DelegationServiceInterface {
 		}
 
 		$owner = (string)($this->userSession->getUser()?->getUID() ?? '');
-		if ($this->parallel === null || $slots->passed() < 2 || $this->parallel->maxParallel() < 2 || $owner === '') {
+		if ($this->canRunInParallel(slots: $slots, owner: $owner) === false) {
 			return [
 				'results' => $slots->results(
 					run: fn (PassedDelegation $passed): array => $this->runDelegatedTurn(targetAgent: $passed->targetAgent, turn: $passed->turn)
@@ -266,6 +253,18 @@ class DelegationService implements DelegationServiceInterface {
 		return ['results' => $this->runInParallel(slots: $slots, owner: $owner)];
 
 	}//end delegateMany()
+
+	/**
+	 * Whether the passed parts may run in parallel: a runner, two or more parts, room for two, an owner.
+	 *
+	 * @param DelegationSlots $slots The gated parts.
+	 * @param string          $owner The acting user id.
+	 *
+	 * @return bool
+	 */
+	private function canRunInParallel(DelegationSlots $slots, string $owner): bool {
+		return $this->parallel !== null && $slots->passed() >= 2 && $this->parallel->maxParallel() >= 2 && $owner !== '';
+	}//end canRunInParallel()
 
 	/**
 	 * Hand the passing parts to background workers and collect their outcomes in call order.
@@ -412,14 +411,11 @@ class DelegationService implements DelegationServiceInterface {
 		$startedAt     = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$status        = 'ok';
 		try {
-			$result = $this->scheduleService->runAgentAsOwner(
-				owner: (string)($record['owner'] ?? ''),
-				agentId: $targetAgentId,
-				prompt: (string)($record['task'] ?? ''),
-				organisation: (string)($record['organisation'] ?? ''),
-				forceOwner: true,
-				anchor: $anchor
-			);
+			$ownerRun = new OwnerRunRequest(owner: (string)($record['owner'] ?? ''), agentId: $targetAgentId, prompt: (string)($record['task'] ?? ''));
+			$ownerRun->organisation = (string)($record['organisation'] ?? '');
+			$ownerRun->forceOwner = true;
+			$ownerRun->anchor = $anchor;
+			$result = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$result = 'error: ' . $e->getMessage();
@@ -486,28 +482,18 @@ class DelegationService implements DelegationServiceInterface {
 	 *
 	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-self-delegation-and-delegation-cycles-are-refused
 	 *
-	 * @SuppressWarnings(PHPMD.CyclomaticComplexity) A fixed, ordered gate sequence
-	 *   (self/cycle → allowlist → depth/fan-out → same-organisation → model-policy →
-	 *   kill-switch → budget → approval); each gate's own logic lives in its own
-	 *   small private method, and this method only decides whether to go on.
-	 * @SuppressWarnings(PHPMD.NPathComplexity)      Same reasoning as above.
 	 */
 	private function gate(string $callerAgentId, string $targetAgentId, string $task, int $pending): PassedDelegation|array {
 		$callerFrame = $this->delegationContext->current();
 		$callerOrganisation = ($callerFrame->organisation ?? '');
 
-		$refusal = $this->checkSelfAndCycle(callerAgentId: $callerAgentId, targetAgentId: $targetAgentId);
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$callerAgent = $this->findAgent(agentId: $callerAgentId);
-		$refusal = $this->checkAllowlist(callerAgent: $callerAgent, targetAgentId: $targetAgentId);
-		if ($refusal !== null) {
-			return $refusal;
-		}
-
-		$refusal = $this->checkBounds(frame: $callerFrame, pending: $pending);
+		$refusal = $this->chainGuard->checkCaller(
+			callerAgentId: $callerAgentId,
+			targetAgentId: $targetAgentId,
+			frame: $callerFrame,
+			pending: $pending,
+			findCaller: fn (string $id): ?ObjectEntity => $this->findAgent(agentId: $id)
+		);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -520,16 +506,48 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
+		$refusal = $this->gateTarget(targetAgent: $targetAgent, targetAgentId: $targetAgentId, callerOrganisation: $callerOrganisation);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		// Agent-capability-reach: compute the delegation's EFFECTIVE reach last,
+		// after every refusal above. Placing it here is deliberate — a
+		// computation that ran earlier and returned `self` could not weaken a
+		// refusal, but a future edit that turned it into a decision could, and
+		// the ordering is the only thing that makes that impossible by
+		// construction.
+		return new PassedDelegation(
+			targetAgent: $targetAgent,
+			turn: new DelegatedTurn(
+				task: $task,
+				organisation: $callerOrganisation,
+				callerFrame: $callerFrame,
+				effectiveReach: $this->policyGuard->effectiveReachFor(targetData: $targetAgent->getObject(), grantResolver: $this->grantResolver)
+			)
+		);
+
+	}//end gate()
+
+	/**
+	 * The gates that look at the target: organisation, model policy, kill-switch, budget, approval.
+	 *
+	 * @param ObjectEntity $targetAgent        The resolved target agent.
+	 * @param string       $targetAgentId      The target agent's UUID.
+	 * @param string       $callerOrganisation The caller's organisation.
+	 *
+	 * @return array<string, mixed>|null The refusal envelope, or null when every target gate passes.
+	 */
+	private function gateTarget(ObjectEntity $targetAgent, string $targetAgentId, string $callerOrganisation): ?array {
 		$targetData = $targetAgent->getObject();
-		$targetOrganisation = (string)($targetAgent->getOrganisation() ?? '');
-		if ($targetOrganisation !== $callerOrganisation) {
+		if ((string)($targetAgent->getOrganisation() ?? '') !== $callerOrganisation) {
 			return $this->refuse(
 				code: 'delegation_cross_organisation',
 				message: 'Delegation refused: the target agent belongs to a different organisation.'
 			);
 		}
 
-		$refusal = $this->checkModelPolicy(organisation: $callerOrganisation, targetData: $targetData);
+		$refusal = $this->policyGuard->checkModelPolicy(organisation: $callerOrganisation, targetData: $targetData);
 		if ($refusal !== null) {
 			return $refusal;
 		}
@@ -554,196 +572,9 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
-		// Agent-capability-reach: compute the delegation's EFFECTIVE reach last,
-		// after every refusal above. Placing it here is deliberate — a
-		// computation that ran earlier and returned `self` could not weaken a
-		// refusal, but a future edit that turned it into a decision could, and
-		// the ordering is the only thing that makes that impossible by
-		// construction.
-		return new PassedDelegation(
-			targetAgent: $targetAgent,
-			turn: new DelegatedTurn(
-				task: $task,
-				organisation: $callerOrganisation,
-				callerFrame: $callerFrame,
-				effectiveReach: $this->effectiveReachFor(targetData: $targetData)
-			)
-		);
-
-	}//end gate()
-
-	/**
-	 * The effective reach of a delegation: the MAXIMUM of the delegation tool's
-	 * own reach and the highest reach among the target agent's grants.
-	 *
-	 * 🔴 A delegation cannot launder reach. An agent whose own grants are all
-	 * `user` does not become harmless by handing the work to an agent that can
-	 * send mail — the mail still leaves the building, and the caller still
-	 * caused it. Reporting this delegation as an `instance` action because
-	 * `hermiq.delegateAgent` is itself `instance` would describe the tool rather
-	 * than the act.
-	 *
-	 * Grants are resolved from their ids alone, with no catalogue descriptor, so
-	 * `ToolReachResolver` falls to its inference and fail-closed rules: a
-	 * 3-segment derived id infers from its verb, and a 2-segment curated id —
-	 * `hermiq.sendMail` — resolves `external`. Failing closed is the right
-	 * direction here, because the alternative is under-reporting the reach of a
-	 * target whose grants we could not read precisely.
-	 *
-	 * An EMPTY grant list means "every discovered tool, default-denied", which
-	 * after the union rule contains nothing above `user` — so it yields the
-	 * delegation tool's own `instance`, not `external`.
-	 *
-	 * @param array<string, mixed> $targetData The target agent's stored object.
-	 *
-	 * @return string One of the `ToolReachResolver::ORDER` constants.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `ToolReachResolver` is a pure classification
-	 *   function, called statically wherever reach is decided so the answers cannot drift.
-	 *
-	 * @spec openspec/specs/agent-capability-reach/spec.md#requirement-a-delegation-cannot-launder-reach
-	 */
-	private function effectiveReachFor(array $targetData): string {
-		// The delegation tool's own reach is the floor.
-		$reach = ToolReachResolver::REACH_INSTANCE;
-
-		$grants = ($targetData['tools'] ?? []);
-		if (is_array($grants) === false) {
-			return $reach;
-		}
-
-		foreach ($this->grantResolver->baseToolIds(grants: $grants) as $toolId) {
-			$reach = ToolReachResolver::max(
-				$reach,
-				ToolReachResolver::resolve(toolId: $toolId)
-			);
-		}
-
-		return $reach;
-	}//end effectiveReachFor()
-
-	/**
-	 * GATE 0 — self-delegation and delegation cycles, checked BEFORE the
-	 * allowlist (spec: refused regardless of what any allowlist permits).
-	 *
-	 * @param string $callerAgentId The delegating agent's UUID.
-	 * @param string $targetAgentId The requested target's UUID.
-	 *
-	 * @return array<string, mixed>|null The refusal envelope, or null when neither applies.
-	 *
-	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-self-delegation-and-delegation-cycles-are-refused
-	 */
-	private function checkSelfAndCycle(string $callerAgentId, string $targetAgentId): ?array {
-		if ($targetAgentId === $callerAgentId) {
-			return $this->refuse(code: 'delegation_self', message: 'Delegation refused: an agent cannot delegate to itself.');
-		}
-
-		if (in_array($targetAgentId, $this->delegationContext->ancestorAgentIds(), true) === true) {
-			return $this->refuse(
-				code: 'delegation_cycle',
-				message: 'Delegation refused: the target agent already appears in this delegation chain.'
-			);
-		}
-
 		return null;
-	}//end checkSelfAndCycle()
 
-	/**
-	 * GATE 1 — the target must be explicitly named on the caller's
-	 * `delegationAllowlist`. A caller that could not be resolved is treated
-	 * as an empty allowlist (fail closed).
-	 *
-	 * @param ObjectEntity|null $callerAgent The resolved caller Agent, or null.
-	 * @param string $targetAgentId The requested target's UUID.
-	 *
-	 * @return array<string, mixed>|null The refusal envelope, or null when allowed.
-	 *
-	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-delegation-is-refused-by-default-until-explicitly-allowlisted
-	 */
-	private function checkAllowlist(?ObjectEntity $callerAgent, string $targetAgentId): ?array {
-		$allowlist = [];
-		if ($callerAgent !== null) {
-			$allowlist = (array)($callerAgent->getObject()['delegationAllowlist'] ?? []);
-		}
-
-		if (in_array($targetAgentId, $allowlist, true) === false) {
-			return $this->refuse(
-				code: 'delegation_not_allowed',
-				message: 'Delegation refused: the target agent is not on the calling agent\'s delegation allowlist.'
-			);
-		}
-
-		return null;
-	}//end checkAllowlist()
-
-	/**
-	 * GATE 2 — depth/fan-out, read from the trusted `DelegationContext`
-	 * frame (never the tool call's own arguments).
-	 *
-	 * @param DelegationFrame|null $frame   The calling agent's own current frame.
-	 * @param int                  $pending Delegations of the same call that passed but have not run yet;
-	 *                                      each already counts toward the fan-out.
-	 *
-	 * @return array<string, mixed>|null The refusal envelope, or null when within bounds.
-	 *
-	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-delegation-depth-and-fan-out-are-bounded
-	 */
-	private function checkBounds(?DelegationFrame $frame, int $pending=0): ?array {
-		$depth = ($frame->depth ?? 0);
-		if (($depth + 1) > $this->maxDepth()) {
-			return $this->refuse(
-				code: 'delegation_depth_exceeded',
-				message: sprintf('Delegation refused: maximum delegation depth (%d) reached.', $this->maxDepth())
-			);
-		}
-
-		$fanOut = (($frame->fanOutCount ?? 0) + $pending);
-		if (($fanOut + 1) > $this->maxFanOut()) {
-			return $this->refuse(
-				code: 'delegation_fanout_exceeded',
-				message: sprintf('Delegation refused: maximum delegation fan-out (%d) per turn reached.', $this->maxFanOut())
-			);
-		}
-
-		return null;
-	}//end checkBounds()
-
-	/**
-	 * GATE 4 — the target agent's provider/model against the organisation's
-	 * effective ModelPolicy. Only checked when the target Agent explicitly
-	 * sets BOTH fields: an unset provider/model resolves against the
-	 * instance's default LLM configuration deep inside
-	 * `ProviderFactory::createChatDriver()`, which this pre-check cannot see
-	 * without duplicating that resolution — the SAME policy is still
-	 * enforced there, defense-in-depth, for every run regardless (see
-	 * `runDelegatedTurn()`'s catch-all).
-	 *
-	 * @param string $organisation The caller's (and hence the target's,
-	 *                             post cross-organisation check) organisation.
-	 * @param array<string, mixed> $targetData The target Agent's object data.
-	 *
-	 * @return array<string, mixed>|null The refusal envelope, or null when allowed/unchecked.
-	 *
-	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-delegation-is-refused-when-gated-by-kill-switch-budget-or-a-target-requiring-approval
-	 */
-	private function checkModelPolicy(string $organisation, array $targetData): ?array {
-		$provider = trim((string)($targetData['provider'] ?? ''));
-		$model = trim((string)($targetData['model'] ?? ''));
-
-		if ($provider === '' || $model === '') {
-			return null;
-		}
-
-		if ($this->tenantModelPolicyService->isAllowed(organisation: $organisation, provider: $provider, model: $model) === true) {
-			return null;
-		}
-
-		return $this->refuse(
-			code: 'delegation_model_policy',
-			message: 'Delegation refused: the target agent\'s provider/model is outside this organisation\'s effective model policy.'
-		);
-
-	}//end checkModelPolicy()
+	}//end gateTarget()
 
 	/**
 	 * GATE 6 — the SAME budget hard-cap/soft-threshold check a scheduled or
@@ -767,14 +598,7 @@ class DelegationService implements DelegationServiceInterface {
 			);
 		}
 
-		if ($this->budgetService->isBlocked(organisation: $organisation, agentId: $targetAgentId) === true) {
-			return $this->refuse(
-				code: 'delegation_budget_exhausted',
-				message: 'Delegation refused: the budget for this scope has reached its hard cap.'
-			);
-		}
-
-		return null;
+		return $this->policyGuard->checkBudget(organisation: $organisation, targetAgentId: $targetAgentId);
 	}//end checkBudget()
 
 	/**
@@ -820,14 +644,11 @@ class DelegationService implements DelegationServiceInterface {
 		$status = 'ok';
 		$result = '';
 		try {
-			$result = $this->scheduleService->runAgentAsOwner(
-				owner: $owner,
-				agentId: $targetAgentId,
-				prompt: $task,
-				organisation: $organisation,
-				forceOwner: true,
-				anchor: $anchor
-			);
+			$ownerRun = new OwnerRunRequest(owner: $owner, agentId: $targetAgentId, prompt: $task);
+			$ownerRun->organisation = $organisation;
+			$ownerRun->forceOwner = true;
+			$ownerRun->anchor = $anchor;
+			$result = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 		} catch (Throwable $e) {
 			$status = 'error';
 			$result = 'error: ' . $e->getMessage();
@@ -963,26 +784,6 @@ class DelegationService implements DelegationServiceInterface {
 		}
 
 	}//end findObject()
-
-	/**
-	 * The instance-wide maximum delegation chain depth (`delegation.maxDepth`,
-	 * default 2).
-	 *
-	 * @return int
-	 */
-	private function maxDepth(): int {
-		return max(1, (int)$this->appConfig->getValueString(AppIdentity::APP_ID, self::MAX_DEPTH_KEY, self::DEFAULT_MAX_DEPTH));
-	}//end maxDepth()
-
-	/**
-	 * The instance-wide maximum per-turn fan-out (`delegation.maxFanOut`,
-	 * default 3).
-	 *
-	 * @return int
-	 */
-	private function maxFanOut(): int {
-		return max(1, (int)$this->appConfig->getValueString(AppIdentity::APP_ID, self::MAX_FAN_OUT_KEY, self::DEFAULT_MAX_FAN_OUT));
-	}//end maxFanOut()
 
 	/**
 	 * Build a structured refusal envelope (never throws — mirrors

@@ -51,7 +51,6 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
-use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -87,19 +86,12 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	private const SCHEMA_SLUG = 'schedule';
 
 	/**
-	 * OpenRegister schema slug for agent objects (actingUser resolution).
-	 *
-	 * @var string
-	 */
-	private const AGENT_SCHEMA = 'agent';
-
-	/**
 	 * The applicationSlug every mirror flow carries, so mirrors are
 	 * selectable as one family and never mistaken for authored flows.
 	 *
 	 * @var string
 	 */
-	private const APPLICATION_SLUG = 'hermiq-schedules';
+	private const APPLICATION_SLUG = ScheduleMirrorDefinition::APPLICATION_SLUG;
 
 	/**
 	 * How many schedules, and mirror flows, one sync pass reads. A pass that
@@ -111,7 +103,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	/**
 	 * Constructor.
 	 *
-	 * @param ObjectService $objectService Reads schedules and agents.
+	 * @param ObjectService $objectService Reads schedules.
 	 * @param ScheduleService $scheduleService Writes/clears the delegation marker
 	 *                                         through the sanitised persist.
 	 * @param ScheduleCadenceMapper $cadenceMapper The shape map: which timing
@@ -126,7 +118,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 *                                         engine's version pin accepts them.
 	 * @param ScheduleMirrorDefinition $definition The mirror flow's shape:
 	 *                                             nodes, edges, uuid, runAs.
-	 * @param IUserManager $userManager Proves a resolved runAs names a live user.
+	 * @param ScheduleRunAsResolver $runAs Resolves the live identity a mirrored run acts as.
 	 * @param LoggerInterface $logger Sync diagnostics.
 	 */
 	public function __construct(
@@ -136,7 +128,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 		private readonly ContainerInterface $container,
 		private readonly ScheduleFlowPublisher $publisher,
 		private readonly ScheduleMirrorDefinition $definition,
-		private readonly IUserManager $userManager,
+		private readonly ScheduleRunAsResolver $runAs,
 		private readonly LoggerInterface $logger,
 	) {
 
@@ -175,8 +167,16 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 
 		$stats = $this->syncSchedules(schedules: $schedules, stats: $stats);
 		$stats['retired'] += $this->sweepOrphans(schedules: $schedules);
-		$this->syncOnceTimers(schedules: $schedules);
-		$this->syncRetryTimers(schedules: $schedules);
+		$this->syncIdentityTimers(
+			syncClass: ScheduleOnceTimerSync::class,
+			schedules: $schedules,
+			failure: 'Once schedule timer sync failed; once schedules stay local'
+		);
+		$this->syncIdentityTimers(
+			syncClass: ScheduleRetryTimerSync::class,
+			schedules: $schedules,
+			failure: 'Retry timer sync failed; retries stay local'
+		);
 		$this->syncEngineNextRuns(schedules: $schedules);
 
 		return $stats;
@@ -202,44 +202,31 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	}//end syncEngineNextRuns()
 
 	/**
-	 * Hand the schedules this pass read to the once-schedule timer sync
-	 * (task 2.1), so a tick reads the schedules once. Resolved lazily like the
-	 * flow store; a failure is logged and leaves every once schedule on the
-	 * local dispatcher.
+	 * Run one identity-aware timer sync (once or retry) over the loaded schedules.
 	 *
-	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
+	 * A failure is logged and swallowed: the schedules it covers keep their
+	 * local clock, and the rest of the pass carries on.
+	 *
+	 * @param class-string<TimerClockSync> $syncClass The timer sync to run.
+	 * @param array<int, mixed>            $schedules The schedules this pass loaded.
+	 * @param string                       $failure   The log line's lead when it fails.
 	 *
 	 * @return void
 	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-once-schedule-waits-on-the-engines-one-shot-timer
-	 */
-	private function syncOnceTimers(array $schedules): void {
-		try {
-			$this->container->get(ScheduleOnceTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
-		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] Once schedule timer sync failed; once schedules stay local: ' . $e->getMessage(), ['exception' => $e]);
-		}
-	}//end syncOnceTimers()
-
-	/**
-	 * Hand the schedules this pass read to the retry timer sync (task 2.4),
-	 * after the mirrors are in step, so a schedule mirrored this pass can wait
-	 * on the engine for its retry too. A failure is logged and leaves every
-	 * retry on the local dispatcher.
-	 *
-	 * @param array<int, mixed> $schedules Every schedule the pass loaded.
-	 *
-	 * @return void
-	 *
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-delegated-schedules-retry-waits-on-the-engines-one-shot-timer
 	 */
-	private function syncRetryTimers(array $schedules): void {
+	private function syncIdentityTimers(string $syncClass, array $schedules, string $failure): void {
 		try {
-			$this->container->get(ScheduleRetryTimerSync::class)->syncSchedules(schedules: $schedules, identities: $this, now: new DateTimeImmutable('now'));
+			$this->container->get($syncClass)->syncSchedules(
+				schedules: $schedules,
+				identities: $this,
+				now: new DateTimeImmutable('now')
+			);
 		} catch (Throwable $e) {
-			$this->logger->warning('[hermiq] Retry timer sync failed; retries stay local: ' . $e->getMessage(), ['exception' => $e]);
+			$this->logger->warning('[hermiq] ' . $failure . ': ' . $e->getMessage(), ['exception' => $e]);
 		}
-	}//end syncRetryTimers()
+	}//end syncIdentityTimers()
 
 	/**
 	 * Delete the mirror flows whose schedule no longer exists (deleted in the
@@ -462,88 +449,8 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
 	 */
 	public function resolveRunAs(ObjectEntity $schedule): ?string {
-		$data = $schedule->getObject();
-
-		$actingUser = $this->liveUserOrNull(uid: $this->agentActingUser(agentId: (string)($data['agentId'] ?? '')));
-		if ($actingUser !== null) {
-			return $actingUser;
-		}
-
-		$owner = trim((string)($schedule->getOwner() ?? ''));
-		if ($owner === '') {
-			return null;
-		}
-
-		return $this->liveUserOrNull(uid: $owner);
+		return $this->runAs->resolveRunAs(schedule: $schedule);
 	}//end resolveRunAs()
-
-	/**
-	 * A uid when it names a live user, null otherwise.
-	 *
-	 * @param string|null $uid The uid.
-	 *
-	 * @return string|null The live uid, or null.
-	 */
-	private function liveUserOrNull(?string $uid): ?string {
-		if ($uid !== null && $this->isLiveUser(uid: $uid) === true) {
-			return $uid;
-		}
-
-		return null;
-
-	}//end liveUserOrNull()
-
-	/**
-	 * The bound agent's raw actingUser, or null when unset or unreadable.
-	 *
-	 * @param string $agentId The agent uuid.
-	 *
-	 * @return string|null The actingUser, or null.
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
-	 */
-	private function agentActingUser(string $agentId): ?string {
-		if ($agentId === '') {
-			return null;
-		}
-
-		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return null;
-		}
-
-		if ($agent === null) {
-			return null;
-		}
-
-		$actingUser = trim((string)($agent->getObject()['actingUser'] ?? ''));
-		if ($actingUser === '') {
-			return null;
-		}
-
-		return $actingUser;
-	}//end agentActingUser()
-
-	/**
-	 * Whether the uid names an existing, enabled user.
-	 *
-	 * @param string $uid The uid to check.
-	 *
-	 * @return boolean Whether the user is live.
-	 *
-	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-a-mirrored-run-declares-and-re-enters-its-governed-identity
-	 */
-	private function isLiveUser(string $uid): bool {
-		$user = $this->userManager->get($uid);
-
-		return ($user !== null && $user->isEnabled() === true);
-	}//end isLiveUser()
 
 	/**
 	 * Create the mirror flow, publish it, and hand the clock to the engine.
@@ -567,41 +474,12 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	 */
 	private function mirror(ObjectEntity $schedule): void {
 		$mapper = $this->container->get(FlowMapper::class);
-		$data = $schedule->getObject();
-		$cron = (string)$this->mappedCron(schedule: $schedule);
-		$runAs = (string)$this->resolveRunAs(schedule: $schedule);
 		$uuid = $this->definition->newUuid();
-
-		$flow = new Flow();
-		$flow->setUuid($uuid);
-		$flow->setApp(AppIdentity::APP_ID);
-		$flow->setName('Schedule mirror: ' . (string)($data['name'] ?? (string)$schedule->getUuid()));
-		$flow->setDescription(
-			'Mirror of hermiq schedule ' . (string)$schedule->getUuid()
-			. ' (schedules-onto-engine-triggers). The engine owns the clock; the dispatch node'
-			. ' re-enters the governed run path. Managed by the ScheduleFlowBridge: edits here'
-			. ' are overwritten on its next sync pass.'
+		$flow = $this->definition->fresh(schedule: $schedule, uuid: $uuid);
+		$this->definition->apply(
+			flow: $flow,
+			mirror: $this->wantedMirror(schedule: $schedule) + ['scheduleUuid' => (string)$schedule->getUuid()]
 		);
-		$flow->setTrigger('schedule');
-		$flow->setTriggerRegister(null);
-		$flow->setTriggerSchema(null);
-		$flow->setCron($cron);
-		$flow->setNodes(
-			$this->definition->nodes(
-				scheduleUuid: (string)$schedule->getUuid(),
-				cron: $cron,
-				runAs: $runAs,
-				timezone: $this->cadenceMapper->mirrorTimezone(schedule: $schedule)
-			)
-		);
-		$flow->setEdges($this->definition->edges());
-		$flow->setLimits(['maxNodes' => 5, 'maxIterations' => 5]);
-		$flow->setApplicationSlug(self::APPLICATION_SLUG);
-		$flow->setEnabled((($data['enabled'] ?? false) === true));
-		$flow->setOwner((string)($schedule->getOwner() ?? ''));
-		$flow->setOrganisation((string)$schedule->getOrganisation());
-		$flow->setCreated(new DateTime());
-		$flow->setUpdated(new DateTime());
 
 		$mapper->insert($flow);
 
@@ -761,17 +639,7 @@ class ScheduleFlowBridge implements ScheduleFlowBridgeInterface {
 	private function redefineMirror(Flow $flow, array $mirror): void {
 		$this->publisher->draftForRedefinition(flow: $flow);
 
-		$flow->setCron($mirror['cron']);
-		$flow->setNodes(
-			$this->definition->nodes(
-				scheduleUuid: $mirror['scheduleUuid'],
-				cron: $mirror['cron'],
-				runAs: $mirror['runAs'],
-				timezone: $mirror['timezone']
-			)
-		);
-		$flow->setEdges($this->definition->edges());
-		$flow->setEnabled($mirror['enabled']);
+		$this->definition->apply(flow: $flow, mirror: $mirror);
 		$flow->setUpdated(new DateTime());
 		$this->container->get(FlowMapper::class)->update($flow);
 

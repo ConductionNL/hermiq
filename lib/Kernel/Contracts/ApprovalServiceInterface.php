@@ -161,11 +161,30 @@ interface ApprovalServiceInterface {
 	 *
 	 * @param ObjectEntity       $approval   The approved computer-action approval.
 	 * @param string             $deciderUid The reviewer.
-	 * @param \DateTimeImmutable $now        The moment of the decision.
+	 * @param \DateTimeImmutable|null $now   The moment of the decision; now when null.
 	 *
 	 * @return array{uuid: string, expiresAt: string}|null
 	 *
 	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
 	 */
-	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, \DateTimeImmutable $now): ?array;
+	public function preauthoriseComputerRun(ObjectEntity $approval, string $deciderUid, ?\DateTimeImmutable $now = null): ?array;
+
+	/**
+	 * Return the pending draft Approval of a held message tool call, creating it once.
+	 *
+	 * @param string $agentId The agent that called the tool.
+	 * @param string $toolId The tool id, e.g. `hermiq.sendMail`.
+	 * @param array<string, mixed> $arguments The tool arguments.
+	 * @param list<string> $editable The arguments a reviewer may edit.
+	 *
+	 * @return ObjectEntity The pending draft Approval.
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-written-output-can-be-held-until-a-reviewer-releases-it-req-askhold-003
+	 */
+	public function ensurePendingToolDraft(
+		string $agentId,
+		string $toolId,
+		array $arguments,
+		array $editable
+	): ObjectEntity;
 }//end interface

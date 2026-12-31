@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -243,6 +243,7 @@ describe('EvalDatasetFormModal', () => {
 		expect(w.vm.expectationOptionFor({ expectationType: 'x' })).toBeNull()
 	})
 
+	// @spec openspec/specs/agent-evals/spec.md#scenario-case-expectation-types
 	it('sends only the fields each expectation needs, without the envelope', async () => {
 		const w = await openForm({ id: 'd1', '@self': { x: 1 }, owner: 'o' })
 		w.vm.form = {

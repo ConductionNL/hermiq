@@ -1,4 +1,4 @@
-/**
+/*!
  * The declared tool surface, and the prompt library.
  *
  * Two halves of one sentence: the owning app declares the tools and the rights, and

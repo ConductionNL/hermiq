@@ -37,6 +37,7 @@ use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
@@ -150,7 +151,7 @@ class FlowAgentRunServiceTest extends TestCase {
 		);
 
 		$this->agentVersionService = $this->createMock(AgentVersionService::class);
-		$this->agentVersionService->method('currentVersionId')->willReturn('version-1');
+		$this->agentVersionService->method('versionIdAt')->willReturn('version-1');
 
 		$this->service = new FlowAgentRunService(
 			objectService: $this->objectService,
@@ -238,7 +239,7 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 		$this->scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with('dave', 'agent-uuid-1', 'Classify this', '')
+			->with(OwnerRunArgs::matches('dave', 'agent-uuid-1', 'Classify this', ''))
 			->willReturn('Kennel');
 
 		$saved = [];
@@ -318,7 +319,7 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 		$this->scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with('dave', 'agent-uuid-1', '[skill: classify-tender] Classify this', '')
+			->with(OwnerRunArgs::matches('dave', 'agent-uuid-1', '[skill: classify-tender] Classify this', ''))
 			->willReturn('output');
 
 		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());
@@ -548,6 +549,34 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->assertSame('error', $this->auditCalls[0]['context']['status']);
 
 	}//end testRunFailureIsAuditedAndNeverThrows()
+
+	/**
+	 * A flow-triggered run whose agent provider is outside the organisation's model policy is refused by the
+	 * same check a scheduled run meets, and the refusal is on the run's audit entry.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-run-time-enforcement-of-the-effective-model-policy
+	 */
+	public function testAnOutOfPolicyProviderRefusesTheFlowRunAndIsAudited(): void {
+		$this->objectService->method('find')->willReturn($this->object());
+		$this->agentMapper->method('findByUuid')->willReturn($this->agent('dave'));
+		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
+		$this->scheduleService->method('runAgentAsOwner')->willThrowException(
+			new \OCA\Hermiq\Service\Llm\ModelPolicyViolationException(
+				"Refused by the model-policy check: organisation 'org-a' does not permit provider 'fireworks' model 'm'.",
+				422
+			)
+		);
+
+		$ran = $this->service->run($this->payload());
+
+		$this->assertFalse($ran);
+		$this->assertCount(1, $this->auditCalls);
+		$this->assertSame('error', $this->auditCalls[0]['context']['status']);
+		$this->assertStringContainsString("provider 'fireworks'", (string)json_encode($this->auditCalls[0]['context']));
+
+	}//end testAnOutOfPolicyProviderRefusesTheFlowRunAndIsAudited()
 
 	/**
 	 * A payload missing subject identity is skipped without ever touching

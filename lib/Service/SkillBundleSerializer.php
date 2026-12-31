@@ -45,6 +45,8 @@ use Psr\Log\LoggerInterface;
  * Bundle (de)serialiser — many skills in one repository tree.
  *
  * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
+ *
+ * @psalm-api Reached through SkillBundleSerializerInterface, so psalm sees no caller of its public methods.
  */
 class SkillBundleSerializer implements SkillBundleSerializerInterface {
 
@@ -496,6 +498,35 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 	 * @return array<int, string>|null The declared names, or null when the manifest itself is absent/unsupported.
 	 */
 	private function readManifestNames(array $files, string $key): ?array {
+		$decoded = self::decodedManifest(files: $files);
+		if ($decoded === null) {
+			return null;
+		}
+
+		$version = (string)($decoded['formatVersion'] ?? '');
+		if ($this->majorOf(version: $version) !== $this->majorOf(version: self::FORMAT_VERSION)) {
+			$this->reject(what: $version, why: 'unsupported bundle formatVersion');
+			return null;
+		}
+
+		// An entry is a name, or an object with a `name`.
+		return array_map(
+			static fn (mixed $entry): string => match (is_array($entry)) {
+				true => (string)($entry['name'] ?? ''),
+				false => (string)$entry,
+			},
+			array_values((array)($decoded[$key] ?? []))
+		);
+	}//end readManifestNames()
+
+	/**
+	 * The bundle's manifest decoded, or null when it is missing, empty or not a JSON object.
+	 *
+	 * @param array<string, mixed> $files The bundle's files by path.
+	 *
+	 * @return array<string, mixed>|null The manifest.
+	 */
+	private static function decodedManifest(array $files): ?array {
 		$raw = ($files[self::MANIFEST_FILE] ?? null);
 		if (is_string($raw) === false || $raw === '') {
 			return null;
@@ -506,24 +537,8 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 			return null;
 		}
 
-		$version = (string)($decoded['formatVersion'] ?? '');
-		if ($this->majorOf(version: $version) !== $this->majorOf(version: self::FORMAT_VERSION)) {
-			$this->reject(what: $version, why: 'unsupported bundle formatVersion');
-			return null;
-		}
-
-		$names = [];
-		foreach ((array)($decoded[$key] ?? []) as $entry) {
-			if (is_array($entry) === true) {
-				$names[] = (string)($entry['name'] ?? '');
-				continue;
-			}
-
-			$names[] = (string)$entry;
-		}
-
-		return $names;
-	}//end readManifestNames()
+		return $decoded;
+	}//end decodedManifest()
 
 	/**
 	 * The major component of a dotted version string.
@@ -571,10 +586,7 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 		// `../../etc/passwd` into a tidy `etc` would accept a hostile value under
 		// a clean-looking folder, which is worse than refusing it. Only genuinely
 		// punctuated names (`intelligence:update`) reach the sanitiser below.
-		if (str_contains($candidate, '/') === true
-			|| str_contains($candidate, '\\') === true
-			|| str_contains($candidate, '..') === true
-		) {
+		if (self::isPathLike(candidate: $candidate) === true) {
 			return null;
 		}
 
@@ -590,6 +602,19 @@ class SkillBundleSerializer implements SkillBundleSerializerInterface {
 
 		return $candidate;
 	}//end normaliseName()
+
+	/**
+	 * Whether a candidate name carries a path separator or a traversal sequence.
+	 *
+	 * @param string $candidate The lower-cased, trimmed name.
+	 *
+	 * @return bool True for anything path-like.
+	 */
+	private static function isPathLike(string $candidate): bool {
+		return (str_contains($candidate, '/') === true
+			|| str_contains($candidate, '\\') === true
+			|| str_contains($candidate, '..') === true);
+	}//end isPathLike()
 
 	/**
 	 * Log a rejected bundle entry. Names/paths are logged; content never is.

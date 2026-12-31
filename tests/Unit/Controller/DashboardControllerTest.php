@@ -177,6 +177,23 @@ class DashboardControllerTest extends TestCase {
 	}//end testCatchAllServesTheSameShellForDeepLinks()
 
 	/**
+	 * catchAll() is public in the same sense as page(): no admin, no CSRF token.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/dashboard-page/spec.md#REQ-DASH-002
+	 */
+	public function testCatchAllIsPublicLikeThePage(): void {
+		foreach (['page', 'catchAll'] as $method) {
+			$doc = (string)(new \ReflectionMethod(\OCA\Hermiq\Controller\DashboardController::class, $method))->getDocComment();
+
+			$this->assertStringContainsString('@NoAdminRequired', $doc, $method);
+			$this->assertStringContainsString('@NoCSRFRequired', $doc, $method);
+		}
+
+	}//end testCatchAllIsPublicLikeThePage()
+
+	/**
 	 * An anonymous request still renders, and grants nothing.
 	 *
 	 * The default route must not depend on a session to produce a start screen;
@@ -354,4 +371,38 @@ class DashboardControllerTest extends TestCase {
 		$this->assertSame([], $this->state['walkthrough_preferences']);
 
 	}//end testThePageCarriesTheWalkthroughPreferences()
+
+	/**
+	 * The page carries every stored preference as user_preferences, under the stored key.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md#REQ-PREF-003
+	 */
+	public function testThePageCarriesEveryStoredPreference(): void {
+		$stored = [
+			'pref_cnsavedviewmenu' => '[{"id":"a"}]',
+			'pref_columnsagents'   => '["name"]',
+			'pref_emptyone'        => '',
+			'unrelated'            => 'x',
+		];
+		$config = $this->createMock(type: IConfig::class);
+		$config->method('getUserKeys')->willReturn(array_keys(array: $stored));
+		$config->method('getUserValue')->willReturnCallback(
+			static fn (string $uid, string $app, string $key, mixed $default=''): string => $stored[$key] ?? ''
+		);
+		$this->controller(uid: 'alice', config: $config)->page();
+		$expected = ['values' => (object)['cnsavedviewmenu' => '[{"id":"a"}]', 'columnsagents' => '["name"]']];
+		$this->assertEquals(expected: $expected, actual: $this->state['user_preferences']);
+
+		// Nothing stored still carries an object; signed out or without the config, nothing.
+		$empty = $this->createMock(type: IConfig::class);
+		$empty->method('getUserKeys')->willReturn([]);
+		$this->controller(uid: 'alice', config: $empty)->page();
+		$this->assertSame(expected: '{}', actual: json_encode(value: $this->state['user_preferences']['values']));
+		$this->controller(uid: null, config: $config)->page();
+		$this->assertNull(actual: $this->state['user_preferences']);
+		$this->controller(uid: 'alice')->page();
+		$this->assertNull(actual: $this->state['user_preferences']);
+	}//end testThePageCarriesEveryStoredPreference()
 }//end class

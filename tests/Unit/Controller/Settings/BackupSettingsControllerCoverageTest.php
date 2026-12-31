@@ -18,21 +18,22 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 
 use OCA\Hermiq\Controller\Settings\BackupSettingsController;
+use OCA\Hermiq\Service\Backup\BackupNowQueue;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
-use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of saving the backup settings.
- *
- * @covers \OCA\Hermiq\Controller\Settings\BackupSettingsController
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\BackupSettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 class BackupSettingsControllerCoverageTest extends TestCase {
 
 	public function testAFailingSaveIsALogged500(): void {
@@ -50,7 +51,7 @@ class BackupSettingsControllerCoverageTest extends TestCase {
 		$session = $this->createMock(IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
-		$response = (new BackupSettingsController($request, $store, $this->createMock(IJobList::class), $session, $logger))->update();
+		$response = (new BackupSettingsController($request, $store, $this->createMock(BackupNowQueue::class), $session, $logger))->update();
 
 		$this->assertSame(500, $response->getStatus());
 		$this->assertSame(['error' => 'Failed to save the backup settings'], $response->getData());

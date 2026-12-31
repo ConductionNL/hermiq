@@ -137,16 +137,6 @@ export default {
 
 	mixins: [formDialogSlot],
 
-	props: {
-		/** Whether the modal is visible. */
-		show: {
-			type: Boolean,
-			default: false,
-		},
-	},
-
-	emits: ['close', 'saved'],
-
 	data() {
 		return {
 			form: this.formFrom(this.item),
@@ -158,6 +148,7 @@ export default {
 	computed: {
 		/**
 		 * The dialog title.
+		 *
 		 * @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 		 */
 		heading() {
@@ -168,6 +159,7 @@ export default {
 
 		/**
 		 * How many live data queries the stored Context carries.
+		 *
 		 * @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 		 */
 		queryCount() {
@@ -180,6 +172,8 @@ export default {
 	watch: {
 		/**
 		 * Reset the form each time the dialog opens.
+		 *
+		 * @param {boolean} open
 		 * @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 		 */
 		show(open) {
@@ -191,6 +185,8 @@ export default {
 
 		/**
 		 * Reload the form when the edited Context changes.
+		 *
+		 * @param {object|null} value
 		 * @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 		 */
 		item(value) {
@@ -240,6 +236,7 @@ export default {
 
 		/**
 		 * Add an empty document entry.
+		 *
 		 * @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 		 */
 		addDocument() {
@@ -253,6 +250,8 @@ export default {
 
 		/**
 		 * Remove one document entry.
+		 *
+		 * @param {number} index
 		 * @spec openspec/specs/context-documents/spec.md#requirement-a-context-editor-authors-documents-with-a-markdown-editor-per-entry
 		 */
 		removeDocument(index) {

@@ -261,6 +261,23 @@ class MailReadServiceTest extends TestCase {
 	}//end testAFeatureWhoseDataCannotBeReadRefuses()
 
 	/**
+	 * A feature object that cannot expose its data is treated as not enabled.
+	 *
+	 * @return void
+	 */
+	public function testAFeatureWithoutADataAccessorRefuses(): void {
+		$service = new MailReadService(
+			$this->createMock(AiFeatureLookup::class),
+			$this->createMock(ContainerInterface::class),
+			$this->createMock(LoggerInterface::class)
+		);
+		$isEnabled = new \ReflectionMethod($service, 'isEnabled');
+
+		$this->assertFalse(condition: $isEnabled->invoke($service, new \stdClass()));
+
+	}//end testAFeatureWithoutADataAccessorRefuses()
+
+	/**
 	 * Only a literal `true` enables the feature; a truthy string does not.
 	 *
 	 * @return void

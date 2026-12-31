@@ -57,6 +57,8 @@ use Psr\Log\LoggerInterface;
  * Proposes, approves and rejects merges of duplicate skills.
  *
  * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-curator-shall-propose-merging-duplicate-skills
+ *
+ * @psalm-api Reached through SkillMergeServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillMergeService implements SkillMergeServiceInterface {
 
@@ -101,16 +103,10 @@ class SkillMergeService implements SkillMergeServiceInterface {
 	 */
 	public function proposeMerges(): array {
 		$skills = $this->loadSkills();
-		$busy = [];
-		foreach ($skills as $skill) {
-			$proposal = self::pendingProposal(data: $skill->getObject());
-			if ($proposal !== null) {
-				$busy[(string)$skill->getUuid()] = true;
-				$busy[$proposal['survivor']] = true;
-			}
-		}
+		$busy = self::inPendingProposals(skills: $skills);
 
 		$active = array_values(array_filter($skills, static fn (ObjectEntity $skill): bool => self::isActive(data: $skill->getObject())));
+		$rule = new SkillDuplicateRule();
 		$proposed = 0;
 		$count = count($active);
 		for ($i = 0; $i < $count; $i++) {
@@ -121,7 +117,7 @@ class SkillMergeService implements SkillMergeServiceInterface {
 					continue;
 				}
 
-				$reason = self::duplicateReason(one: $one->getObject(), two: $two->getObject());
+				$reason = $rule->reason(one: $one->getObject(), two: $two->getObject());
 				if ($reason === null || self::wasRejected(one: $one, two: $two) === true) {
 					continue;
 				}
@@ -139,6 +135,26 @@ class SkillMergeService implements SkillMergeServiceInterface {
 
 		return $summary;
 	}//end proposeMerges()
+
+	/**
+	 * The skills already in a pending merge proposal, as duplicate or as survivor.
+	 *
+	 * @param array<int, ObjectEntity> $skills Every skill.
+	 *
+	 * @return array<string, true> Skill uuids that may not be proposed again until decided.
+	 */
+	private static function inPendingProposals(array $skills): array {
+		$busy = [];
+		foreach ($skills as $skill) {
+			$proposal = self::pendingProposal(data: $skill->getObject());
+			if ($proposal !== null) {
+				$busy[(string)$skill->getUuid()] = true;
+				$busy[$proposal['survivor']] = true;
+			}
+		}
+
+		return $busy;
+	}//end inPendingProposals()
 
 	/**
 	 * Approve the merge proposed on a duplicate skill: every agent that used it
@@ -179,7 +195,13 @@ class SkillMergeService implements SkillMergeServiceInterface {
 		$archived['archivedAt'] = self::now();
 		$archived['mergedInto'] = $proposal['survivor'];
 		$archived['mergeProposal'] = null;
-		$this->save(data: $archived, uuid: $duplicateId);
+		$this->objectService->saveObject(
+			object: $archived,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
+				uuid: $duplicateId
+			)
+		);
 
 		$this->logger->info(
 			'Hermiq merged a duplicate skill into its survivor',
@@ -215,7 +237,13 @@ class SkillMergeService implements SkillMergeServiceInterface {
 		$rejected[] = $proposal['survivor'];
 		$data['mergeRejectedWith'] = array_values(array_unique($rejected));
 		$data['mergeProposal'] = null;
-		$this->save(data: $data, uuid: $duplicateId);
+		$this->objectService->saveObject(
+			object: $data,
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
+				uuid: $duplicateId
+			)
+		);
 
 		return ['rejected' => true];
 	}//end rejectMerge()
@@ -242,9 +270,20 @@ class SkillMergeService implements SkillMergeServiceInterface {
 				continue;
 			}
 
+			$summaries = [];
+			foreach (['duplicate' => $id, 'survivor' => $proposal['survivor']] as $role => $skillId) {
+				$skill = $byId[$skillId];
+				$summaries[$role] = [
+					'id' => $skillId,
+					'name' => (string)($skill['name'] ?? ''),
+					'description' => (string)($skill['description'] ?? ''),
+					'agents' => count(self::idList(value: ($skill['installedOn'] ?? []))),
+				];
+			}
+
 			$pending[] = [
-				'duplicate' => self::summary(id: $id, data: $data),
-				'survivor' => self::summary(id: $proposal['survivor'], data: $byId[$proposal['survivor']]),
+				'duplicate' => $summaries['duplicate'],
+				'survivor' => $summaries['survivor'],
 				'reason' => (string)($data['mergeProposal']['reason'] ?? ''),
 				'proposedAt' => (string)($data['mergeProposal']['proposedAt'] ?? ''),
 			];
@@ -254,23 +293,6 @@ class SkillMergeService implements SkillMergeServiceInterface {
 
 		return $pending;
 	}//end pendingMerges()
-
-	/**
-	 * What a merge proposal shows of one skill.
-	 *
-	 * @param string               $id   The skill's uuid.
-	 * @param array<string, mixed> $data The skill.
-	 *
-	 * @return array{id: string, name: string, description: string, agents: int}
-	 */
-	private static function summary(string $id, array $data): array {
-		return [
-			'id' => $id,
-			'name' => (string)($data['name'] ?? ''),
-			'description' => (string)($data['description'] ?? ''),
-			'agents' => count(self::idList(value: ($data['installedOn'] ?? []))),
-		];
-	}//end summary()
 
 	/**
 	 * Write a proposal on the duplicate.
@@ -300,24 +322,6 @@ class SkillMergeService implements SkillMergeServiceInterface {
 	}//end propose()
 
 	/**
-	 * Save a decided skill as the person deciding.
-	 *
-	 * @param array<string, mixed> $data The skill.
-	 * @param string               $uuid Its uuid.
-	 *
-	 * @return void
-	 */
-	private function save(array $data, string $uuid): void {
-		$this->objectService->saveObject(
-			object: $data,
-			options: new ObjectSaveOptions(
-				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA),
-				uuid: $uuid
-			)
-		);
-	}//end save()
-
-	/**
 	 * Every skill, across organisations, as the curator sees them.
 	 *
 	 * @return array<int, ObjectEntity>
@@ -330,58 +334,6 @@ class SkillMergeService implements SkillMergeServiceInterface {
 
 		return array_values(array_filter($objects, static fn (mixed $object): bool => $object instanceof ObjectEntity));
 	}//end loadSkills()
-
-	/**
-	 * Why two skills duplicate each other, or null when they do not.
-	 *
-	 * @param array<string, mixed> $one A skill.
-	 * @param array<string, mixed> $two Another skill.
-	 *
-	 * @return string|null `same-name` or `same-instructions`.
-	 */
-	private static function duplicateReason(array $one, array $two): ?string {
-		$name = self::nameKey(value: ($one['name'] ?? null));
-		if ($name !== '' && $name === self::nameKey(value: ($two['name'] ?? null))) {
-			return 'same-name';
-		}
-
-		$body = self::bodyKey(value: ($one['body'] ?? null));
-		if ($body !== '' && $body === self::bodyKey(value: ($two['body'] ?? null))) {
-			return 'same-instructions';
-		}
-
-		return null;
-	}//end duplicateReason()
-
-	/**
-	 * A name with case, punctuation and spacing set aside.
-	 *
-	 * @param mixed $value The name.
-	 *
-	 * @return string
-	 */
-	private static function nameKey(mixed $value): string {
-		if (is_string($value) === false) {
-			return '';
-		}
-
-		return trim((string)preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($value)));
-	}//end nameKey()
-
-	/**
-	 * Instructions with case and spacing set aside.
-	 *
-	 * @param mixed $value The body.
-	 *
-	 * @return string
-	 */
-	private static function bodyKey(mixed $value): string {
-		if (is_string($value) === false) {
-			return '';
-		}
-
-		return trim((string)preg_replace('/\s+/u', ' ', mb_strtolower($value)));
-	}//end bodyKey()
 
 	/**
 	 * Whether a person rejected merging these two, in either direction.

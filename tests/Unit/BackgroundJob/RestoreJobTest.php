@@ -28,6 +28,8 @@ use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Service\Backup\RestorePoint;
 use OCA\Hermiq\Service\Backup\RestoreRunner;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -35,12 +37,11 @@ use RuntimeException;
 
 /**
  * The queued restore hands its point and administrator to the runner.
- *
- * @covers \OCA\Hermiq\BackgroundJob\RestoreJob
- * @uses   \OCA\Hermiq\Service\Backup\RestorePoint
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
- * @uses   \OCA\Hermiq\Service\Backup\BackupFiles
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\RestoreJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\RestorePoint::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupFiles::class)]
 final class RestoreJobTest extends TestCase {
 
 	/**

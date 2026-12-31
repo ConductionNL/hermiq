@@ -331,7 +331,7 @@ class EffectiveModelPolicyTest extends TestCase {
 					'org-a',
 					[
 						'allowed' => [['provider' => 'fireworks', 'models' => []], ['provider' => 'ollama', 'models' => []]],
-						'fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama'], ['model' => 'no-provider']],
+						'fallbackChain' => [['provider' => 'fireworks', 'model' => 'llama'], ['model' => 'no-provider'], ['provider' => '', 'model' => 'empty-provider']],
 					]
 				),
 			]
@@ -364,7 +364,7 @@ class EffectiveModelPolicyTest extends TestCase {
 				),
 			]
 		);
-		$settings = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$settings = $this->createMock(type: LlmSettingsHandler::class);
 		$settings->method('getLLMSettingsOnly')->willReturn(
 			['modelDefaults' => ['fallbackChain' => [['provider' => 'ollama', 'model' => 'qwen2.5']], 'attemptsBeforeSwitch' => 2]]
 		);
@@ -377,7 +377,7 @@ class EffectiveModelPolicyTest extends TestCase {
 		$this->assertSame(expected: [['provider' => 'ollama', 'model' => 'qwen2.5']], actual: $service->fallbackChainFor(organisation: 'org-b'));
 		$this->assertSame(expected: 2, actual: $service->instanceModelDefaults()['attemptsBeforeSwitch']);
 
-		$broken = $this->createMock(originalClassName: LlmSettingsHandler::class);
+		$broken = $this->createMock(type: LlmSettingsHandler::class);
 		$broken->method('getLLMSettingsOnly')->willThrowException(new \RuntimeException('unreadable'));
 		$this->assertSame(
 			expected: \OCA\Hermiq\Service\Llm\InstanceModelDefaults::DEFAULTS,

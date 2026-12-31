@@ -78,6 +78,8 @@ use OCA\OpenRegister\Service\ObjectService;
  * Computes run metrics from Hermiq's OpenRegister run audit entries (tenant-scoped).
  *
  * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#1-analyticsservice
+ *
+ * @psalm-api Reached through AnalyticsServiceInterface, so psalm sees no caller of its public methods.
  */
 class AnalyticsService implements AnalyticsServiceInterface
 {
@@ -111,20 +113,6 @@ class AnalyticsService implements AnalyticsServiceInterface
     private const DISCLOSURE_LABELS = ['provider', 'model', 'residency', 'location', 'dataUse', 'termsReference'];
 
     /**
-     * The fields of a recorded computer action a run row shows (REQ-COMPUTER-004).
-     *
-     * @var list<string>
-     */
-    private const COMPUTER_FIELDS = ['target', 'action', 'x', 'y', 'text', 'keys', 'approvalId', 'screenshot'];
-
-    /**
-     * The token counts a run row carries from the run's recorded usage.
-     *
-     * @var array<int, string>
-     */
-    private const USAGE_COUNTS = ['promptTokens', 'completionTokens', 'cacheReadTokens', 'cacheWriteTokens'];
-
-    /**
      * Page size for the visible-agent scan (paged to exhaustion, never a cap).
      *
      * @var integer
@@ -139,11 +127,11 @@ class AnalyticsService implements AnalyticsServiceInterface
     private readonly AgentFeedbackStats $feedbackStats;
 
     /**
-     * The status value that counts as a successful run.
+     * The rate, token and latency figures.
      *
-     * @var string
+     * @var RunStatistics
      */
-    private const STATUS_OK = 'ok';
+    private readonly RunStatistics $statistics;
 
     /**
      * The run totals before any run is counted.
@@ -172,6 +160,7 @@ class AnalyticsService implements AnalyticsServiceInterface
         private readonly AuditTrailMapper $auditTrailMapper,
     ) {
         $this->feedbackStats = new AgentFeedbackStats(objectService: $objectService);
+        $this->statistics    = new RunStatistics();
 
     }//end __construct()
 
@@ -195,29 +184,67 @@ class AnalyticsService implements AnalyticsServiceInterface
         // Ratings on the same boundary: only feedback on a visible agent counts.
         $rated = $this->feedbackStats->tally(visibleAgents: $visibleAgents, agentId: $agentId, perAgent: $totals['perAgent']);
 
+        return $this->scopeOf(agentId: $agentId) + $this->assemble(totals: $totals, rated: $rated);
+
+    }//end computeAnalytics()
+
+    /**
+     * The scope of an analytics response: the organisation, or the one agent the caller narrowed to.
+     *
+     * @param string|null $agentId The agent the caller narrowed to, if any.
+     *
+     * @return array{scope: string, agentId: string|null}
+     */
+    private function scopeOf(?string $agentId): array
+    {
         $scope = 'organisation';
         if ($agentId !== null && $agentId !== '') {
             $scope = 'agent';
         }
 
+        return ['scope' => $scope, 'agentId' => $agentId];
+
+    }//end scopeOf()
+
+    /**
+     * Shape the analytics figures from the run totals and the feedback tally.
+     *
+     * @param array<string, mixed> $totals The run totals from tallyRuns().
+     * @param array<string, mixed> $rated  The feedback tally with the per-agent rows.
+     *
+     * @return array<string, mixed> The analytics figures, after the scope.
+     */
+    private function assemble(array $totals, array $rated): array
+    {
         return [
-            'scope'           => $scope,
-            'agentId'         => $agentId,
             'totalRuns'       => $totals['totalRuns'],
             'successRuns'     => $totals['successRuns'],
-            'successRate'     => $this->rate(numerator: $totals['successRuns'], denominator: $totals['totalRuns']),
+            'successRate'     => $this->statistics->rate(numerator: $totals['successRuns'], denominator: $totals['totalRuns']),
             'statusBreakdown' => $totals['statusBreakdown'],
-            'latency'         => $this->latency(durations: $totals['durations']),
+            'latency'         => $this->statistics->latency(durations: $totals['durations']),
             'perAgent'        => array_values($rated['perAgent']),
             'feedback'        => $rated['feedback'],
-            'tokens'          => $this->tokens(
-                recorded: $totals['tokensRecorded'],
-                prompt: $totals['promptTokens'],
-                completion: $totals['completionTokens']
-            ),
+            'tokens'          => $this->tokensOf(totals: $totals),
         ];
 
-    }//end computeAnalytics()
+    }//end assemble()
+
+    /**
+     * The token figures of the run totals.
+     *
+     * @param array<string, mixed> $totals The run totals from tallyRuns().
+     *
+     * @return array<string, mixed> The token figures.
+     */
+    private function tokensOf(array $totals): array
+    {
+        return $this->statistics->tokens(
+            recorded: $totals['tokensRecorded'],
+            prompt: $totals['promptTokens'],
+            completion: $totals['completionTokens']
+        );
+
+    }//end tokensOf()
 
     /**
      * Count the run entries of the visible agents.
@@ -235,19 +262,30 @@ class AnalyticsService implements AnalyticsServiceInterface
 
         foreach ($this->visibleRuns(visibleAgents: $visibleAgents) as $run) {
             $runAgent  = $run['agentId'];
-            $succeeded = $this->countRun(totals: $totals, context: $run['context']);
-
-            if (isset($totals['perAgent'][$runAgent]) === false) {
-                $totals['perAgent'][$runAgent] = $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]);
-            }
-
-            $totals['perAgent'][$runAgent]['runs']++;
-            $totals['perAgent'][$runAgent]['success'] += (int) $succeeded;
+            $succeeded = (new RunTotalsCounter())->count(totals: $totals, context: $run['context']);
+            $row       = ($totals['perAgent'][$runAgent] ?? $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]));
+            $totals['perAgent'][$runAgent] = $this->withRun(row: $row, success: (int) $succeeded);
         }
 
         return $totals;
 
     }//end tallyRuns()
+
+    /**
+     * An agent's analytics row with one more run counted.
+     *
+     * @param array<string, mixed> $row       The agent's row.
+     * @param int                  $success   1 when the run succeeded, else 0.
+     *
+     * @return array<string, mixed>
+     */
+    private function withRun(array $row, int $success): array
+    {
+        $row['runs']++;
+        $row['success'] += $success;
+        return $row;
+
+    }//end withRun()
 
     /**
      * The run entries of the visible agents, dry runs left out, in audit order.
@@ -292,40 +330,6 @@ class AnalyticsService implements AnalyticsServiceInterface
         return $runs;
 
     }//end visibleRuns()
-
-    /**
-     * Add one counted run to the status, latency and token totals.
-     *
-     * @param array<string, mixed> $totals  The running totals, updated in place.
-     * @param array<string, mixed> $context The run entry's context.
-     *
-     * @return bool Whether the run succeeded.
-     */
-    private function countRun(array &$totals, array $context): bool
-    {
-        $status = (string) ($context['status'] ?? 'unknown');
-
-        $totals['totalRuns']++;
-        $succeeded = ($status === self::STATUS_OK);
-        $totals['successRuns'] += (int) $succeeded;
-
-        $totals['statusBreakdown'][$status] = (($totals['statusBreakdown'][$status] ?? 0) + 1);
-
-        if (isset($context['durationMs']) === true && is_numeric($context['durationMs']) === true) {
-            $totals['durations'][] = (int) $context['durationMs'];
-        }
-
-        // Accumulate LLM token usage when OpenRegister recorded it (run-cost).
-        $usage = ($context['usage'] ?? null);
-        if (is_array($usage) === true && (isset($usage['promptTokens']) === true || isset($usage['completionTokens']) === true)) {
-            $totals['promptTokens']     += (int) ($usage['promptTokens'] ?? 0);
-            $totals['completionTokens'] += (int) ($usage['completionTokens'] ?? 0);
-            $totals['tokensRecorded']    = true;
-        }
-
-        return $succeeded;
-
-    }//end countRun()
 
     /**
      * A fresh per-agent row, labelled with the agent's name.
@@ -403,12 +407,7 @@ class AnalyticsService implements AnalyticsServiceInterface
     ): array {
         $visibleAgents = $this->loadVisibleAgents(agentId: $agentId);
         if ($visibleAgents === []) {
-            return [
-                'results' => [],
-                'total'   => 0,
-                'limit'   => $limit,
-                'offset'  => $offset,
-            ];
+            return $this->runPage(results: [], paging: ['total' => 0, 'limit' => $limit, 'offset' => $offset]);
         }
 
         $rows = $this->newestFirst(rows: $this->runRows(visibleAgents: $visibleAgents, status: $status));
@@ -419,20 +418,41 @@ class AnalyticsService implements AnalyticsServiceInterface
 
         $paged = array_slice($rows, max(0, $offset), max(1, $limit));
 
-        return [
-            'results' => array_map(
-                static function (array $row): array {
-                    unset($row['createdSort']);
-                    return $row;
-                },
-                $paged
-            ),
-            'total'   => $total,
-            'limit'   => $limit,
-            'offset'  => $offset,
-        ];
+        return $this->runPage(
+            results: array_map($this->withoutSortKey(...), $paged),
+            paging: ['total' => $total, 'limit' => $limit, 'offset' => $offset]
+        );
 
     }//end listRuns()
+
+    /**
+     * Wrap one page of run rows with its paging figures.
+     *
+     * @param array<int, array<string, mixed>>         $results The rows of this page.
+     * @param array{total: int, limit: int, offset: int} $paging  The run count before paging, the page size asked for
+     *                                                            and the rows skipped.
+     *
+     * @return array<string, mixed> The page envelope.
+     */
+    private function runPage(array $results, array $paging): array
+    {
+        return ['results' => $results] + $paging;
+
+    }//end runPage()
+
+    /**
+     * Drop the internal sort key from a run row before it leaves the service.
+     *
+     * @param array<string, mixed> $row A run row.
+     *
+     * @return array<string, mixed> The row without its sort key.
+     */
+    private function withoutSortKey(array $row): array
+    {
+        unset($row['createdSort']);
+        return $row;
+
+    }//end withoutSortKey()
 
     /**
      * The run rows of every visible run, optionally only those with one status.
@@ -562,143 +582,11 @@ class AnalyticsService implements AnalyticsServiceInterface
                 (array) ($context['providerDisclosure'] ?? []),
                 array_flip(self::DISCLOSURE_LABELS)
             ),
-            // Models-several-models-per-turn: each attempt at a provider, and every
-            // provider and model that was sent the prompt.
-            'providerAttempts'   => self::labelRows(
-                rows: ($context['providerAttempts'] ?? []),
-                keys: ['provider', 'model', 'outcome', 'reason', 'durationMs']
-            ),
-            'receivedBy'         => self::labelRows(rows: ($context['providerDisclosure']['receivedBy'] ?? []), keys: ['provider', 'model']),
-            'usage'              => $this->runUsage(context: $context),
-        ] + self::computerFacts(steps: ($context['steps'] ?? [])) + (new CodeRunRows())->facts(steps: ($context['steps'] ?? []));
+        ] + (new RunRecordRows())->recorded(context: $context)
+            + (new RunRecordRows())->computerFacts(steps: ($context['steps'] ?? []))
+            + (new CodeRunRows())->facts(steps: ($context['steps'] ?? []));
 
     }//end runFacts()
-
-    /**
-     * Rows of plain labels: each row keeps only the named scalar keys; anything else is dropped.
-     *
-     * @param mixed              $rows The recorded rows.
-     * @param array<int, string> $keys The keys to keep.
-     *
-     * @return array<int, array<string, scalar>>
-     *
-     * @spec openspec/specs/tenant-model-policy/spec.md#requirement-every-attempt-is-on-the-run-record-req-mfail-005
-     */
-    private static function labelRows(mixed $rows, array $keys): array
-    {
-        if (is_array($rows) === false) {
-            return [];
-        }
-
-        $kept = [];
-        foreach ($rows as $row) {
-            if (is_array($row) === false) {
-                continue;
-            }
-
-            $kept[] = array_filter(
-                array_intersect_key($row, array_flip($keys)),
-                static fn ($value): bool => is_scalar($value)
-            );
-        }
-
-        return $kept;
-
-    }//end labelRows()
-
-    /**
-     * `computerActions` for a run that used a computer; nothing for any other run,
-     * so every other row reads as before.
-     *
-     * @param mixed $steps The run's recorded steps.
-     *
-     * @return array<string, array<int, array<string, mixed>>>
-     *
-     * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-the-run-records-actions-and-never-stores-screenshots-req-computer-004
-     */
-    private static function computerFacts(mixed $steps): array
-    {
-        $actions = self::computerActions(steps: $steps);
-        if ($actions === []) {
-            return [];
-        }
-
-        return ['computerActions' => $actions];
-
-    }//end computerFacts()
-
-    /**
-     * The computer actions a run recorded, as its steps traced them.
-     *
-     * Tools-browser-and-computer-use REQ-COMPUTER-004: the machine, the action,
-     * its point, the redacted text or keys, the approval and the screenshot's
-     * hash and size, never an image. Only those fields leave the record.
-     *
-     * @param mixed $steps The run's recorded steps.
-     *
-     * @return array<int, array<string, mixed>> One entry per computer step, in step order.
-     *
-     * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-the-run-records-actions-and-never-stores-screenshots-req-computer-004
-     */
-    private static function computerActions(mixed $steps): array
-    {
-        if (is_array($steps) === false) {
-            return [];
-        }
-
-        $actions = [];
-        foreach ($steps as $step) {
-            if (is_array($step) === false || is_array($step['computer'] ?? null) === false) {
-                continue;
-            }
-
-            $record = $step['computer'];
-
-            $action = array_intersect_key($record, array_flip(self::COMPUTER_FIELDS));
-            if (is_array($action['screenshot'] ?? null) === true) {
-                $action['screenshot'] = array_intersect_key($action['screenshot'], array_flip(['sha256', 'bytes']));
-            }
-
-            $actions[] = $action;
-        }
-
-        return $actions;
-
-    }//end computerActions()
-
-    /**
-     * The token counts a run recorded, as whole numbers, and only those.
-     *
-     * Models-prompt-and-answer-cache: the run list shows how many input tokens
-     * came from the provider's prompt cache, so it needs the input total and the
-     * cache counts. `promptTokens` already includes the cached tokens. A count
-     * that is not a whole number of zero or more is left out, and a run that
-     * recorded none gets an empty list.
-     *
-     * @param array<string, mixed> $context The entry's recorded `changed` payload.
-     *
-     * @return array<string, int> The recorded counts by name.
-     *
-     * @spec openspec/changes/models-prompt-and-answer-cache/tasks.md#task-3
-     */
-    private function runUsage(array $context): array
-    {
-        $usage = ($context['usage'] ?? null);
-        if (is_array($usage) === false) {
-            return [];
-        }
-
-        $counts = [];
-        foreach (self::USAGE_COUNTS as $key) {
-            $value = ($usage[$key] ?? null);
-            if (is_int($value) === true && $value >= 0) {
-                $counts[$key] = $value;
-            }
-        }
-
-        return $counts;
-
-    }//end runUsage()
 
     /**
      * Who wrote a run entry and when, with the epoch sort key the list orders on.
@@ -762,10 +650,7 @@ class AnalyticsService implements AnalyticsServiceInterface
      */
     private function loadVisibleAgents(?string $agentId): array
     {
-        $scoped = $this->objectService
-            ->setRegister(self::REGISTER_SLUG)
-            ->setSchema(self::AGENT_SCHEMA);
-
+        $scoped = $this->agentsScope();
         $agents = [];
         $offset = 0;
 
@@ -775,7 +660,42 @@ class AnalyticsService implements AnalyticsServiceInterface
         // reported `total` and stops when it has seen every row (or when a page comes back
         // empty, which also terminates a backend that under-reports the total).
         do {
-            $result = $scoped->searchObjectsPaginated(
+            $result = $this->agentPage(scoped: $scoped, offset: $offset);
+            $page   = ($result['results'] ?? []);
+            $agents = array_replace($agents, $this->visibleAgentsOn(page: $page, agentId: $agentId));
+
+            $offset += self::AGENT_PAGE_SIZE;
+            $total   = (int) ($result['total'] ?? 0);
+        } while ($page !== [] && $offset < $total);
+
+        return $agents;
+
+    }//end loadVisibleAgents()
+
+    /**
+     * The object service scoped to the agent register and schema.
+     *
+     * @return object The scoped object service.
+     */
+    private function agentsScope(): object
+    {
+        return $this->objectService
+            ->setRegister(self::REGISTER_SLUG)
+            ->setSchema(self::AGENT_SCHEMA);
+
+    }//end agentsScope()
+
+    /**
+     * One page of the agents the caller may see (RBAC and multitenancy on).
+     *
+     * @param object $scoped The object service, scoped to the agent register and schema.
+     * @param int    $offset Where the page starts.
+     *
+     * @return array<string, mixed> The paginated search result (`results`, `total`).
+     */
+    private function agentPage(object $scoped, int $offset): array
+    {
+        return $scoped->searchObjectsPaginated(
                 query: [
                     '_limit'  => self::AGENT_PAGE_SIZE,
                     '_offset' => $offset,
@@ -803,16 +723,7 @@ class AnalyticsService implements AnalyticsServiceInterface
                 ]
             );
 
-            $page   = ($result['results'] ?? []);
-            $agents = array_replace($agents, $this->visibleAgentsOn(page: $page, agentId: $agentId));
-
-            $offset += self::AGENT_PAGE_SIZE;
-            $total   = (int) ($result['total'] ?? 0);
-        } while ($page !== [] && $offset < $total);
-
-        return $agents;
-
-    }//end loadVisibleAgents()
+    }//end agentPage()
 
     /**
      * The agents on one page, as uuid => display name, narrowed to one agent when asked.
@@ -824,24 +735,17 @@ class AnalyticsService implements AnalyticsServiceInterface
      */
     private function visibleAgentsOn(array $page, ?string $agentId): array
     {
-        $agents = [];
-        foreach ($page as $object) {
-            if (($object instanceof ObjectEntity) === false) {
-                continue;
-            }
-
-            $uuid = (string) $object->getUuid();
-
         // Narrowing to one agent happens HERE, against the visible set, rather
         // than by trusting the caller-supplied id: an agentId the caller may not
         // see simply finds no match and yields an empty map, so the agent-scoped
         // detail page cannot be used to read another tenant's run metrics.
-            if ($agentId !== null && $agentId !== '' && $uuid !== $agentId) {
-                continue;
+        $agents = [];
+        foreach ($page as $object) {
+            if (($object instanceof ObjectEntity) === true
+                && self::isNarrowedAway(uuid: (string) $object->getUuid(), agentId: $agentId) === false
+            ) {
+                $agents[(string) $object->getUuid()] = trim((string) ($object->getObject()['name'] ?? ''));
             }
-
-            $data          = $object->getObject();
-            $agents[$uuid] = trim((string) ($data['name'] ?? ''));
         }
 
         return $agents;
@@ -849,92 +753,16 @@ class AnalyticsService implements AnalyticsServiceInterface
     }//end visibleAgentsOn()
 
     /**
-     * A percentage rate rounded to one decimal (0 when the denominator is 0).
+     * Whether an agent falls outside the one agent the caller narrowed to.
      *
-     * @param int $numerator   The numerator.
-     * @param int $denominator The denominator.
+     * @param string      $uuid    The visible agent.
+     * @param string|null $agentId The agent narrowed to, or null/empty for all.
      *
-     * @return float The rate as a percentage.
+     * @return bool True when the agent is narrowed away.
      */
-    private function rate(int $numerator, int $denominator): float
+    private static function isNarrowedAway(string $uuid, ?string $agentId): bool
     {
-        if ($denominator === 0) {
-            return 0.0;
-        }
+        return ($agentId !== null && $agentId !== '' && $uuid !== $agentId);
 
-        return round((($numerator / $denominator) * 100), 1);
-
-    }//end rate()
-
-    /**
-     * LLM token usage from OpenRegister's ChatService (run-cost recording).
-     *
-     * When no run recorded usage yet, availability is false rather than a
-     * fabricated zero — and `total` is NULL, not 0. A consumer that renders the
-     * total without also reading `available` — which is exactly what a
-     * declarative KPI tile does — would otherwise print a confident "0 tokens"
-     * for "nobody recorded any usage". Null renders as an em-dash, which is the
-     * truth. `prompt` / `completion` stay numeric: they are only ever read
-     * behind an `available` check.
-     *
-     * @param boolean $recorded   Whether any run reported usage.
-     * @param integer $prompt     Prompt tokens summed across the runs.
-     * @param integer $completion Completion tokens summed across the runs.
-     *
-     * @return array<string, mixed> The tokens block.
-     *
-     * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#task-1-3
-     */
-    private function tokens(bool $recorded, int $prompt, int $completion): array
-    {
-        $total = null;
-        if ($recorded === true) {
-            $total = ($prompt + $completion);
-        }
-
-        return [
-            'available'  => $recorded,
-            'prompt'     => $prompt,
-            'completion' => $completion,
-            'total'      => $total,
-        ];
-
-    }//end tokens()
-
-    /**
-     * Latency summary (avg/min/max ms, plus the average in seconds) over the
-     * collected durations.
-     *
-     * `avgSeconds` exists because the Dashboard's latency KPI is a declarative
-     * `type:"stat"` tile: a tile formats and suffixes ONE number, it cannot
-     * switch units at a threshold the way the hand-written widget did (ms below
-     * a second, seconds above). Agent runs are seconds-scale work, so seconds
-     * is the honest single unit — and `avgMs` stays for callers that want the
-     * raw figure.
-     *
-     * @param array<int, int> $durations The per-run durations in ms.
-     *
-     * @return array<string, int|float|null> The latency summary.
-     */
-    private function latency(array $durations): array
-    {
-        if ($durations === []) {
-            return [
-                'avgMs'      => null,
-                'avgSeconds' => null,
-                'minMs'      => null,
-                'maxMs'      => null,
-            ];
-        }
-
-        $avgMs = (int) round(array_sum($durations) / count($durations));
-
-        return [
-            'avgMs'      => $avgMs,
-            'avgSeconds' => round(($avgMs / 1000), 1),
-            'minMs'      => min($durations),
-            'maxMs'      => max($durations),
-        ];
-
-    }//end latency()
+    }//end isNarrowedAway()
 }//end class

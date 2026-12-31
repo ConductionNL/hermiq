@@ -30,6 +30,8 @@ use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Event\FlowRunTerminalEvent;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -37,22 +39,27 @@ use RuntimeException;
 
 /**
  * A flow an agent queued opens a handoff, and the run's terminal event closes it with the run's items.
- *
- * @covers \OCA\Hermiq\Service\Handoff\FlowHandoffs
- * @covers \OCA\Hermiq\Service\Handoff\FlowTurn
- * @covers \OCA\Hermiq\Listener\FlowRunTerminalListener
- * @covers \OCA\Hermiq\Service\Handoff\TurnHandoffs
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses \OCA\Hermiq\Service\Engine\ToolCall
- * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses \OCA\Hermiq\Service\Engine\ToolRefusal
- * @uses \OCA\Hermiq\Service\Engine\ToolRefusals
- * @uses \OCA\Hermiq\Service\Engine\TurnGuard
  */
+#[CoversClass(\OCA\Hermiq\Service\Handoff\FlowHandoffs::class)]
+#[CoversClass(\OCA\Hermiq\Service\Handoff\FlowTurn::class)]
+#[CoversClass(\OCA\Hermiq\Listener\FlowRunTerminalListener::class)]
+#[CoversClass(\OCA\Hermiq\Service\Handoff\TurnHandoffs::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
 class FlowHandoffsTest extends TestCase {
 
 	/**

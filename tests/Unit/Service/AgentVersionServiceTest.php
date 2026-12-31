@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service;
 
+use DateTimeImmutable;
 use OCA\Hermiq\Service\AgentVersionService;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
@@ -423,6 +424,43 @@ class AgentVersionServiceTest extends TestCase {
 		$this->assertSame('e4', $service->currentVersionId('agent-1'));
 
 	}//end testCurrentVersionIdReturnsNewestEntry()
+
+	/**
+	 * versionIdAt() returns the newest version created at or before the given
+	 * moment: a version made after a run started is not the one that ran, and
+	 * a moment before the first version resolves to none.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-a-runs-audit-entry-pins-the-exact-agent-version-that-executed-it
+	 */
+	public function testVersionIdAtReturnsTheVersionCurrentAtThatMoment(): void {
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->method('findAll')->willReturn($this->fourEntryHistory());
+		$service = new AgentVersionService($mapper, $this->createMock(ObjectService::class));
+
+		$this->assertSame('e3', $service->versionIdAt('agent-1', new DateTimeImmutable('2026-01-03T15:00:00+00:00')));
+		$this->assertSame('e3', $service->versionIdAt('agent-1', new DateTimeImmutable('2026-01-03T10:00:00+00:00')), 'a version made at that very moment counts');
+		$this->assertSame('e4', $service->versionIdAt('agent-1', new DateTimeImmutable('2026-02-01T00:00:00+00:00')));
+		$this->assertNull($service->versionIdAt('agent-1', new DateTimeImmutable('2025-12-31T00:00:00+00:00')));
+
+	}//end testVersionIdAtReturnsTheVersionCurrentAtThatMoment()
+
+	/**
+	 * versionIdAt() returns null (never throws) when the AuditTrail lookup throws.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-versioning/spec.md#requirement-a-runs-audit-entry-pins-the-exact-agent-version-that-executed-it
+	 */
+	public function testVersionIdAtReturnsNullOnFailure(): void {
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->method('findAll')->willThrowException(new RuntimeException('db unavailable'));
+		$service = new AgentVersionService($mapper, $this->createMock(ObjectService::class));
+
+		$this->assertNull($service->versionIdAt('agent-1', new DateTimeImmutable('2026-01-03T15:00:00+00:00')));
+
+	}//end testVersionIdAtReturnsNullOnFailure()
 
 	/**
 	 * currentVersionId() returns null (never throws) when the AuditTrail

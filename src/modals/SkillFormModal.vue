@@ -97,7 +97,7 @@
 					"
 					resize="vertical" />
 				<NcButton
-					type="secondary"
+					variant="secondary"
 					:disabled="pasteBusy || !pasteText.trim()"
 					@click="importPastedPackage">
 					<template v-if="pasteBusy" #icon>
@@ -162,7 +162,7 @@
 						:placeholder="t('hermiq', 'reference.md')"
 						@update:modelValue="renameFile(index, $event)" />
 					<NcButton
-						type="tertiary"
+						variant="tertiary"
 						:aria-label="t('hermiq', 'Remove file')"
 						@click="removeFile(index)">
 						{{ t('hermiq', 'Remove') }}
@@ -186,7 +186,7 @@
 					:label="t('hermiq', 'New file name')"
 					:placeholder="t('hermiq', 'reference.md')" />
 				<NcButton
-					type="secondary"
+					variant="secondary"
 					:disabled="!newFileName.trim()"
 					@click="addFile">
 					{{ t('hermiq', 'Add file') }}
@@ -198,7 +198,7 @@
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="saving || !form.name.trim()"
 				@click="save">
 				<template v-if="saving" #icon>
@@ -270,8 +270,6 @@ export default {
 			validator: (v) => ['active', 'quarantine'].includes(v),
 		},
 	},
-
-	emits: ['close', 'saved'],
 
 	data() {
 		return {

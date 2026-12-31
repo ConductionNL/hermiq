@@ -131,7 +131,7 @@
 					<NcButton @click="$emit('close')">
 						{{ t('hermiq', 'Cancel') }}
 					</NcButton>
-					<NcButton type="primary" :disabled="saving" @click="save">
+					<NcButton variant="primary" :disabled="saving" @click="save">
 						<template v-if="saving" #icon>
 							<NcLoadingIcon :size="20" />
 						</template>

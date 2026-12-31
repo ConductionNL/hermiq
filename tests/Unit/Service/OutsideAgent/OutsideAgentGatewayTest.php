@@ -236,6 +236,45 @@ class OutsideAgentGatewayTest extends TestCase {
 	}//end testAGrantedAgentWithoutTheRightIsRefused()
 
 	/**
+	 * Revoking the principal's access reaches the agent on its next call with no
+	 * edit in hermiq: the same registration, read the same way, is refused once the
+	 * owning app stops authorising the principal, and nothing is written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-revocation-reaches-the-agent-without-an-edit
+	 */
+	public function testRevocationReachesTheAgentWithoutAnEdit(): void {
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($this->catalog());
+		$facade->expects($this->exactly(2))->method('invokeTool')->willReturnOnConsecutiveCalls(
+			['result' => ['id' => 'case-1', 'title' => 'Permit'], 'isError' => false],
+			['result' => ['error' => 'You may not read this case'], 'isError' => true]
+		);
+
+		$objects = $this->objectService(['principal' => 'agent-user', 'tools' => ['dossiq.case.get'], 'enabled' => true]);
+		$objects->expects($this->never())->method('saveObject');
+		$objects->expects($this->never())->method('deleteObject');
+
+		$gateway = new OutsideAgentGateway(
+			$objects,
+			new OutsideToolSurface($facade, new NullLogger()),
+			$facade,
+			new NullLogger()
+		);
+
+		$gateway->call(principal: 'agent-user', toolId: 'dossiq.case.get', arguments: ['id' => 'case-1']);
+
+		try {
+			$gateway->call(principal: 'agent-user', toolId: 'dossiq.case.get', arguments: ['id' => 'case-1']);
+			$this->fail('A revoked principal\'s agent still read the case.');
+		} catch (OutsideCallRefusedException $refusal) {
+			$this->assertSame(OutsideCallRefusedException::GATE_OWNING_APP, $refusal->gate());
+		}
+
+	}//end testRevocationReachesTheAgentWithoutAnEdit()
+
+	/**
 	 * With no registration at all there is no call, whatever the principal may do
 	 * for themselves at a screen.
 	 *

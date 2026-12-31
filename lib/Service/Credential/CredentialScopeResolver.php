@@ -456,19 +456,11 @@ class CredentialScopeResolver {
 	 *
 	 * @return string|null The first match's uuid, or null.
 	 */
-	private function firstMatch(array $candidates, string $provider, string $scope, callable $predicate): ?string {
+	private function firstMatch(array $candidates, string $provider, string $scope, callable $predicate): string|null {
 		foreach ($candidates as $candidate) {
 			$data = $candidate->getObject();
 
-			if (($data['provider'] ?? null) !== $provider) {
-				continue;
-			}
-
-			if ($this->allowsHermiq(data: $data) === false) {
-				continue;
-			}
-
-			if ($this->scopeOf(data: $data) !== $scope) {
+			if ($this->fits(data: $data, provider: $provider, scope: $scope) === false) {
 				continue;
 			}
 
@@ -481,6 +473,21 @@ class CredentialScopeResolver {
 
 		return null;
 	}//end firstMatch()
+
+	/**
+	 * Whether a credential is for the provider, open to Hermiq and in the scope.
+	 *
+	 * @param array  $data     The credential data.
+	 * @param string $provider The provider key.
+	 * @param string $scope    The scope.
+	 *
+	 * @return bool
+	 */
+	private function fits(array $data, string $provider, string $scope): bool {
+		return ($data['provider'] ?? null) === $provider
+			&& $this->allowsHermiq(data: $data) === true
+			&& $this->scopeOf(data: $data) === $scope;
+	}//end fits()
 
 	/**
 	 * Resolve a credential's scope from its serialised data (absent ⇒ personal) —

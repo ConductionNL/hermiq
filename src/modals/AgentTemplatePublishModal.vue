@@ -6,8 +6,9 @@
   AgentTemplate. Own file per the modal-isolation rule (gate-13); imported by
   AgentTemplateRowActions.vue, where it used to be written inline.
 
-  Owns only its own form state and the credential list it needs to render the
-  picker. A broker `credentialId` is required and the GitHub token never
+  The form itself (and the credential picker) is GithubPublishDialog, shared
+  with SkillGithubPublishModal; this wrapper supplies the title, placeholder
+  and the template's publish call. A broker `credentialId` is required and the GitHub token never
   reaches Hermiq — the publish call goes to the guarded `publish-github`
   endpoint, which resolves the credential through OpenRegister's broker.
 
@@ -18,73 +19,24 @@
   @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-let-a-template-owner-publish-it-to-a-new-tagged-github-repository
 -->
 <template>
-	<CnDialog :name="t('hermiq', 'Publish to GitHub')" @closing="$emit('close')">
-		<div class="agent-template-publish-modal">
-			<NcNoteCard v-if="publishError" type="error">
-				{{ publishError }}
-			</NcNoteCard>
-			<NcTextField
-				v-model="form.owner"
-				:label="t('hermiq', 'Owner')"
-				:placeholder="t('hermiq', 'e.g. acme-council')" />
-			<NcTextField
-				v-model="form.repo"
-				:label="t('hermiq', 'Repository name')"
-				:placeholder="t('hermiq', 'e.g. morning-briefing-template')" />
-			<NcSelect
-				v-model="visibility"
-				:options="visibilityOptions"
-				:inputLabel="t('hermiq', 'Visibility')"
-				:clearable="false"
-				label="label"
-				trackBy="value" />
-			<NcSelect
-				v-model="credential"
-				:options="githubCredentials"
-				:inputLabel="t('hermiq', 'GitHub credential')"
-				:loading="loadingCredentials"
-				:placeholder="t('hermiq', 'Select a credential')"
-				label="label" />
-			<p
-				v-if="!loadingCredentials && githubCredentials.length === 0"
-				class="agent-template-publish-modal__hint">
-				{{
-					t(
-						'hermiq',
-						'No GitHub credential yet. Add a personal one under your Personal settings, or ask an organisation admin to add one under the Hermiq admin settings, then reopen this dialog.',
-					)
-				}}
-			</p>
-			<NcButton
-				type="primary"
-				:disabled="publishing || !canPublish"
-				@click="doPublish">
-				{{
-					publishing ? t('hermiq', 'Publishing…') : t('hermiq', 'Publish')
-				}}
-			</NcButton>
-		</div>
-	</CnDialog>
+	<GithubPublishDialog
+		:title="t('hermiq', 'Publish to GitHub')"
+		:repoPlaceholder="t('hermiq', 'e.g. morning-briefing-template')"
+		:publish="publishToGithub"
+		@close="$emit('close')"
+		@published="$emit('published', $event)" />
 </template>
 
 <script>
-import { CnDialog } from '@conduction/nextcloud-vue'
-import { NcButton, NcNoteCard, NcSelect, NcTextField } from '@nextcloud/vue'
+import GithubPublishDialog from './GithubPublishDialog.vue'
 import { publishAgentTemplateToGithub } from '../api/agentTemplates.js'
-import { githubPublishForm } from './githubPublishForm.js'
 
 export default {
 	name: 'AgentTemplatePublishModal',
 
 	components: {
-		NcButton,
-		CnDialog,
-		NcNoteCard,
-		NcSelect,
-		NcTextField,
+		GithubPublishDialog,
 	},
-
-	mixins: [githubPublishForm],
 
 	props: {
 		/** The uuid of the template being published. */
@@ -113,18 +65,3 @@ export default {
 	},
 }
 </script>
-
-<style scoped>
-.agent-template-publish-modal {
-	padding: 20px;
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-}
-
-.agent-template-publish-modal__hint {
-	color: var(--color-text-maxcontrast);
-	font-size: 0.9em;
-	margin: -4px 0 0;
-}
-</style>

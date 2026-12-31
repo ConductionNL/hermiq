@@ -95,8 +95,7 @@ class MessageHistoryHandlerTest extends TestCase {
 			conversationId: 'conv-1',
 			role: 'user',
 			content: 'Hello',
-			sources: null,
-			context: ['app' => 'decidesk']
+			extras: ['context' => ['app' => 'decidesk']]
 		);
 
 		// An assistant turn with sources but empty context.
@@ -104,7 +103,7 @@ class MessageHistoryHandlerTest extends TestCase {
 			conversationId: 'conv-1',
 			role: 'assistant',
 			content: 'Hi!',
-			sources: [['id' => 'src-1', 'type' => 'object', 'name' => 'Doc']]
+			extras: ['sources' => [['id' => 'src-1', 'type' => 'object', 'name' => 'Doc']]]
 		);
 
 		$this->assertSame('msg-1', $stored->getUuid());
@@ -300,7 +299,7 @@ class MessageHistoryHandlerTest extends TestCase {
 		$objectService->method('findAll')->willReturn([$turn]);
 
 		$handler = new MessageHistoryHandler($objectService, new NullLogger());
-		$handler->storeMessage(conversationId: 'conv-1', role: 'user', content: 'Wat staat erin?', attachments: $attached);
+		$handler->storeMessage(conversationId: 'conv-1', role: 'user', content: 'Wat staat erin?', extras: ['attachments' => $attached]);
 		$handler->storeMessage(conversationId: 'conv-1', role: 'assistant', content: 'Dit.');
 
 		$this->assertSame($attached, $saved[0]['attachments']);

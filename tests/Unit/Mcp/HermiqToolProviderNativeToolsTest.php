@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
@@ -80,10 +81,12 @@ class HermiqToolProviderNativeToolsTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			($this->parts['rootFolder'] ?? $this->createMock(IRootFolder::class)),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			($this->parts['mailer'] ?? $this->createMock(IMailer::class)),
+			new PimToolRouter(
+				rootFolder: ($this->parts['rootFolder'] ?? $this->createMock(IRootFolder::class)),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: ($this->parts['mailer'] ?? $this->createMock(IMailer::class))
+			),
 			($this->parts['appManager'] ?? $this->createMock(IAppManager::class)),
 			($this->parts['container'] ?? $this->createMock(ContainerInterface::class)),
 			$this->createMock(CourseRecommendationEngine::class),

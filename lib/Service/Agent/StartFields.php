@@ -48,6 +48,15 @@ final class StartFields {
 	public const MAX_FIELDS = 10;
 
 	/**
+	 * Why an answer does not fit a typed field, per type.
+	 */
+	private const TYPE_PROBLEMS = [
+		'select' => 'not one of the options',
+		'number' => 'not a number',
+		'date' => 'not a date (YYYY-MM-DD)',
+	];
+
+	/**
 	 * A field key: lower case, starts with a letter, at most 32 characters.
 	 */
 	public const KEY_PATTERN = '/^[a-z][a-z0-9_]{0,31}$/';
@@ -99,9 +108,24 @@ final class StartFields {
 		$problems = [];
 		foreach ($fields as $field) {
 			$answer = $this->answerText(value: ($values[$field['key']] ?? null));
-			$reason = $this->problemWith(field: $field, answer: $answer);
-			if ($reason !== null) {
-				$problems[$field['key']] = $reason;
+			if ($answer === '') {
+				if ($field['required'] === true) {
+					$problems[$field['key']] = 'required';
+				}
+
+				continue;
+			}
+
+			// A date is a calendar date written YYYY-MM-DD.
+			$fits = match ($field['type']) {
+				'select' => in_array($answer, $field['options'], true),
+				'number' => is_numeric($answer),
+				'date' => preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $answer, $parts) === 1
+					&& checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]),
+				default => true,
+			};
+			if ($fits === false) {
+				$problems[$field['key']] = self::TYPE_PROBLEMS[$field['type']];
 			}
 		}
 
@@ -221,53 +245,6 @@ final class StartFields {
 
 		return $label;
 	}//end labelOf()
-
-	/**
-	 * Why one answer is not acceptable, or null.
-	 *
-	 * @param array{key: string, label: string, type: string, options: array<int, string>, required: bool, default: string} $field  The field.
-	 * @param string                                                                                                         $answer The answer as text.
-	 *
-	 * @return string|null
-	 */
-	private function problemWith(array $field, string $answer): ?string {
-		if ($answer === '') {
-			if ($field['required'] === true) {
-				return 'required';
-			}
-
-			return null;
-		}
-
-		if ($field['type'] === 'select' && in_array($answer, $field['options'], true) === false) {
-			return 'not one of the options';
-		}
-
-		if ($field['type'] === 'number' && is_numeric($answer) === false) {
-			return 'not a number';
-		}
-
-		if ($field['type'] === 'date' && $this->isDate(value: $answer) === false) {
-			return 'not a date (YYYY-MM-DD)';
-		}
-
-		return null;
-	}//end problemWith()
-
-	/**
-	 * Whether the text is a calendar date written YYYY-MM-DD.
-	 *
-	 * @param string $value The text.
-	 *
-	 * @return bool
-	 */
-	private function isDate(string $value): bool {
-		if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $parts) !== 1) {
-			return false;
-		}
-
-		return checkdate((int)$parts[2], (int)$parts[3], (int)$parts[1]);
-	}//end isDate()
 
 	/**
 	 * An answer as trimmed text of bounded length; a non-scalar is no answer.

@@ -475,6 +475,47 @@ class OrganisationOpsServiceTest extends TestCase {
 	}//end testAccessReviewListShapesAgentsWithLastRun()
 
 	/**
+	 * The last run is the latest across all of the agent's schedules, not the first schedule's.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/agent-lifecycle-governance/specs/agent-lifecycle-governance/spec.md#requirement-periodic-access-review-with-capability-summary
+	 */
+	public function testAccessReviewLastRunIsTheLatestAcrossSchedules(): void {
+		$agent = new ObjectEntity();
+		$agent->setUuid('agent-1');
+		$agent->setObject(['name' => 'Permit drafting assistant']);
+
+		$objectService = $this->objectService(
+			[
+				'agent' => [$agent],
+				'schedule' => [$this->schedule('sched-1', 'agent-1'), $this->schedule('sched-2', 'agent-1')],
+			]
+		);
+
+		$older = new AuditTrail();
+		$older->setCreated(new \DateTime('2026-07-01 08:00:00'));
+		$newer = new AuditTrail();
+		$newer->setCreated(new \DateTime('2026-07-10 08:00:00'));
+
+		$mapper = $this->createMock(AuditTrailMapper::class);
+		$mapper->method('findAll')->willReturnCallback(
+			static fn (?int $limit = null, ?int $offset = null, ?array $filters = []): array => (($filters['object_uuid'] ?? '') === 'sched-1' ? [$older] : [$newer])
+		);
+
+		$service = new OrganisationOpsService($objectService, $mapper, $this->appConfig(100, 50), $this->userManager());
+
+		$this->assertStringContainsString('2026-07-10', (string)$service->accessReviewList()['agents'][0]['lastRunAt']);
+
+		$reversed = $this->createMock(AuditTrailMapper::class);
+		$reversed->method('findAll')->willReturnCallback(
+			static fn (?int $limit = null, ?int $offset = null, ?array $filters = []): array => (($filters['object_uuid'] ?? '') === 'sched-1' ? [$newer] : [$older])
+		);
+		$service = new OrganisationOpsService($objectService, $reversed, $this->appConfig(100, 50), $this->userManager());
+		$this->assertStringContainsString('2026-07-10', (string)$service->accessReviewList()['agents'][0]['lastRunAt'], 'An older later schedule must not replace the latest run.');
+	}//end testAccessReviewLastRunIsTheLatestAcrossSchedules()
+
+	/**
 	 * attestAgentReviewed() sets reviewedAt/reviewedBy on the agent.
 	 *
 	 * @return void
@@ -639,6 +680,62 @@ class OrganisationOpsServiceTest extends TestCase {
 	}//end testListIncidentsNewestFirst()
 
 	/**
+	 * The incident list is read with RBAC and multitenancy ON, so OpenRegister
+	 * returns only the caller's organisation's incidents; nothing tenant-blind
+	 * reaches the response.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-lifecycle-governance/spec.md#a-cross-tenant-incident-list-request-is-made
+	 */
+	public function testTheIncidentListIsReadInsideTheCallersTenant(): void {
+		$own = new ObjectEntity();
+		$own->setUuid('org-a-incident');
+		$own->setObject(['description' => 'ours', 'createdAt' => '2026-07-01T00:00:00+00:00']);
+		$foreign = new ObjectEntity();
+		$foreign->setUuid('org-b-incident');
+		$foreign->setObject(['description' => 'theirs', 'createdAt' => '2026-08-01T00:00:00+00:00']);
+
+		$objectService = new class([$own], [$own, $foreign]) extends ObjectService {
+			/** @var array<int, array{rbac: bool, multitenancy: bool}> */
+			public array $reads = [];
+
+			/**
+			 * @param array<int, ObjectEntity> $scoped What OpenRegister returns inside the tenant.
+			 * @param array<int, ObjectEntity> $all    What a tenant-blind read would return.
+			 */
+			public function __construct(private array $scoped, private array $all) {
+			}
+
+			public function setRegister(mixed $register): static {
+				return $this;
+			}
+
+			public function setSchema(mixed $schema): static {
+				return $this;
+			}
+
+			public function findAll(array $config = [], bool $_rbac = true, bool $_multitenancy = true): array {
+				$this->reads[] = ['rbac' => $_rbac, 'multitenancy' => $_multitenancy];
+				return ($_rbac === true && $_multitenancy === true) ? $this->scoped : $this->all;
+			}
+		};
+
+		$service = new OrganisationOpsService(
+			$objectService,
+			$this->createMock(AuditTrailMapper::class),
+			$this->appConfig(100, 50),
+			$this->userManager()
+		);
+
+		$list = $service->listIncidents();
+
+		$this->assertSame(['org-a-incident'], array_column($list['incidents'], 'uuid'));
+		$this->assertSame([['rbac' => true, 'multitenancy' => true]], $objectService->reads);
+
+	}//end testTheIncidentListIsReadInsideTheCallersTenant()
+
+	/**
 	 * createIncident() persists all fields including linked agent/runs and createdBy.
 	 *
 	 * @return void
@@ -710,8 +807,13 @@ class OrganisationOpsServiceTest extends TestCase {
 			$this->userManager()
 		);
 
-		$this->expectException(InvalidArgumentException::class);
-		$service->setRetentionMonths(3);
+		try {
+			$service->setRetentionMonths(3);
+			$this->fail('A retention period below six months must be refused.');
+		} catch (InvalidArgumentException $e) {
+			$this->assertSame([], $objectService->saved, 'The stored retention period must stay unchanged.');
+			$this->assertSame(6, $service->getRetentionMonths());
+		}
 
 	}//end testSetRetentionMonthsRejectsBelowSix()
 

@@ -35,6 +35,8 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,10 +44,10 @@ use RuntimeException;
 
 /**
  * Who may list and publish builds, what they get back, and the rollback re-pin.
- *
- * @covers \OCA\Hermiq\Controller\AgentVersionController
- * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentVersionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentSerializer::class)]
 final class AgentVersionControllerBuildsTest extends TestCase {
 
 	private ObjectService&MockObject $objects;

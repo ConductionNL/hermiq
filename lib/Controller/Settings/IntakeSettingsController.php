@@ -43,6 +43,8 @@ use Throwable;
  * Read and set the intake abstention threshold.
  *
  * @spec openspec/specs/conversational-intake/spec.md#requirement-a-classification-must-carry-a-confidence-and-must-be-able-to-abstain
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class IntakeSettingsController extends Controller {
 

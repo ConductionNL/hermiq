@@ -39,6 +39,8 @@ use RuntimeException;
  * Imports the shipped demo dataset on request.
  *
  * @spec openspec/specs/configuration-initialization/spec.md#req-init-002-import-configuration-on-install-upgrade
+ *
+ * @psalm-api Reached through DemoDataServiceInterface, so psalm sees no caller of its public methods.
  */
 class DemoDataService implements DemoDataServiceInterface {
 	/**
@@ -219,11 +221,10 @@ class DemoDataService implements DemoDataServiceInterface {
 		// — an object whose schema does not resolve is SKIPPED, not errored.
 		$objects = $this->objectCountOf(data: $data);
 
-		$result = $this->configurationService()->importFromApp(
-			appId: self::CONFIG_APP_ID,
-			data: $data,
-			version: $this->appManager->getAppVersion(AppIdentity::APP_ID),
-			force: true
+		$importVersion = $this->appManager->getAppVersion(AppIdentity::APP_ID);
+		$result = (new OpenRegisterAppImport())->run(
+			importer: $this->configurationService(),
+			import: ['appId' => self::CONFIG_APP_ID, 'data' => $data, 'version' => $importVersion, 'force' => true]
 		);
 
 		$imported = [

@@ -21,6 +21,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Handoff;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use OCA\Hermiq\BackgroundJob\HandoffResultJob;
+use OCA\Hermiq\Service\Handoff\HandoffRecords;
 use OCA\Hermiq\Service\Handoff\HandoffService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -28,6 +29,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\BackgroundJob\IJobList;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -35,9 +39,9 @@ use OCP\AppFramework\Db\DoesNotExistException;
 
 /**
  * The handoff record: what it opens with, and its one-way trip out of `waiting`.
- *
- * @covers \OCA\Hermiq\Service\Handoff\HandoffService
  */
+#[CoversClass(\OCA\Hermiq\Service\Handoff\HandoffService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Handoff\HandoffRecords::class)]
 class HandoffServiceTest extends TestCase {
 
 	/**
@@ -92,7 +96,7 @@ class HandoffServiceTest extends TestCase {
 		$this->clock->method('now')->willReturnCallback(fn (): DateTimeImmutable => new DateTimeImmutable(self::NOW));
 		$this->logger = $this->createMock(LoggerInterface::class);
 		$this->jobs = $this->createMock(IJobList::class);
-		$this->service = new HandoffService(objectService: $this->objects, timeFactory: $this->clock, logger: $this->logger, jobList: $this->jobs);
+		$this->service = new HandoffService(records: new HandoffRecords($this->objects), timeFactory: $this->clock, logger: $this->logger, jobList: $this->jobs);
 	}//end setUp()
 
 	/**
@@ -223,9 +227,8 @@ class HandoffServiceTest extends TestCase {
 	 * @param array<string, mixed> $stored The result as it is saved.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider nonObjectResults
 	 */
+	#[DataProvider('nonObjectResults')]
 	public function testANonObjectResultIsKeptUnderValue(mixed $result, array $stored): void {
 		$this->objects->method('find')->willReturn($this->entity(uuid: 'h-1', data: $this->waitingHandoff()));
 		$this->objects->expects($this->once())->method('saveObject')

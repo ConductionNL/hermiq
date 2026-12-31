@@ -26,6 +26,8 @@ app.
 
 #### Scenario: Two hundred reports of one power cut answer as one group
 
+@e2e exclude covered by ReportSimilarityServiceTest::testTwoHundredReportsOfOnePowerCutAnswerAsOneGroup (phpunit)
+
 - **GIVEN** two hundred reports describing one street-wide outage within the window
 - **WHEN** each is evaluated
 - **THEN** they MUST answer as one group with a count of two hundred
@@ -35,6 +37,7 @@ app.
 - **WHEN** a group is formed
 - **THEN** no case, no merge and no deletion MUST have occurred in any app as a direct
   result
+- @e2e exclude an absence of writes; covered by ReportSimilarityServiceTest::testGroupingWritesOnlyItsOwnGroupRecords (every save is a hermiq agentreportgroup record, nothing is deleted) (phpunit)
 
 ### Requirement: A report MUST fall into one of three bands, not two
 
@@ -52,6 +55,8 @@ items. The middle band is where a human's attention belongs.
 
 #### Scenario: A near-duplicate is visible, not buried
 
+@e2e exclude covered by ReportSimilarityServiceTest::testANearDuplicateIsVisibleNotBuried (phpunit)
+
 - **GIVEN** a report scoring between the thresholds
 - **WHEN** the group is read
 - **THEN** the report MUST be attached and flagged uncertain, and MUST appear beside
@@ -59,11 +64,15 @@ items. The middle band is where a human's attention belongs.
 
 #### Scenario: A clearly separate report stands alone
 
+@e2e exclude covered by ReportSimilarityServiceTest::testAClearlySeparateReportStandsAlone (phpunit)
+
 - **GIVEN** a report scoring below the lower threshold
 - **WHEN** it is evaluated
 - **THEN** it MUST start its own group
 
 #### Scenario: The thresholds are the administrator's
+
+@e2e exclude covered by admin-settings-rendered.spec.js::shows both thresholds and the comparison window from the server and admin-settings-rendered.spec.js::saves both edited thresholds as numbers (vitest; the settings card is read from its rendered fields)
 
 - **WHEN** an administrator reads the grouping settings
 - **THEN** both thresholds MUST be shown and MUST be editable
@@ -79,12 +88,16 @@ one.
 
 #### Scenario: Pulling one report out costs nothing
 
+@e2e exclude covered by ReportSimilarityServiceTest::testPullingOneReportOutCostsNothing (phpunit)
+
 - **GIVEN** a group of two hundred
 - **WHEN** one report is removed from it
 - **THEN** that report MUST stand alone unchanged, and the count MUST read one hundred
   and ninety-nine
 
 #### Scenario: No report is destroyed by grouping
+
+@e2e exclude covered by ReportSimilarityServiceTest::testAGroupHoldsReferencesRatherThanCopies (phpunit)
 
 - **WHEN** the reports in a group are read
 - **THEN** each MUST carry its own reporter and its own content, unmodified by the
@@ -105,8 +118,11 @@ out, which is why this is stated in the spec of the feature that would cause it.
 - **GIVEN** two hundred reports collapsed into one group
 - **WHEN** acknowledgement is evaluated
 - **THEN** two hundred confirmations MUST be owed, one per report
+- @e2e exclude covered by ReportSimilarityServiceTest::testGroupingCarriesNoAcknowledgementEffect (two hundred members, two hundred distinct reports, no acknowledgement instruction) (phpunit)
 
 #### Scenario: Grouping carries no acknowledgement effect
+
+@e2e exclude covered by ReportSimilarityServiceTest::testGroupingCarriesNoAcknowledgementEffect (phpunit)
 
 - **WHEN** the grouping answer is read
 - **THEN** it MUST carry no instruction about acknowledgement, and the owning app's
@@ -121,11 +137,15 @@ not catch, and the group MUST record which decided each membership.
 
 #### Scenario: The key decides where it can
 
+@e2e exclude covered by ReportSimilarityServiceTest::testTheKeyDecidesWhereItCan (phpunit)
+
 - **GIVEN** an owning app supplying a deterministic key and two reports matching it
 - **WHEN** they are evaluated
 - **THEN** they MUST group on the key, and the membership MUST record that
 
 #### Scenario: The model covers what the key misses
+
+@e2e exclude covered by ReportSimilarityServiceTest::testTheModelCoversWhatTheKeyMisses (phpunit)
 
 - **GIVEN** two reports of one outage filed from different addresses
 - **WHEN** they are evaluated
@@ -143,11 +163,15 @@ alike the text. An unbounded comparison is both expensive and wrong.
 
 #### Scenario: An old report is out of scope
 
+@e2e exclude covered by ReportSimilarityServiceTest::testAnOldReportIsOutOfScope (phpunit)
+
 - **GIVEN** a window of twenty-four hours and a similar report from last month
 - **WHEN** a new report is evaluated
 - **THEN** the old report MUST NOT be considered
 
 #### Scenario: The window is part of the record
+
+@e2e exclude covered by ReportSimilarityServiceTest::testTheWindowIsPartOfTheRecord (phpunit)
 
 - **WHEN** a group is read
 - **THEN** the window in force when it was formed MUST be readable on it
@@ -164,11 +188,15 @@ grouping or to undo it, which are the only two useful outcomes of that conversat
 
 #### Scenario: Why these are one thing is answerable
 
+@e2e exclude covered by ReportSimilarityServiceTest::testWhyTheseAreOneThingIsAnswerable (phpunit)
+
 - **GIVEN** a group of two hundred
 - **WHEN** a handler asks why a given report is in it
 - **THEN** the terms, the window, the score and the deciding method MUST be shown
 
 #### Scenario: Each judgement is on the audit trail
+
+@e2e exclude covered by ReportSimilarityServiceTest::testEachJudgementIsOnTheAuditTrail (phpunit)
 
 - **WHEN** a similarity judgement is made
 - **THEN** it MUST be recorded as a run on the audit trail, like any other model

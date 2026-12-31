@@ -200,7 +200,7 @@ class PruneRetiredAgentFlowSchemas implements IRepairStep {
 	private function unlinkFromRegisters(SchemaPruneRun $run, Schema $schema): void {
 		$schemaId = (int)$schema->getId();
 
-		foreach ($run->registerMapper->findAll(_rbac: false, _multitenancy: false) as $register) {
+		foreach ($run->registerMapper->findAll(_multitenancy: false) as $register) {
 			$remaining = $this->refsWithout(refs: $register->getSchemas(), schemaId: $schemaId);
 			if (count($remaining) === count($register->getSchemas())) {
 				continue;
@@ -227,9 +227,7 @@ class PruneRetiredAgentFlowSchemas implements IRepairStep {
 	private function refsWithout(array $refs, int $schemaId): array {
 		$remaining = [];
 		foreach ($refs as $ref) {
-			if ((is_int($ref) === true || (is_string($ref) === true && is_numeric($ref) === true))
-				&& (int)$ref === $schemaId
-			) {
+			if ($this->isSchemaRef(ref: $ref, schemaId: $schemaId) === true) {
 				continue;
 			}
 
@@ -238,4 +236,17 @@ class PruneRetiredAgentFlowSchemas implements IRepairStep {
 
 		return $remaining;
 	}//end refsWithout()
+
+	/**
+	 * Whether a stored reference points at the schema id.
+	 *
+	 * @param mixed $ref      The stored reference, an int or a numeric string.
+	 * @param int   $schemaId The schema id.
+	 *
+	 * @return bool
+	 */
+	private function isSchemaRef(mixed $ref, int $schemaId): bool {
+		return (is_int($ref) === true || (is_string($ref) === true && is_numeric($ref) === true))
+			&& (int)$ref === $schemaId;
+	}//end isSchemaRef()
 }//end class
