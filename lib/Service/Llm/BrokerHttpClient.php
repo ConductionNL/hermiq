@@ -227,6 +227,8 @@ class BrokerHttpClient implements ClientInterface {
 	 * @param ContainerInterface $container The container that holds the broker.
 	 *
 	 * @return object The broker service.
+	 *
+	 * @spec openspec/changes/archive/2026-07-12-llm-keys-via-broker/tasks.md#task-1-brokerhttpclient
 	 */
 	public static function brokerFrom(ContainerInterface $container): object {
 		$broker = $container->get(self::BROKER_CLASS);
