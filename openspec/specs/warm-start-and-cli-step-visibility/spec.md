@@ -33,7 +33,7 @@ than treated as an error.
 - **WHEN** the chat is opened or that agent is selected
 - **THEN** the agent's pooled CLI process is started
 - **AND** no prompt is sent and no inference is billed
-- @e2e exclude covered by ChatControllerUncoveredPathsTest::testWarmACliAgentWithToolsIsGoverned (phpunit; the agent's pooled CLI process is warmed) and ProviderFactoryCliTurnTest::testAGovernedWarmUpStartsTheTurnsProcess (phpunit; the warm-up carries no messages). That the runner bills no inference for a warm-only request is not asserted here
+- @e2e exclude a background request when the chat opens, with no visible result; covered by ProviderFactoryCliTurnTest::testAGovernedWarmUpStartsTheTurnsProcess (the warm-up posts to the runner with `warmOnly` true, an empty message list and the conversation's pool key, so no prompt is sent) (phpunit). Not covered: that no inference is billed, which the runner's own `warmOnly` handling decides Also covered: ChatControllerUncoveredPathsTest::testWarmACliAgentWithToolsIsGoverned (phpunit; opening the chat warms the cli agent's pooled process).
 
 #### Scenario: a non-cli agent is not an error
 
@@ -77,11 +77,13 @@ and giving them a schema, a migration and a cleanup job would imply they were.
 
 #### Scenario: a governed tool call appears as a step
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route and a live CLI turn needs a running llm-runner; partly covered by tests/Unit/Controller/McpRunControllerTest.php::testAGovernedToolCallIsRecordedAsAStepOfItsConversation (the step is recorded against the conversation the run token is bound to), ::testAGrantedToolCallIsRecordedOnTheRunTrace (with its tool, arguments and result) and ::testAThrowingToolDispatchIsRecordedAsAnErrorWithoutLeakingDetail (phpunit). Not covered: the chat rendering of the recorded step
+
 - **GIVEN** a `cli`-mode turn whose CLI calls a granted tool over the governed MCP endpoint
 - **WHEN** the tool runs in its own HTTP request
 - **THEN** the step is recorded against that turn's conversation
 - **AND** the chat renders it exactly as it renders an in-process tool call
-- @e2e exclude partly covered by McpRunControllerDispatchPathsTest::testTheChatIsShownTheStepThroughTheConversationsOutputPolicy (phpunit; the step is recorded against the token's conversation) and ChatTurnFollowUpTest::testCompleteAddsToolCallsAndApprovals (phpunit; the turn's steps are returned as its tool calls). That the chat draws them like an in-process call is the front end's rendering and is not asserted here
+- @e2e exclude the tool runs in its own request from the CLI, no screen; the recording is covered by McpRunControllerTest::testAGovernedToolCallIsRecordedAsAStepOfItsConversation (a governed tool call is recorded on the run step bus against the conversation its token is bound to, phpunit) and the step's read-back by RunStepBusTest::testARecordedStepIsReadableBack. Not covered: the chat drawing that step Also covered: McpRunControllerDispatchPathsTest::testTheChatIsShownTheStepThroughTheConversationsOutputPolicy (phpunit; the step is recorded against the token's conversation) and ChatTurnFollowUpTest::testCompleteAddsToolCallsAndApprovals (phpunit; the turn's steps come back as its tool calls).
 
 #### Scenario: steps do not outlive their turn
 

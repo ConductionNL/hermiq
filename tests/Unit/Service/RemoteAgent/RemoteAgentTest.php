@@ -225,6 +225,8 @@ class RemoteAgentTest extends TestCase {
 	/**
 	 * Registering fetches the card through the source, keeps a snapshot without credentials, and starts switched off.
 	 *
+	 * @spec openspec/specs/remote-agents/spec.md#scenario-an-admin-adds-the-kvk-agent
+	 *
 	 * @return void
 	 */
 	public function testRegisteringFetchesTheCardThroughTheSource(): void {
@@ -301,6 +303,8 @@ class RemoteAgentTest extends TestCase {
 
 	/**
 	 * A working task opens an a2a handoff in the turn; the sweep asks tasks/get and closes it when it completes.
+	 *
+	 * @spec openspec/specs/remote-agents/spec.md#scenario-a-remote-task-that-takes-a-while
 	 *
 	 * @return void
 	 */
