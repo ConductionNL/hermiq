@@ -143,7 +143,7 @@ class RegisterScopedSchema {
 			// "could not resolve", which read as "no filter needed".
 			$register = $mapper->find(id: $registerSlug, _rbac: false, _multitenancy: false);
 
-			return array_map(static fn ($id): string => (string) $id, ($register->getSchemas() ?? []));
+			return array_map(static fn ($id): string => (string) $id, $register->getSchemas());
 		} catch (Throwable) {
 			return [];
 		}
