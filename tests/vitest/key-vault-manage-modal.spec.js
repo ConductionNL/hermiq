@@ -18,10 +18,16 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	return {
 		CnDialog: defineComponent({
 			name: 'CnDialog',
-			props: { open: { type: Boolean, default: false }, name: { type: String, default: '' } },
+			props: {
+				open: { type: Boolean, default: false },
+				name: { type: String, default: '' },
+			},
 			emits: ['closing'],
 			setup(props, { slots }) {
-				return () => (props.open ? h('div', { class: 'dialog-stub' }, slots.default?.()) : null)
+				return () =>
+					props.open
+						? h('div', { class: 'dialog-stub' }, slots.default?.())
+						: null
 			},
 		}),
 		CnCredentials: defineComponent({
@@ -34,7 +40,8 @@ vi.mock('@conduction/nextcloud-vue', async () => {
 	}
 })
 
-const { default: KeyVaultManageModal } = await import('../../src/modals/KeyVaultManageModal.vue')
+const { default: KeyVaultManageModal } =
+	await import('../../src/modals/KeyVaultManageModal.vue')
 
 const t = (app, text) => text
 
@@ -58,7 +65,10 @@ describe('KeyVaultManageModal', () => {
 		const closed = mount(KeyVaultManageModal, { global: { mocks: { t } } })
 		expect(closed.findComponent({ name: 'CnCredentials' }).exists()).toBe(false)
 
-		const open = mount(KeyVaultManageModal, { props: { show: true }, global: { mocks: { t } } })
+		const open = mount(KeyVaultManageModal, {
+			props: { show: true },
+			global: { mocks: { t } },
+		})
 		await open.findComponent({ name: 'CnDialog' }).vm.$emit('closing')
 		expect(open.emitted('close')).toHaveLength(1)
 	})

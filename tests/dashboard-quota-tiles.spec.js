@@ -18,7 +18,9 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.join(__dirname, '..')
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'))
+const manifest = JSON.parse(
+	fs.readFileSync(path.join(ROOT, 'src', 'manifest.json'), 'utf8'),
+)
 const QUOTA_URL = '/apps/hermiq/api/tenant-ops/quota'
 
 /**
@@ -30,7 +32,12 @@ function quotaTiles(node, found = []) {
 	if (Array.isArray(node)) {
 		node.forEach((entry) => quotaTiles(entry, found))
 	} else if (node && typeof node === 'object') {
-		if (node.type === 'stat' && node.content && node.content.endpointSource && node.content.endpointSource.url === QUOTA_URL) {
+		if (
+			node.type === 'stat'
+			&& node.content
+			&& node.content.endpointSource
+			&& node.content.endpointSource.url === QUOTA_URL
+		) {
 			found.push(node)
 		}
 		Object.values(node).forEach((value) => quotaTiles(value, found))
@@ -43,7 +50,10 @@ const tiles = quotaTiles(dashboard)
 
 test('the Dashboard declares a quota tile for schedules and one for agents in use', () => {
 	assert.ok(dashboard, 'the manifest has a Dashboard page')
-	assert.deepEqual(tiles.map((tile) => tile.id).sort(), ['quota-agents', 'quota-schedules'])
+	assert.deepEqual(tiles.map((tile) => tile.id).sort(), [
+		'quota-agents',
+		'quota-schedules',
+	])
 })
 
 test('each quota tile reads its count and its limit from the quota endpoint', () => {
@@ -69,13 +79,29 @@ test('the page lays out both quota tiles in its grid', () => {
 
 test('the registry holds no quota widget and the bespoke component is gone', () => {
 	const registry = fs.readFileSync(path.join(ROOT, 'src', 'registry.js'), 'utf8')
-	assert.equal(/QuotaStatWidget|quota-usage/i.test(registry.replace(/\/\*[\s\S]*?\*\//g, '')), false)
-	assert.equal(fs.existsSync(path.join(ROOT, 'src', 'views', 'widgets', 'QuotaStatWidget.vue')), false)
+	assert.equal(
+		/QuotaStatWidget|quota-usage/i.test(
+			registry.replace(/\/\*[\s\S]*?\*\//g, ''),
+		),
+		false,
+	)
+	assert.equal(
+		fs.existsSync(
+			path.join(ROOT, 'src', 'views', 'widgets', 'QuotaStatWidget.vue'),
+		),
+		false,
+	)
 })
 
 test('Tenant ops shows no quota usage section', () => {
-	const view = fs.readFileSync(path.join(ROOT, 'src', 'views', 'TenantOps.vue'), 'utf8')
-	const code = view.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+	const view = fs.readFileSync(
+		path.join(ROOT, 'src', 'views', 'TenantOps.vue'),
+		'utf8',
+	)
+	const code = view
+		.replace(/<!--[\s\S]*?-->/g, '')
+		.replace(/\/\*[\s\S]*?\*\//g, '')
+		.replace(/^\s*\/\/.*$/gm, '')
 	assert.equal(/Quota usage/i.test(code), false)
 	assert.equal(/tenant-ops\/quota/.test(code), false)
 })

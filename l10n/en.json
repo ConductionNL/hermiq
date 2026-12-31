@@ -1,5 +1,6 @@
 {
     "translations": {
+        "Current": "Current",
         "Custom tools": "Custom tools",
         "Marketplace": "Marketplace",
         "A key needs OpenRegister's OpenAI-compatible credential type.": "A key needs OpenRegister's OpenAI-compatible credential type.",
@@ -36,6 +37,7 @@
         "by {operator} on {date}": "by {operator} on {date}",
         "Mark tool call": "Mark tool call",
         "Could not mark the tool call": "Could not mark the tool call",
+        "True while the completed lesson version is the lesson's current version. The lesson save clears it when the lesson's version rises, so the report counts only up-to-date completions.": "True while the completed lesson version is the lesson's current version. The lesson save clears it when the lesson's version rises, so the report counts only up-to-date completions.",
         "Why is this call misuse? A mark needs a reason.": "Why is this call misuse? A mark needs a reason.",
         "Open {name} in Files": "Open {name} in Files",
         "Anthropic reads the unchanged start of each request from its cache, which makes repeat turns cheaper and faster. The answer stays the same.": "Anthropic reads the unchanged start of each request from its cache, which makes repeat turns cheaper and faster. The answer stays the same.",

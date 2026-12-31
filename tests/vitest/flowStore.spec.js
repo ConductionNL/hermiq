@@ -23,7 +23,9 @@ describe('a flow is stored once, by OpenRegister', () => {
 	})
 
 	it('lists flows from the engine endpoint for this app and consults nothing else', async () => {
-		const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: { results: [] } })
+		const get = vi
+			.spyOn(axios, 'get')
+			.mockResolvedValue({ data: { results: [] } })
 
 		await listAgentFlows('a1')
 
@@ -33,7 +35,10 @@ describe('a flow is stored once, by OpenRegister', () => {
 	})
 
 	it('defines no flow schema in its register', () => {
-		const schemas = Object.keys(JSON.parse(read('lib/Settings/hermiq_register.json')).components?.schemas ?? {})
+		const schemas = Object.keys(
+			JSON.parse(read('lib/Settings/hermiq_register.json')).components?.schemas
+				?? {},
+		)
 
 		expect(schemas.filter((key) => /flow/i.test(key))).toEqual([])
 	})

@@ -181,9 +181,7 @@
 								<NcButton
 									v-if="hasDetails(runRow)"
 									variant="tertiary"
-									:aria-label="
-										t('hermiq', 'Toggle run details')
-									"
+									:aria-label="t('hermiq', 'Toggle run details')"
 									@click="
 										toggleExpanded(runRow.id || runRow.uuid)
 									">
@@ -203,90 +201,109 @@
 									</h4>
 									<ol class="eval-run-panel-widget__case-list">
 										<EvalCaseResultItem
-											v-for="caseResult in runRow.results || []"
+											v-for="caseResult in runRow.results
+											|| []"
 											:key="'c' + caseResult.caseIndex"
 											:caseResult="caseResult" />
 									</ol>
 								</template>
 								<template v-else>
-								<h4 class="eval-run-panel-widget__details-title">
-									{{ pairedModeLabel(runRow.attributionMode) }}
-								</h4>
-								<table
-									class="eval-run-panel-widget__table eval-run-panel-widget__skill-table">
-									<thead>
-										<tr>
-											<th scope="col">
-												{{ t('hermiq', 'Skill') }}
-											</th>
-											<th scope="col">
-												{{ t('hermiq', 'With skill') }}
-											</th>
-											<th scope="col">
-												{{ t('hermiq', 'Without skill') }}
-											</th>
-											<th scope="col">
-												{{ t('hermiq', 'Baseline delta') }}
-											</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr
-											v-for="entry in runRow.skillResults
-											|| []"
-											:key="entry.skillId">
-											<td>{{ skillName(entry.skillId) }}</td>
-											<td>
+									<h4 class="eval-run-panel-widget__details-title">
+										{{ pairedModeLabel(runRow.attributionMode) }}
+									</h4>
+									<table
+										class="eval-run-panel-widget__table eval-run-panel-widget__skill-table">
+										<thead>
+											<tr>
+												<th scope="col">
+													{{ t('hermiq', 'Skill') }}
+												</th>
+												<th scope="col">
+													{{ t('hermiq', 'With skill') }}
+												</th>
+												<th scope="col">
+													{{
+														t('hermiq', 'Without skill')
+													}}
+												</th>
+												<th scope="col">
+													{{
+														t('hermiq', 'Baseline delta')
+													}}
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											<tr
+												v-for="entry in runRow.skillResults
+												|| []"
+												:key="entry.skillId">
+												<td>
+													{{ skillName(entry.skillId) }}
+												</td>
+												<td>
+													{{
+														/**
+														 * @spec openspec/specs/agent-evals/spec.md#requirement-the-evaldataset-detail-surface-manages-skill-links-and-paired-runs
+														 */
+														passRateLabel(
+															entry.passRateWith,
+														)
+													}}
+												</td>
+												<td>
+													{{
+														passRateLabel(
+															entry.passRateWithout,
+														)
+													}}
+												</td>
+												<td>
+													{{
+														deltaLabel(
+															entry.baselineDelta,
+														)
+													}}
+												</td>
+											</tr>
+										</tbody>
+									</table>
+									<div class="eval-run-panel-widget__halves">
+										<div class="eval-run-panel-widget__half">
+											<h5>
 												{{
-													/**
-													 * @spec openspec/specs/agent-evals/spec.md#requirement-the-evaldataset-detail-surface-manages-skill-links-and-paired-runs
-													 */
-													passRateLabel(entry.passRateWith)
-												}}
-											</td>
-											<td>
-												{{
-													passRateLabel(
-														entry.passRateWithout,
+													t(
+														'hermiq',
+														'With skills, per case',
 													)
 												}}
-											</td>
-											<td>
-												{{ deltaLabel(entry.baselineDelta) }}
-											</td>
-										</tr>
-									</tbody>
-								</table>
-								<div class="eval-run-panel-widget__halves">
-									<div class="eval-run-panel-widget__half">
-										<h5>
-											{{
-												t('hermiq', 'With skills, per case')
-											}}
-										</h5>
-										<ol class="eval-run-panel-widget__case-list">
-											<EvalCaseResultItem
-												v-for="caseResult in runRow.results
-												|| []"
-												:key="'w' + caseResult.caseIndex"
-												:caseResult="caseResult" />
-										</ol>
+											</h5>
+											<ol
+												class="eval-run-panel-widget__case-list">
+												<EvalCaseResultItem
+													v-for="caseResult in runRow.results
+													|| []"
+													:key="'w' + caseResult.caseIndex"
+													:caseResult="caseResult" />
+											</ol>
+										</div>
+										<div
+											v-for="half in withoutHalves(runRow)"
+											:key="half.key"
+											class="eval-run-panel-widget__half">
+											<h5>{{ half.title }}</h5>
+											<ol
+												class="eval-run-panel-widget__case-list">
+												<EvalCaseResultItem
+													v-for="caseResult in half.results"
+													:key="
+														half.key
+														+ caseResult.caseIndex
+													"
+													:caseResult="caseResult" />
+											</ol>
+										</div>
 									</div>
-									<div
-										v-for="half in withoutHalves(runRow)"
-										:key="half.key"
-										class="eval-run-panel-widget__half">
-										<h5>{{ half.title }}</h5>
-										<ol class="eval-run-panel-widget__case-list">
-											<EvalCaseResultItem
-												v-for="caseResult in half.results"
-												:key="
-													half.key + caseResult.caseIndex
-												"
-												:caseResult="caseResult" />
-										</ol>
-									</div>
-								</div>
 								</template>
 							</td>
 						</tr>
