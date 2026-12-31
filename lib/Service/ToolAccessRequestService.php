@@ -566,14 +566,14 @@ class ToolAccessRequestService implements ToolAccessRequestServiceInterface {
 		try {
 			// Reached through the container, not injected: injecting it would
 			// make this service unconstructable without OpenRegister (ADR-083).
-			$openRegisterInstalled = $this->container->get(\OCP\App\IAppManager::class)->isInstalled('openregister');
+			$installed = $this->container->get(\OCP\App\IAppManager::class)->isInstalled('openregister');
 		} catch (Throwable $e) {
 			// Availability cannot be established, so report nothing pending.
 			unset($e);
-			$openRegisterInstalled = false;
+			$installed = false;
 		}
 
-		if ($openRegisterInstalled === false) {
+		if ($installed === false) {
 			return [];
 		}
 

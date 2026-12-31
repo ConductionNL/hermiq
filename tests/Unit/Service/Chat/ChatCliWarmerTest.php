@@ -35,6 +35,7 @@ use PHPUnit\Framework\TestCase;
  * Only an agent on the `cli` transport has a process to warm.
  */
 #[CoversClass(\OCA\Hermiq\Service\Chat\ChatCliWarmer::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
 class ChatCliWarmerTest extends TestCase {
 
 	/**
