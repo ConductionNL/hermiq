@@ -125,7 +125,6 @@ round-trip through the existing persistence path with no schema or backend chang
 - AND the generic schema-driven textarea dialog MUST NOT be shown
 
 #### Scenario: Editing an existing skill opens the same form pre-filled
-@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js 'opens an existing skill with its fields and files' (vitest); the form is a modal over the catalogue page and the case mounts it with the row's skill.
 
 - GIVEN a `Skill` object exists in the catalog
 - WHEN the user triggers edit for that row (the `#form-dialog` slot supplies `item` = the
@@ -143,7 +142,6 @@ Skill payload MUST be merged so schema fields the form does not surface (e.g. `s
 `source`, `installedOn`, `githubOwner`/`githubRepo`/`publishedAt`) survive the write.
 
 #### Scenario: Writing a new skill by hand persists it via the existing path
-@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js 'creates a skill as active, then stores its extra files' (vitest, the typed frontmatter and body go through the existing import path) and SkillServicePackagesTest::testAnImportedPackageIsStoredAsAnActiveSkill (phpunit, the skill is stored active).
 
 - GIVEN the user opens the authoring form in create mode
 - WHEN they type a `name`, a YAML `frontmatter` block, and a markdown `body`, then save

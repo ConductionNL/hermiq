@@ -33,6 +33,7 @@ function run(id: string, created: string) {
 }
 
 test.describe('run comparison on the RunCompare and FlowRunCompare pages', () => {
+	// @e2e run-replay-and-dry-run::an-operator-compares-last-nights-run-with-the-night-before
 	test("An operator compares last night's run with the night before", async ({
 		page,
 	}) => {
@@ -126,6 +127,7 @@ test.describe('run comparison on the RunCompare and FlowRunCompare pages', () =>
 		expect((await res.json()).missing).toEqual(['left', 'right'])
 	})
 
+	// @e2e run-replay-and-dry-run::a-process-owner-sees-where-a-flow-run-went-different
 	test('A process owner sees where a flow run went different', async ({
 		page,
 	}) => {
