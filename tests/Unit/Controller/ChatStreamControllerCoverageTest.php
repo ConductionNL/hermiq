@@ -50,7 +50,6 @@ use RuntimeException;
 /**
  * Signal thrown in place of exit by the capturing controller.
  */
-#[UsesClass(\OCA\Hermiq\Controller\Support\SseDataLine::class)]
 class ChatStreamCoverageStop extends RuntimeException {
 }//end class
 
@@ -147,6 +146,7 @@ class ChatStreamCoverageController extends ChatStreamController {
 #[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
 #[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Support\SseDataLine::class)]
 class ChatStreamControllerCoverageTest extends TestCase {
 
 	private EngineInterface&MockObject $engine;
