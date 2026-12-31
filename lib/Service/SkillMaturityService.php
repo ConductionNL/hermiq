@@ -561,21 +561,14 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	private function checkL6(array $evidence): array {
 		$learningsEntry = $this->levelEntry(evidence: $evidence, key: 'l6');
 
-		$count = 0;
-		if (isset($learningsEntry['learningsCount']) === true && is_numeric($learningsEntry['learningsCount']) === true) {
-			$count = (int)$learningsEntry['learningsCount'];
-		}
-
+		$count = $this->learningsCount(entry: $learningsEntry);
 		$hasConsolidated = ($this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
 		$passed = ($count > 0 && $hasConsolidated === true);
 
 		$reasons = [];
 		if ($passed === false) {
 			// Learnings exist but none were consolidated: name the missing step.
-			$reasons[] = 'no learnings activity';
-			if ($count > 0) {
-				$reasons = ['learnings not consolidated'];
-			}
+			$reasons[] = $this->l6Reason(count: $count);
 		}
 
 		return [
@@ -584,6 +577,36 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 		];
 
 	}//end checkL6()
+
+	/**
+	 * The number of learnings an L6 evidence entry reports.
+	 *
+	 * @param array<string, mixed> $entry The `levelEvidence.l6` entry.
+	 *
+	 * @return int The count, 0 when absent or not numeric.
+	 */
+	private function learningsCount(array $entry): int {
+		if (isset($entry['learningsCount']) === true && is_numeric($entry['learningsCount']) === true) {
+			return (int)$entry['learningsCount'];
+		}
+
+		return 0;
+	}//end learningsCount()
+
+	/**
+	 * Why L6 failed: learnings exist but none were consolidated, or there is no learnings activity.
+	 *
+	 * @param int $count The number of learnings.
+	 *
+	 * @return string The reason.
+	 */
+	private function l6Reason(int $count): string {
+		if ($count > 0) {
+			return 'learnings not consolidated';
+		}
+
+		return 'no learnings activity';
+	}//end l6Reason()
 
 	/**
 	 * L7 AI Workforce: executed-chain evidence in `levelEvidence.l7`
