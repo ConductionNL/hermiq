@@ -425,6 +425,7 @@ $routes = [
         ['name' => 'guardrailPolicy#effective', 'url' => '/api/guardrail-policies/effective', 'verb' => 'GET'],
         ['name' => 'guardrailPolicy#index',  'url' => '/api/guardrail-policies', 'verb' => 'GET'],
         ['name' => 'guardrailPolicy#create', 'url' => '/api/guardrail-policies', 'verb' => 'POST'],
+        ['name' => 'guardrailPolicy#organisations', 'url' => '/api/guardrail-policies/organisations', 'verb' => 'GET'],
         ['name' => 'guardrailPolicy#show', 'url' => '/api/guardrail-policies/{policyId}', 'verb' => 'GET', 'requirements' => ['policyId' => '[^/]+']],
         [
             'name'         => 'guardrailPolicy#update',

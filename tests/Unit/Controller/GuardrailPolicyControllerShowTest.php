@@ -116,7 +116,8 @@ class GuardrailPolicyControllerShowTest extends TestCase {
 			$session,
 			$groups,
 			$mapper,
-			$this->createMock(LoggerInterface::class)
+			$this->createMock(LoggerInterface::class),
+			$this->createMock(\OCA\Hermiq\Tenant\ManageableOrganisations::class)
 		);
 	}//end controller()
 }//end class

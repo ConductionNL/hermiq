@@ -28,7 +28,7 @@ navigates to `CustomTools`. No routed custom component renders the page.
 
 ### Requirement: The Guardrail policy page is manifest config
 
-The system MUST render the Guardrail policy pages as manifest pages over hermiq's guardrail-policy endpoints: an index page over `GET /apps/hermiq/api/guardrail-policies` (rows at `policies`) with the organisation (or "Instance default") and whether the policy is enabled, and a form page per policy that loads it from `GET /apps/hermiq/api/guardrail-policies/{id}` (record at `policy`) and saves it with `PUT` to the same address. Reading one policy is checked like writing it: only an organisation owner or an instance admin who may administer the policy's organisation reads it; anyone else reads the refusal's message. No routed custom component renders these pages.
+The system MUST render the Guardrail policy pages as manifest pages over hermiq's guardrail-policy endpoints: an index page over `GET /apps/hermiq/api/guardrail-policies` (rows at `policies`) with the organisation (or "Instance default") and whether the policy is enabled, and a form page per policy that loads it from `GET /apps/hermiq/api/guardrail-policies/{id}` (record at `policy`) and saves it with `PUT` to the same address. Reading one policy is checked like writing it: only an organisation owner or an instance admin who may administer the policy's organisation reads it; anyone else reads the refusal's message. A page reached from "Add a policy" on the index page creates a policy with `POST /apps/hermiq/api/guardrail-policies`; its organisation choice lists the organisations the caller governs that have no policy yet, read from `GET /apps/hermiq/api/guardrail-policies/organisations`. No routed custom component renders these pages.
 
 #### Scenario: An administrator opens one policy
 - GIVEN an instance admin and a stored policy for an organisation
@@ -47,3 +47,9 @@ The system MUST render the Guardrail policy pages as manifest pages over hermiq'
 - WHEN its page loads
 - THEN the page says the record could not be loaded
 @e2e exclude covered by tests/Unit/Controller/GuardrailPolicyControllerShowTest.php 'testAnUnknownPolicyIsNotFound'.
+
+#### Scenario: An organisation owner creates their organisation's policy
+- GIVEN a signed-in user who owns two organisations, one of which already has a policy
+- WHEN they choose "Add a policy" on the Guardrail policy page
+- THEN the new policy page offers only the organisation without a policy, and saving creates its policy
+@e2e exclude covered by tests/Unit/Controller/GuardrailPolicyControllerOrganisationsTest.php 'testOffersTheGovernedOrganisationsWithoutAPolicy' and tests/vitest/guardrail-policy-manifest-page.spec.js 'create a policy for an organisation the caller governs that has none yet'; the field reads its options through nextcloud-vue's optionsEndpoint (ConductionNL/nextcloud-vue#3890).

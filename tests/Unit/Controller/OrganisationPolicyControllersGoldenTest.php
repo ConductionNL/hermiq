@@ -135,7 +135,7 @@ class OrganisationPolicyControllersGoldenTest extends TestCase {
 		if ($kind === 'guardrail') {
 			$this->service = $this->createMock(GuardrailPolicyService::class);
 			$this->reads = $this->service;
-			return new GuardrailPolicyController($request, $this->service, $session, $groups, $mapper, $logger);
+			return new GuardrailPolicyController($request, $this->service, $session, $groups, $mapper, $logger, $this->createMock(\OCA\Hermiq\Tenant\ManageableOrganisations::class));
 		}
 
 		$this->service = $this->createMock(OrganisationModelPolicyService::class);

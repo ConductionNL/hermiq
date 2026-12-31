@@ -1600,7 +1600,7 @@
 			"type": "index",
 			"title": "Guardrail policy",
 			"config": {
-				"_note": "declarative-pages (hermiq#3008): one guardrail policy per managed organisation plus the instance default, read from GET /api/guardrail-policies (GuardrailPolicyController::index, which lists only what the caller may see). A row opens the policy's form page.",
+				"_note": "declarative-pages (hermiq#3008): one guardrail policy per managed organisation plus the instance default, read from GET /api/guardrail-policies (GuardrailPolicyController::index, which lists only what the caller may see). A row opens the policy's form page. Add a policy opens GuardrailPolicyNew.",
 				"description": "Per-organisation content filters (PII/secret redaction or block, prompt-injection block) and per-tool risk classification for agent input and output.",
 				"entitySource": "endpoint",
 				"sourceConfig": {
@@ -1624,6 +1624,75 @@
 					{
 						"key": "enabled",
 						"label": "Enabled"
+					}
+				],
+				"headerActions": [
+					{
+						"id": "add-guardrail-policy",
+						"label": "Add a policy",
+						"icon": "Plus",
+						"handler": "navigate",
+						"route": "GuardrailPolicyNew"
+					}
+				]
+			}
+		},
+		{
+			"id": "GuardrailPolicyNew",
+			"route": "/guardrail-policy/new",
+			"type": "form",
+			"title": "New guardrail policy",
+			"config": {
+				"_note": "declarative-pages (hermiq#3008): creates the policy of one organisation. The organisation choice lists the organisations the caller governs that have no policy yet, from GET /api/guardrail-policies/organisations (GuardrailPolicyController::organisations); POST /api/guardrail-policies checks the same rights.",
+				"mode": "create",
+				"submitEndpoint": "/apps/hermiq/api/guardrail-policies",
+				"submitMethod": "POST",
+				"submitLabel": "Create policy",
+				"successMessage": "Guardrail policy created",
+				"fields": [
+					{
+						"key": "organisation",
+						"label": "Organisation",
+						"type": "enum",
+						"required": true,
+						"optionsEndpoint": "/apps/hermiq/api/guardrail-policies/organisations",
+						"optionsPath": "organisations",
+						"optionValue": "id",
+						"optionLabel": "label"
+					},
+					{
+						"key": "enabled",
+						"label": "Policy enabled",
+						"type": "boolean"
+					},
+					{
+						"key": "inputPiiAction",
+						"label": "Personal data and secrets in agent input",
+						"type": "enum",
+						"enum": [
+							"off",
+							"redact",
+							"block"
+						]
+					},
+					{
+						"key": "promptInjectionAction",
+						"label": "Prompt injection in agent input",
+						"type": "enum",
+						"enum": [
+							"off",
+							"block"
+						]
+					},
+					{
+						"key": "outputPiiAction",
+						"label": "Personal data and secrets in agent output",
+						"type": "enum",
+						"enum": [
+							"off",
+							"redact",
+							"block"
+						]
 					}
 				]
 			}

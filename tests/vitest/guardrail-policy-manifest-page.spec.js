@@ -54,8 +54,41 @@ describe('the Guardrail policy pages', () => {
 		)
 	})
 
+	it('create a policy for an organisation the caller governs that has none yet', () => {
+		expect(page('GuardrailPolicy').config.headerActions).toEqual([
+			expect.objectContaining({ handler: 'navigate', route: 'GuardrailPolicyNew' }),
+		])
+		const create = page('GuardrailPolicyNew')
+		expect(create).toMatchObject({ route: '/guardrail-policy/new', type: 'form' })
+		expect(create.config).toMatchObject({
+			mode: 'create',
+			submitEndpoint: '/apps/hermiq/api/guardrail-policies',
+			submitMethod: 'POST',
+		})
+		expect(create.config.fields[0]).toMatchObject({
+			key: 'organisation',
+			type: 'enum',
+			required: true,
+			optionsEndpoint: '/apps/hermiq/api/guardrail-policies/organisations',
+			optionsPath: 'organisations',
+			optionValue: 'id',
+			optionLabel: 'label',
+		})
+		expect(create.config.fields.map((field) => field.key)).toEqual([
+			'organisation', 'enabled', 'inputPiiAction', 'promptInjectionAction', 'outputPiiAction',
+		])
+		expect(routes).toMatch(/guardrailPolicy#organisations', 'url' => '\/api\/guardrail-policies\/organisations', 'verb' => 'GET'/)
+		expect(routes).toMatch(/guardrailPolicy#create', 'url' => '\/api\/guardrail-policies', 'verb' => 'POST'/)
+		// The literal path is registered before the {policyId} matcher.
+		expect(routes.indexOf('guardrailPolicy#organisations')).toBeLessThan(routes.indexOf('guardrailPolicy#show'))
+		// The create page comes before the /:id page, so "new" is never read as an id.
+		const ids = manifest.pages.map((candidate) => candidate.id)
+		expect(ids.indexOf('GuardrailPolicyNew')).toBeLessThan(ids.indexOf('GuardrailPolicyDetail'))
+	})
+
 	it('render through no custom component', () => {
 		expect(page('GuardrailPolicy').component).toBeUndefined()
 		expect(page('GuardrailPolicyDetail').component).toBeUndefined()
+		expect(page('GuardrailPolicyNew').component).toBeUndefined()
 	})
 })

@@ -4680,6 +4680,8 @@ OC.L10N.register(
         "Create budget": "Budget aanmaken",
         "Create dataset": "Dataset aanmaken",
         "Create policy": "Beleid aanmaken",
+        "Add a policy": "Beleid toevoegen",
+        "Guardrail policy created": "Guardrailbeleid aangemaakt",
         "Create skill": "Skill aanmaken",
         "Create webhook": "Webhook aanmaken",
         "Create your first agent to run it on a schedule.": "Maak je eerste agent aan om hem volgens een schema te laten draaien.",

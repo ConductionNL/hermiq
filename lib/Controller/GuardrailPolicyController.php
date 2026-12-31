@@ -43,6 +43,7 @@ use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
 use OCA\Hermiq\Service\GuardrailPolicyReader;
+use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCP\AppFramework\Controller;
@@ -80,6 +81,7 @@ class GuardrailPolicyController extends Controller {
 	 *                                               (owner check + effective-read
 	 *                                               org resolution).
 	 * @param LoggerInterface $logger PSR-3 logger.
+	 * @param ManageableOrganisations $organisations The organisations a user may govern.
 	 */
 	public function __construct(
 		IRequest $request,
@@ -88,6 +90,7 @@ class GuardrailPolicyController extends Controller {
 		private readonly IGroupManager $groupManager,
 		private readonly OrganisationMapper $organisationMapper,
 		private readonly LoggerInterface $logger,
+		private readonly ManageableOrganisations $organisations,
 	) {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 	}//end __construct()
@@ -191,6 +194,46 @@ class GuardrailPolicyController extends Controller {
 		}//end try
 
 	}//end index()
+
+	/**
+	 * The organisations the caller may govern that have no GuardrailPolicy
+	 * yet: the choices of the page that creates one. An instance admin
+	 * governs every organisation, anyone else the organisations they own.
+	 *
+	 * @return JSONResponse `{organisations: [{id, label}]}`, or an error status.
+	 *
+	 * @NoAdminRequired
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
+	 */
+	public function organisations(): JSONResponse {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
+		}
+
+		try {
+			$uid     = $user->getUID();
+			$covered = [];
+			foreach ($this->guardrailPolicy->listAll() as $policy) {
+				$covered[(string)($policy->getOrganisation() ?? '')] = true;
+			}
+
+			$free = array_values(
+				array_filter(
+					$this->organisations->forUser(userId: $uid, isAdmin: $this->groupManager->isAdmin($uid)),
+					fn (array $organisation): bool => isset($covered[$organisation['id']]) === false
+				)
+			);
+
+			return new JSONResponse(['organisations' => $free]);
+		} catch (Throwable $e) {
+			$this->logger->error('Hermiq guardrail-policy organisations failed: ' . $e->getMessage(), ['exception' => $e]);
+			return new JSONResponse(['error' => 'Could not load the organisations'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+	}//end organisations()
 
 	/**
 	 * One GuardrailPolicy by UUID, for the page that edits it. Read like a

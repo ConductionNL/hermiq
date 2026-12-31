@@ -6704,6 +6704,37 @@
                 }
             }
         },
+        "/guardrail-policies/organisations": {
+            "get": {
+                "operationId": "guardrail-policy-organisations",
+                "summary": "The organisations the caller may govern that have no GuardrailPolicy yet: the choices of the page that creates one.",
+                "description": "The organisations the caller may govern that have no GuardrailPolicy yet: the choices of the page that creates one. An instance admin governs every organisation, anyone else the organisations they own. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "guardrail-policy"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/Problem500"
+                    }
+                }
+            }
+        },
         "/guardrail-policies/{policyId}": {
             "get": {
                 "operationId": "guardrail-policy-show",

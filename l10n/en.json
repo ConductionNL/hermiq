@@ -469,6 +469,8 @@
         "Create budget": "Create budget",
         "Create dataset": "Create dataset",
         "Create policy": "Create policy",
+        "Add a policy": "Add a policy",
+        "Guardrail policy created": "Guardrail policy created",
         "Create skill": "Create skill",
         "Create webhook": "Create webhook",
         "Create your first agent to run it on a schedule.": "Create your first agent to run it on a schedule.",
