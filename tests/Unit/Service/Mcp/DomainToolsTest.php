@@ -162,6 +162,13 @@ final class DomainToolsTest extends TestCase {
 		}
 	}
 
+	/**
+	 * A query returns the skills that match every word, and an empty query lists the skills the read path returned.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/hermiq-domain-mcp-tools/spec.md#scenario-a-user-asks-the-companion-to-find-a-skill
+	 */
 	public function testSearchSkillsMatchesEveryWordInNameOrDescription(): void {
 		$this->skills->method('listSkills')->willReturn([
 			self::entity('k-1', null, ['name' => 'Woo request triage', 'description' => 'Sorts incoming requests']),
