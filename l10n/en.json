@@ -1,5 +1,11 @@
 {
     "translations": {
+        "Applies as": "Applies as",
+        "No guardrail policies yet": "No guardrail policies yet",
+        "Personal data and secrets in agent input": "Personal data and secrets in agent input",
+        "Personal data and secrets in agent output": "Personal data and secrets in agent output",
+        "Policy enabled": "Policy enabled",
+        "Prompt injection in agent input": "Prompt injection in agent input",
         "Custom tools": "Custom tools",
         "Marketplace": "Marketplace",
         "A key needs OpenRegister's OpenAI-compatible credential type.": "A key needs OpenRegister's OpenAI-compatible credential type.",

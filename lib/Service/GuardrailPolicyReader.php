@@ -196,12 +196,7 @@ class GuardrailPolicyReader {
 	 */
 	public function describe(ObjectEntity $policy, string $source = ''): array {
 		$organisation = (string)($policy->getOrganisation() ?? '');
-		if ($source === '') {
-			$source = 'organisation';
-			if ($organisation === '') {
-				$source = 'instance';
-			}
-		}
+		$source       = $this->sourceOf(organisation: $organisation, source: $source);
 
 		$data = $policy->getObject();
 
@@ -216,4 +211,25 @@ class GuardrailPolicyReader {
 			'enabled' => ($data['enabled'] ?? true) !== false,
 		];
 	}//end describe()
+
+	/**
+	 * What a policy applies as: the given source, else its organisation's own,
+	 * or the instance default when it has no organisation.
+	 *
+	 * @param string $organisation The policy's organisation, '' for none.
+	 * @param string $source       The source the caller already knows, '' to derive it.
+	 *
+	 * @return string The source: `organisation` or `instance` when derived.
+	 */
+	private function sourceOf(string $organisation, string $source): string {
+		if ($source !== '') {
+			return $source;
+		}
+
+		if ($organisation === '') {
+			return 'instance';
+		}
+
+		return 'organisation';
+	}//end sourceOf()
 }//end class
