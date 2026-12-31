@@ -25,6 +25,8 @@
  *   - document-chat::nothing-in-scope-matches
  *   - document-chat::the-person-asks-from-a-filinq-document-page (skips
  *     without filinq)
+ *   - document-chat::removing-the-chip-widens-the-question-again (skips without
+ *     filinq; the next turn must carry no scope)
  * Their documents are plain text. A scoped file's text is read directly when it
  * is text; a PDF's text comes from OpenRegister's file text facade
  * (`extractText`, the vector-rag change), which these scenarios do not test.
@@ -34,8 +36,6 @@
  *     ContextRetrievalScopeTest)
  *   - claims-point-at-numbered-sources (prompt and storage contract, PHPUnit
  *     with a stub model)
- *   - removing-the-chip-widens-the-question-again (component behaviour, vitest
- *     in nextcloud-vue)
  *
  * Every seeded object and file carries the e2espec- family prefix and is
  * removed in afterAll.
@@ -534,5 +534,28 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 		const link = page.getByRole('link', { name: DOC_A }).first()
 		await expect(link).toBeVisible({ timeout: 90_000 })
 		await expect(link).toHaveAttribute('href', new RegExp(`/f/${docA}\\b`))
+	})
+
+	// @e2e document-chat::removing-the-chip-widens-the-question-again
+	test('removing the chip sends the next turn without a scope', async ({
+		page,
+	}) => {
+		test.skip(
+			!(await appEnabled(page.request, token, 'filinq')),
+			'filinq is not installed on this instance',
+		)
+
+		await page.goto(`/index.php/apps/filinq/my-documents?file=${docA}`)
+		await closeFirstVisitDialogs(page)
+		await openCompanion(page)
+		await expect(page.getByText(DOCUMENT_CHIP).first()).toBeVisible({
+			timeout: 30_000,
+		})
+
+		await page.getByTestId('cn-ai-panel-scope-remove').click()
+		await expect(page.getByText(DOCUMENT_CHIP)).toHaveCount(0)
+
+		const body = await askCompanion(page, 'Wat is de beslistermijn?')
+		expect(body.scope ?? null).toBeNull()
 	})
 })

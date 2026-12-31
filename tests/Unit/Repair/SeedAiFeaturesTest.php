@@ -36,9 +36,11 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Repair;
 
+use OCA\Hermiq\Lifecycle\AiFeatureDpoAckGuard;
 use OCA\Hermiq\Repair\SeedAiFeatures;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use OCP\IAppConfig;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -257,6 +259,38 @@ class SeedAiFeaturesTest extends TestCase {
 		}
 
 	}//end testFreshInstallSeedsEveryFeatureDisabled()
+
+	/**
+	 * The conversational intake arrives registered as high risk and disabled, and the
+	 * acknowledgement guard refuses to enable it until its acknowledgement is recorded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/conversational-intake/spec.md#scenario-the-existing-gate-applies
+	 */
+	public function testTheSeededIntakeCannotBeEnabledWithoutAnAcknowledgement(): void {
+		$objectService = $this->objectService(['agentaifeature' => []]);
+		$this->step(objectService: $objectService)->run(output: $this->createMock(IOutput::class));
+
+		$intake = null;
+		foreach ($objectService->saved as $row) {
+			if ($row['object']['slug'] === 'conversational-intake') {
+				$intake = $row['object'];
+			}
+		}
+
+		$this->assertNotNull($intake, 'The intake feature is seeded.');
+		$this->assertSame('high', $intake['riskCategory']);
+		$this->assertSame('disabled', $intake['lifecycle']);
+
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueString')->willReturn('');
+		$refused = (new AiFeatureDpoAckGuard($appConfig))->check($intake, 'enable', 'alice');
+
+		$this->assertFalse($refused->isAllowed());
+		$this->assertStringContainsString('acknowledged by the Data Protection Officer', (string)$refused->getMessage());
+
+	}//end testTheSeededIntakeCannotBeEnabledWithoutAnAcknowledgement()
 
 	/**
 	 * Every write happens INSIDE the system identity.

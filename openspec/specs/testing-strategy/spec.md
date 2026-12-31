@@ -14,6 +14,7 @@ makes assertions — not a documentation-screenshot skeleton excluded via `testI
 - **WHEN** the run completes
 - **THEN** at least one spec file MUST have executed real assertions (not zero matched
   test files)
+- @e2e exclude the scenario is about the test configuration itself, which a browser run cannot check; covered by `npm run check:regression-project` (tests/regression-project.spec.js, node: 'the default project is named chromium and only skips the documentation screenshots' and 'at least one spec the default project runs makes assertions'). Not covered: that the run against a live instance passes, which the pipeline's own Playwright job shows
 
 ### Requirement: State-mutating controllers with no test coverage MUST gain unit tests
 `TenantOpsController`, `SkillMarketplaceController`, and `MemoryController` MUST each have a PHPUnit test file covering their public methods' happy path and at least one error path (403/401/400), per ADR-008.

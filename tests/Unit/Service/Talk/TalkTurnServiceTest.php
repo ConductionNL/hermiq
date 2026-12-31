@@ -177,6 +177,8 @@ final class TalkTurnServiceTest extends TestCase {
 	 * prior identity is restored.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-delivery/spec.md#scenario-a-reply-to-a-delivered-report-continues-that-session
 	 */
 	public function testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom(): void {
 		$this->assertTrue(condition: $this->service(reply: 'The answer.')->runTurn(self::hallo()));
