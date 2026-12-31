@@ -13,6 +13,7 @@ The system MUST seed an `AiFeature` with slug `form-fill`, risk category `limite
 - GIVEN a fresh install where nobody has switched `form-fill` on
 - WHEN the form renderer calls `GET /apps/hermiq/api/assistant/form-fill/available`
 - THEN the answer is `{available: false}` and the form shows no "Paste to fill"
+- @e2e exclude the form renderer and its Paste to fill button live in buildiq; the answer this side gives is covered by FormFillEngineTest::testADisabledFeatureCallsNoModel (a disabled feature calls no model and is not available) and FormFillControllerTest::testAvailabilityAsksTheGateOnly (the endpoint answers `{available: false}`) (phpunit)
 
 ### Requirement: A signed-in user asks for proposals (REQ-FFILL-002)
 
@@ -22,6 +23,7 @@ The system MUST seed an `AiFeature` with slug `form-fill`, risk category `limite
 - GIVEN a signed-in user
 - WHEN they post 10,001 characters of text
 - THEN the answer is 400 and no model is called
+- @e2e exclude a crafted request body, refused before any model call; covered by FormFillControllerTest::testInputOutsideTheLimitsIs400BeforeTheEngine (10,001 characters answers 400 and the engine never runs) and testExactlyTheLimitsAreAccepted (phpunit)
 
 ### Requirement: Proposals fit the allowed fields (REQ-FFILL-003)
 
@@ -33,4 +35,5 @@ The answer MUST hold `values`, `draft: true` and a notice. A value MUST be retur
 - THEN `values` holds `naam`, `adres` and `telefoon`
 - AND `soort` is absent because the text does not state it
 - AND the answer carries `draft: true` and the notice
+- @e2e exclude needs a live model behind the provider; covered by FormFillEngineTest::testTheSignatureFillsThreeFieldsAndLeavesTheUnstatedOneOut (values hold naam, adres and telefoon, soort is absent, draft is true and the notice is set) (phpunit)
 
