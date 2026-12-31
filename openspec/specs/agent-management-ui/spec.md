@@ -140,6 +140,7 @@ built on the same trace data already fetched for the Details expand. -->
 - THEN the system MUST re-execute that run's exact recorded prompt as a dry-run
 - AND MUST show, per tool-call position, whether the replay's tool matches the original, and whether
   the final output text changed
+@e2e exclude the per-position match and the changed output are asserted by ScheduleServiceTest::testReplayRunDiffDetectsChangedToolSequence (phpunit); that the replay re-sends the recorded prompt is not asserted yet, and the button flow is asserted by tests/vitest/run-widgets-rendered.spec.js (vitest)
 
 #### Scenario: Replay is refused for a gated or blocked schedule
 - GIVEN a schedule whose kill-switch is engaged, budget is exhausted, or that requires approval
