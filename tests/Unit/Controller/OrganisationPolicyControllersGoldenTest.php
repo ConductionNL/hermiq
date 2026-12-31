@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use InvalidArgumentException;
 use OCA\Hermiq\Controller\GuardrailPolicyController;
+use OCA\Hermiq\Service\GuardrailPolicyReader;
 use OCA\Hermiq\Controller\OrganisationModelPolicyController;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -229,11 +230,12 @@ class OrganisationPolicyControllersGoldenTest extends TestCase {
 		foreach ($expected as $uid => $organisations) {
 			$controller = $this->controller('guardrail', ['user' => $uid]);
 			$this->service->method('listAll')->willReturn($stored);
-			$this->reads->method('effectivePolicyFor')->willReturnCallback(static fn (string $org): array => ['for' => $org]);
+			// The list shows each stored policy with its own values, not the effective one.
+			$byOrganisation = ['' => $stored[0], 'org-a' => $stored[1], 'org-b' => $stored[2], 'org-x' => $stored[3]];
 			$this->answer(
 				$controller->index(),
 				Http::STATUS_OK,
-				['policies' => array_map(static fn (string $org): array => ['for' => $org], $organisations)],
+				['policies' => array_map(static fn (string $org): array => (new GuardrailPolicyReader())->describe(policy: $byOrganisation[$org]), $organisations)],
 				'guardrail ' . $uid
 			);
 
@@ -327,7 +329,13 @@ class OrganisationPolicyControllersGoldenTest extends TestCase {
 					$this->answer($controller->update('p-1'), Http::STATUS_OK, ['updated' => true], $name);
 				} else {
 					$this->service->expects($this->never())->method('update');
-					$this->answer($controller->update('p-1'), Http::STATUS_FORBIDDEN, ['error' => 'Forbidden'], $name);
+					// A refused guardrail save explains itself, as the load does.
+					$refusal = ['error' => 'Forbidden'];
+					if ($kind === 'guardrail') {
+						$refusal['message'] = 'Guardrail policy administration is available to organisation owners and instance admins.';
+					}
+
+					$this->answer($controller->update('p-1'), Http::STATUS_FORBIDDEN, $refusal, $name);
 				}
 			}
 

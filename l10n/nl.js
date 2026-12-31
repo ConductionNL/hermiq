@@ -4114,6 +4114,8 @@ OC.L10N.register(
         "_{shown} of {total} call_::_{shown} of {total} calls_": ["{shown} van {total} aanroep","{shown} van {total} aanroepen"],
         "_{count} package · {installed} installed_::_{count} packages · {installed} installed_": ["{count} pakket · {installed} geïnstalleerd","{count} pakketten · {installed} geïnstalleerd"],
         "__nextcloud-vue-l10n__": "1",
+        "Add a tool": "Een tool toevoegen",
+        "Guardrail policy saved": "Guardrailbeleid opgeslagen",
         "Applies as": "Geldt als",
         "No guardrail policies yet": "Nog geen guardrailbeleid",
         "Personal data and secrets in agent input": "Persoonsgegevens en geheimen in de invoer van agents",

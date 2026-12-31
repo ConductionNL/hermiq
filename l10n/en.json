@@ -1,5 +1,7 @@
 {
     "translations": {
+        "Add a tool": "Add a tool",
+        "Guardrail policy saved": "Guardrail policy saved",
         "Applies as": "Applies as",
         "No guardrail policies yet": "No guardrail policies yet",
         "Personal data and secrets in agent input": "Personal data and secrets in agent input",

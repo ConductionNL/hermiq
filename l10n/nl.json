@@ -1,5 +1,7 @@
 {
     "translations": {
+        "Add a tool": "Een tool toevoegen",
+        "Guardrail policy saved": "Guardrailbeleid opgeslagen",
         "Applies as": "Geldt als",
         "No guardrail policies yet": "Nog geen guardrailbeleid",
         "Personal data and secrets in agent input": "Persoonsgegevens en geheimen in de invoer van agents",
