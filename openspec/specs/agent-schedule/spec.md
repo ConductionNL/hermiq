@@ -45,6 +45,7 @@ The system MUST let a user create a `Schedule` bound to an existing agent with a
 - WHEN the user creates a schedule with `kind=cron`, `cronExpr="0 8 * * *"`, `deliver=talk`
 - THEN the system MUST persist a `Schedule` object with a computed `nextRun` at the next 08:00 in the owner's timezone
 - AND reject the save with a clear error if the cron expression is invalid
+- @e2e exclude the next run is computed by the dispatcher, covered by ScheduleServiceTest::testNextRunPerKind (phpunit); a cron rule that is not valid is refused by ScheduleWhenControllerTest::testTheModelReadsWhatTheRulesCannotAndOnlyAValidRuleIsAccepted (phpunit)
 
 ### Requirement: Fire due schedules and run the agent [MVP]
 A single Nextcloud `TimedJob` MUST poll for due schedules and, for each, commit the occurrence and hand it to a queued background job that runs the bound agent through hermiq's agent engine under the schedule owner's identity. Several background workers MAY run these jobs at the same time.
