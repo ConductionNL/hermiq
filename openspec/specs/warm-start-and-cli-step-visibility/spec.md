@@ -33,6 +33,7 @@ than treated as an error.
 - **WHEN** the chat is opened or that agent is selected
 - **THEN** the agent's pooled CLI process is started
 - **AND** no prompt is sent and no inference is billed
+- @e2e exclude a background request when the chat opens, with no visible result; covered by ProviderFactoryCliTurnTest::testAGovernedWarmUpStartsTheTurnsProcess (the warm-up posts to the runner with `warmOnly` true, an empty message list and the conversation's pool key, so no prompt is sent) (phpunit). Not covered: that no inference is billed, which the runner's own `warmOnly` handling decides
 
 #### Scenario: a non-cli agent is not an error
 
@@ -80,6 +81,7 @@ and giving them a schema, a migration and a cleanup job would imply they were.
 - **WHEN** the tool runs in its own HTTP request
 - **THEN** the step is recorded against that turn's conversation
 - **AND** the chat renders it exactly as it renders an in-process tool call
+- @e2e exclude the tool runs in its own request from the CLI, no screen; the recording is covered by McpRunControllerTest::testAGovernedToolCallIsRecordedAsAStepOfItsConversation (a governed tool call is recorded on the run step bus against the conversation its token is bound to, phpunit) and the step's read-back by RunStepBusTest::testARecordedStepIsReadableBack. Not covered: the chat drawing that step
 
 #### Scenario: steps do not outlive their turn
 
