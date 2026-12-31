@@ -109,22 +109,12 @@ class TalkProgressiveReply {
 	 */
 	public function append(string $delta): void {
 		$this->buffer .= $delta;
-		if ($this->target->canEdit === false || $this->editFailed === true || trim($this->buffer) === '') {
+		if ($this->canStream() === false) {
 			return;
 		}
 
 		if ($this->messageId === null) {
-			$this->messageId = $this->bridge->postToRoomReturningId(
-				roomToken: $this->target->roomToken,
-				message: $this->buffer . self::PENDING_MARK,
-				agentId: $this->target->agentId
-			);
-			$this->lastWrite = $this->now();
-			if ($this->messageId === null) {
-				// The early post did not land: deliver the whole answer at the end.
-				$this->editFailed = true;
-			}
-
+			$this->postFirstChunk();
 			return;
 		}
 
@@ -134,6 +124,37 @@ class TalkProgressiveReply {
 
 		$this->edit(text: $this->buffer . self::PENDING_MARK);
 	}//end append()
+
+	/**
+	 * Whether the answer so far can be shown by editing a message.
+	 *
+	 * @return bool True when streaming is on, has not failed and there is text.
+	 */
+	private function canStream(): bool {
+		if ($this->target->canEdit === false || $this->editFailed === true) {
+			return false;
+		}
+
+		return trim($this->buffer) !== '';
+	}//end canStream()
+
+	/**
+	 * Post the first chunk of the answer as the message later chunks edit.
+	 *
+	 * @return void
+	 */
+	private function postFirstChunk(): void {
+		$this->messageId = $this->bridge->postToRoomReturningId(
+			roomToken: $this->target->roomToken,
+			message: $this->buffer . self::PENDING_MARK,
+			agentId: $this->target->agentId
+		);
+		$this->lastWrite = $this->now();
+		if ($this->messageId === null) {
+			// The early post did not land: deliver the whole answer at the end.
+			$this->editFailed = true;
+		}
+	}//end postFirstChunk()
 
 	/**
 	 * Deliver the exact complete answer.

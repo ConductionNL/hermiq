@@ -30,13 +30,13 @@ use OCP\IGroup;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-/**
- * @covers \OCA\Hermiq\Controller\ActionMatrixController
- * @uses \OCA\Hermiq\Service\ActionSeed
- */
+#[CoversClass(\OCA\Hermiq\Controller\ActionMatrixController::class)]
+#[UsesClass(\OCA\Hermiq\Service\ActionSeed::class)]
 final class ActionMatrixControllerTest extends TestCase {
 
 	/**
@@ -168,6 +168,9 @@ final class ActionMatrixControllerTest extends TestCase {
 	public function testGroupsThatAreNotAListOfIdsAreRefused(): void {
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller(groups: 'dpo')->update('skill.publish-hub')->getStatus());
 		$this->assertSame(Http::STATUS_BAD_REQUEST, $this->controller(groups: [['dpo']])->update('skill.publish-hub')->getStatus());
+		$blank = $this->controller(groups: ['dpo', ''])->update('skill.publish-hub');
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $blank->getStatus());
+		$this->assertSame(['message' => 'groups must be a list of group ids.'], $blank->getData(), 'an empty id is a malformed list, not an unknown group');
 		$this->assertSame(0, $this->writes);
 	}//end testGroupsThatAreNotAListOfIdsAreRefused()
 

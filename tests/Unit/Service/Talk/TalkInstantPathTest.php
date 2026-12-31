@@ -40,14 +40,14 @@ final class TalkInstantPathTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheSwitchAndCapComeFromTheAppConfigWithTheirDefaults(): void {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->expects($this->once())->method('getValueBool')->with('hermiq', TalkInstantPath::ENABLED_KEY, true)->willReturn(false);
 		$config->expects($this->once())->method('getValueInt')->with('hermiq', TalkInstantPath::CAP_KEY, TalkInstantPath::DEFAULT_CAP)->willReturn(4);
 
 		$path = new TalkInstantPath(
-			executor: $this->createMock(originalClassName: TalkTurnExecutor::class),
-			claims: $this->createMock(originalClassName: TalkTurnClaims::class),
-			postResponse: $this->createMock(originalClassName: TalkPostResponseRunner::class),
+			executor: $this->createMock(type: TalkTurnExecutor::class),
+			claims: $this->createMock(type: TalkTurnClaims::class),
+			postResponse: $this->createMock(type: TalkPostResponseRunner::class),
 			appConfig: $config
 		);
 

@@ -338,6 +338,7 @@ class MemoryServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-memory/tasks.md#task-2-5
+	 * @spec openspec/specs/agent-memory/spec.md#scenario-agent-looks-up-relevant-history-from-an-earlier-session
 	 */
 	public function testRecallPassesAgentFilterAndSearch(): void {
 		$capturedConfig = null;

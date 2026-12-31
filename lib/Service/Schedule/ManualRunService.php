@@ -103,21 +103,7 @@ class ManualRunService {
 			return $result;
 		}
 
-		try {
-			$output = $this->schedules->runAgentAsOwner(
-				owner: $uid,
-				agentId: $agentId,
-				prompt: $prompt,
-				organisation: $organisation
-			);
-			$result = ['status' => 'ok', 'trigger' => 'manual', 'output' => $output, 'error' => null];
-		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[ManualRunService] A run by hand failed',
-				context: ['agentId' => $agentId, 'exception' => $e]
-			);
-			$result = ['status' => 'error', 'trigger' => 'manual', 'output' => '', 'error' => $e->getMessage()];
-		}
+		$result = $this->execute(agentId: $agentId, organisation: $organisation, uid: $uid, prompt: $prompt);
 
 		$usage = $this->schedules->getLastRunUsage();
 		$this->audit(agent: $agent, run: $result + ['uid' => $uid, 'prompt' => $prompt, 'startedAt' => $startedAt, 'usage' => $usage]);
@@ -126,20 +112,47 @@ class ManualRunService {
 	}//end run()
 
 	/**
-	 * Write the run entry on the agent. A failed write is logged, never fatal.
+	 * Run the agent as the user; a failure becomes an `error` result, never an exception.
+	 *
+	 * @param string $agentId      The agent's uuid.
+	 * @param string $organisation The agent's organisation.
+	 * @param string $uid          The user the run is read and written as.
+	 * @param string $prompt       What the agent should do.
+	 *
+	 * @return array{status: string, trigger: string, output: string, error: string|null}
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
+	 */
+	private function execute(string $agentId, string $organisation, string $uid, string $prompt): array {
+		try {
+			$ownerRun = new OwnerRunRequest(owner: $uid, agentId: $agentId, prompt: $prompt);
+			$ownerRun->organisation = $organisation;
+			$output = $this->schedules->runAgentAsOwner(request: $ownerRun);
+			return ['status' => 'ok', 'trigger' => 'manual', 'output' => $output, 'error' => null];
+		} catch (Throwable $e) {
+			$this->logger->warning(
+				message: '[ManualRunService] A run by hand failed',
+				context: ['agentId' => $agentId, 'exception' => $e]
+			);
+			return ['status' => 'error', 'trigger' => 'manual', 'output' => '', 'error' => $e->getMessage()];
+		}
+	}//end execute()
+
+	/**
+	 * The context of the run entry: timing, usage and the redacted summary and prompt.
 	 *
 	 * @param ObjectEntity         $agent The agent that ran.
 	 * @param array<string, mixed> $run   The result plus `uid`, `prompt`, `startedAt` and `usage`.
 	 *
-	 * @return void
+	 * @return array<string, mixed>
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
 	 */
-	private function audit(ObjectEntity $agent, array $run): void {
+	private function auditContext(ObjectEntity $agent, array $run): array {
 		$endedAt = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 		$summary = (string)($run['error'] ?? $run['output']);
 
-		$context = [
+		return [
 			'status' => $run['status'],
 			'trigger' => 'manual',
 			'agentId' => (string)$agent->getUuid(),
@@ -152,6 +165,20 @@ class ManualRunService {
 			'prompt' => $this->redaction->redact((string)$run['prompt']),
 			'dryRun' => false,
 		];
+	}//end auditContext()
+
+	/**
+	 * Write the run entry on the agent. A failed write is logged, never fatal.
+	 *
+	 * @param ObjectEntity         $agent The agent that ran.
+	 * @param array<string, mixed> $run   The result plus `uid`, `prompt`, `startedAt` and `usage`.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
+	 */
+	private function audit(ObjectEntity $agent, array $run): void {
+		$context = $this->auditContext(agent: $agent, run: $run);
 
 		try {
 			$this->auditTrail->recordObjectEvent(

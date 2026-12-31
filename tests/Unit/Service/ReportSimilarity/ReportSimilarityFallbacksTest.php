@@ -27,12 +27,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\ReportSimilarity;
 use OCA\Hermiq\Service\ReportSimilarity\ReportSimilaritySettings;
 use OCA\Hermiq\Service\ReportSimilarity\TermOverlapScorer;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\ReportSimilarity\ReportSimilaritySettings
- * @covers \OCA\Hermiq\Service\ReportSimilarity\TermOverlapScorer
- */
+#[CoversClass(\OCA\Hermiq\Service\ReportSimilarity\ReportSimilaritySettings::class)]
+#[CoversClass(\OCA\Hermiq\Service\ReportSimilarity\TermOverlapScorer::class)]
 class ReportSimilarityFallbacksTest extends TestCase {
 
 	/**

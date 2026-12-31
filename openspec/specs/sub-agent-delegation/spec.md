@@ -107,6 +107,7 @@ and MUST NOT give the sub-agent visibility into the parent's conversation histor
 only the sub-agent's final text result to the parent's tool loop.
 
 #### Scenario: A parent agent delegates a task
+@e2e exclude a property of the delegation service, not of a page; proven by tests/Unit/Service/DelegationServiceTest.php (testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText) (phpunit)
 - **GIVEN** a parent agent's conversation containing several prior turns of unrelated context
 - **WHEN** the parent delegates a task to a sub-agent via `hermiq.delegateAgent`
 - **THEN** the system MUST start the sub-agent's run in a new conversation containing only the
@@ -155,6 +156,8 @@ carrying its own run identifier and a reference to the calling run's own run ide
 delegation tree can be reconstructed from the audit trail.
 
 #### Scenario: A successful delegation
+
+@e2e exclude covered by tests/Unit/Service/DelegationServiceTest.php::testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor (phpunit)
 - **GIVEN** agent A successfully delegates a task to agent B
 - **WHEN** agent B's sub-run completes
 - **THEN** the system MUST write an `AuditTrail` entry for agent B's run carrying a fresh run
@@ -192,7 +195,7 @@ Rows: `fl-parallel`. Board: `hermiq/HmChat`.
 - **AND** the tool returns three results in the order B, C, D
 - **AND** the audit tree shows three delegated runs under the parent run
 
-@e2e exclude needs several background workers and slow sub-agents; covered by a DelegationService unit test with a fake job list and run clock.
+@e2e exclude needs several background workers and slow sub-agents; covered in part by tests/Unit/Service/Delegation/ParallelDelegationTest.php::testThreePartsRunAtTheSameTimeAndAnswerInCallOrder (phpunit, fake workers and run clock: the three parts are claimed together, finish in about the time of the slowest and come back in call order); the audit tree under the parent run is not asserted here
 
 #### Scenario: One refused part does not stop the others
 
@@ -233,4 +236,4 @@ Rows: `fl-parallel`. Board: `hermiq/HmChat`.
 - **WHEN** the parent tries to claim it
 - **THEN** the parent's claim fails and the part runs only on the worker
 
-@e2e exclude a timing race has no page; covered by a unit test of the claim.
+@e2e exclude a timing race has no page; covered by tests/Unit/Service/Delegation/ParallelDelegationTest.php::testAWorkerThatClaimsFirstWinsTheRace (phpunit: the parent does not run a part a worker claimed) and tests/Unit/Service/Delegation/DelegatedRunStoreTest.php::testAQueuedPartIsClaimedOnce and ::testAClaimThatFindsTheLockHeldLoses (phpunit: a part is claimed once, a second claim answers null)

@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Compliance;
 
 use OCA\Hermiq\Service\Eval\BiasCheckEvidence;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
+use OCA\Hermiq\Kernel\Contracts\LiteracyReportInterface;
 
 /**
  * The report-backed compliance evidence: AI literacy and bias checks.
@@ -40,7 +40,7 @@ class EvidenceReports {
 	/**
 	 * Constructor.
 	 *
-	 * @param LiteracyReport|null    $literacyReport    The article 4 evidence (compliance-ai-literacy).
+	 * @param LiteracyReportInterface|null $literacyReport    The article 4 evidence (compliance-ai-literacy).
 	 * @param BiasCheckEvidence|null $biasCheckEvidence The bias-testing evidence and the latest bias check.
 	 *
 	 * @return void
@@ -48,7 +48,7 @@ class EvidenceReports {
 	 * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-the-latest-bias-check-is-visible-as-evidence-req-biaseval-004
 	 */
 	public function __construct(
-		private readonly ?LiteracyReport $literacyReport = null,
+		private readonly ?LiteracyReportInterface $literacyReport = null,
 		private readonly ?BiasCheckEvidence $biasCheckEvidence = null,
 	) {
 	}//end __construct()

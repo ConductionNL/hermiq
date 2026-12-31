@@ -53,6 +53,8 @@ use OCA\OpenRegister\Service\ObjectService;
  *   individually simple, but the level ladder legitimately sums up.
  *
  * @spec openspec/specs/skill-maturity/spec.md#requirement-skillmaturityservice-computes-l1-l3-mechanically-from-skill-content
+ *
+ * @psalm-api Reached through SkillMaturityServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillMaturityService implements SkillMaturityServiceInterface {
 

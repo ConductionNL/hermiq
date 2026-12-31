@@ -27,6 +27,8 @@ use OCA\Hermiq\Kernel\Contracts\AgentAccessServiceInterface;
 use OCA\Hermiq\Kernel\Contracts\EngineInterface;
 use OCA\Hermiq\Kernel\Contracts\RunStepBusInterface;
 use OCA\Hermiq\Kernel\Contracts\ToolAccessRequestServiceInterface;
+use OCA\Hermiq\Service\Engine\RunTraceCollector;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IDBConnection;
@@ -34,6 +36,11 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -129,16 +136,16 @@ class ChatStreamCoverageController extends ChatStreamController {
 
 /**
  * Turn-scope and wire-helper coverage for the SSE chat endpoint.
- *
- * @covers \OCA\Hermiq\Controller\ChatStreamController
- * @uses   \OCA\Hermiq\Service\Chat\TurnScope
- * @uses   \OCA\Hermiq\Service\Chat\TurnScopeException
- * @uses   \OCA\Hermiq\Service\Chat\ChatRefusalFrame
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @uses   \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Engine\SanitizesForSaveTrait
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatStreamController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScopeException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatRefusalFrame::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
 class ChatStreamControllerCoverageTest extends TestCase {
 
 	private EngineInterface&MockObject $engine;
@@ -243,14 +250,14 @@ class ChatStreamControllerCoverageTest extends TestCase {
 			}
 		);
 		$this->engine->expects($this->once())->method('processMessage')
-			->with(
+			->with(EngineTurnArgs::matches(
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				$this->anything(),
 				['scope' => ['type' => 'file', 'fileId' => 7]]
-			)
+			))
 			->willReturn(['message' => 'ok', 'messageId' => 'm-1', 'sources' => []]);
 
 		$controller = $this->runTurn('{"message":"hi","conversationUuid":"conv-1","scope":{"type":"file","fileId":"7"}}');
@@ -258,6 +265,42 @@ class ChatStreamControllerCoverageTest extends TestCase {
 		$last = end($controller->frames);
 		$this->assertSame('final', $last['type'], json_encode($controller->frames));
 	}//end testAFileScopeReachesTheEngineAsARagSetting()
+
+	/**
+	 * A question the agent asks the person during the turn rides on the `final` frame.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-agent-can-ask-a-person-a-question-with-suggested-answers-req-askhold-001
+	 */
+	public function testTheQuestionTheAgentAskedRidesOnTheFinalFrame(): void {
+		$this->objectService->method('find')->willReturnCallback(
+			static function (): ObjectEntity {
+				$conversation = new ObjectEntity();
+				$conversation->setUuid('conv-1');
+				$conversation->setObject(['userId' => 'alice', 'agentId' => 'agent-1']);
+				return $conversation;
+			}
+		);
+		$asked = ['text' => 'Which year?', 'options' => ['2025', '2026'], 'allowOther' => false];
+		$this->engine->expects($this->once())->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
+			static function (...$args) use ($asked): array {
+				foreach ($args as $arg) {
+					if ($arg instanceof RunTraceCollector) {
+						$arg->recordQuestion(question: $asked);
+					}
+				}
+
+				return ['message' => 'ok', 'messageId' => 'm-1', 'sources' => [], 'question' => null];
+			}
+		));
+
+		$controller = $this->runTurn('{"message":"hi","conversationUuid":"conv-1"}');
+
+		$last = end($controller->frames);
+		$this->assertSame('final', $last['type'], json_encode($controller->frames));
+		$this->assertSame($asked, $last['payload']['question']);
+	}//end testTheQuestionTheAgentAskedRidesOnTheFinalFrame()
 
 	public function testShutdownRollsBackAnOpenTransactionOnError(): void {
 		$this->db->method('inTransaction')->willReturn(true);
@@ -307,28 +350,30 @@ class ChatStreamControllerCoverageTest extends TestCase {
 	}//end testTheRequestBodyIsEmptyOutsideAnHttpRequest()
 
 	public function testClearingOutputBuffersDiscardsEveryLayer(): void {
-		$level = ob_get_level();
-		ob_start();
-		echo 'discarded';
+		// Run in a child PHP process: clearing every layer would also close the buffer PHPUnit keeps around each test.
+		$script = tempnam(sys_get_temp_dir(), 'obclear');
+		file_put_contents(
+			$script,
+			'<?php require ' . var_export(dirname(__DIR__, 2) . '/bootstrap-unit.php', true) . ';'
+			. ' $controller = (new ReflectionClass(' . var_export(ChatStreamController::class, true) . '))->newInstanceWithoutConstructor();'
+			. ' ob_start(); echo "discarded"; ob_start(); echo "also discarded";'
+			. ' (new ReflectionMethod(' . var_export(ChatStreamController::class, true) . ", 'clearOutputBuffers'))->invoke(\$controller);"
+			. ' fwrite(STDOUT, "level=" . ob_get_level());'
+		);
+		$output = (string)shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' 2>&1');
+		unlink($script);
 
-		$this->invoke('clearOutputBuffers');
-		$after = ob_get_level();
-
-		for ($i = 0; $i < $level; $i++) {
-			ob_start();
-		}
-
-		$this->assertSame(0, $after);
+		$this->assertSame('level=0', $output);
 	}//end testClearingOutputBuffersDiscardsEveryLayer()
 
 	/**
 	 * The three SSE headers are sent; isolated so no test output precedes them.
 	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
 	 *
 	 * @return void
 	 */
+	#[RunInSeparateProcess]
+	#[PreserveGlobalState(false)]
 	public function testTheSseHeadersAreSent(): void {
 		$this->invoke('emitSseHeaders');
 		$this->assertFalse(headers_sent());

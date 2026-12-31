@@ -111,20 +111,7 @@ class GraphExtract extends Command {
 			return 1;
 		}
 
-		$sources = $this->objectSources(
-			uid: $uid,
-			register: (string)$input->getOption('register'),
-			schema: (string)$input->getOption('schema'),
-			limit: (int)$input->getOption('limit')
-		);
-		foreach ((array)$input->getOption('file') as $fileId) {
-			$sources[] = ['sourceType' => 'file', 'sourceRef' => ['fileId' => (int)$fileId]];
-		}
-
-		foreach ((array)$input->getOption('conversation') as $uuid) {
-			$sources[] = ['sourceType' => 'conversation', 'sourceRef' => ['conversationUuid' => (string)$uuid]];
-		}
-
+		$sources = $this->sources(input: $input, uid: $uid);
 		if ($sources === []) {
 			$output->writeln('<error>Nothing to extract: name a register and schema, a file or a conversation.</error>');
 
@@ -140,6 +127,33 @@ class GraphExtract extends Command {
 
 		return 0;
 	}//end execute()
+
+	/**
+	 * Every source the options name: the register's objects, then the files,
+	 * then the conversations.
+	 *
+	 * @param InputInterface $input The command input.
+	 * @param string         $uid   The user.
+	 *
+	 * @return array<int, array<string, mixed>> The sources.
+	 */
+	private function sources(InputInterface $input, string $uid): array {
+		$sources = $this->objectSources(
+			uid: $uid,
+			register: (string)$input->getOption('register'),
+			schema: (string)$input->getOption('schema'),
+			limit: (int)$input->getOption('limit')
+		);
+		foreach ((array)$input->getOption('file') as $fileId) {
+			$sources[] = ['sourceType' => 'file', 'sourceRef' => ['fileId' => (int)$fileId]];
+		}
+
+		foreach ((array)$input->getOption('conversation') as $uuid) {
+			$sources[] = ['sourceType' => 'conversation', 'sourceRef' => ['conversationUuid' => (string)$uuid]];
+		}
+
+		return $sources;
+	}//end sources()
 
 	/**
 	 * The objects of one register and schema the user can read, as sources.

@@ -331,11 +331,11 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 		 * @return IDBConnection
 		 */
 		private function database(): IDBConnection {
-			$expr = $this->createMock(originalClassName: IExpressionBuilder::class);
+			$expr = $this->createMock(type: IExpressionBuilder::class);
 			$expr->method('eq')->willReturn('cond');
 
 			$rows = null;
-			$result = $this->createMock(originalClassName: IResult::class);
+			$result = $this->createMock(type: IResult::class);
 			$result->method('fetch')->willReturnCallback(
 				function () use (&$rows): array|false {
 					$rows ??= array_map(static fn (string $token): array => ['token' => $token], ($this->legacyRooms ?? []));
@@ -343,7 +343,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 				}
 			);
 
-			$query = $this->createMock(originalClassName: IQueryBuilder::class);
+			$query = $this->createMock(type: IQueryBuilder::class);
 			foreach (['selectDistinct', 'from', 'where', 'andWhere'] as $method) {
 				$query->method($method)->willReturnSelf();
 			}
@@ -352,7 +352,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk {
 			$query->method('createNamedParameter')->willReturn(':p');
 			$query->method('executeQuery')->willReturn($result);
 
-			$db = $this->createMock(originalClassName: IDBConnection::class);
+			$db = $this->createMock(type: IDBConnection::class);
 			$db->method('getQueryBuilder')->willReturn($query);
 			return $db;
 		}//end database()

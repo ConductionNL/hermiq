@@ -22,6 +22,8 @@ use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Service\Backup\BackupWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -29,10 +31,9 @@ use RuntimeException;
 
 /**
  * Failure path of a backup on request.
- *
- * @covers \OCA\Hermiq\BackgroundJob\BackupNowJob
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\BackupNowJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 class BackupNowJobCoverageTest extends TestCase {
 
 	public function testAFailingBackupIsLoggedNotThrown(): void {

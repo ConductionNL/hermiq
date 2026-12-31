@@ -70,7 +70,7 @@ final class ContextRetrievalVectorTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->objects = $this->createMock(originalClassName: ObjectService::class);
+		$this->objects = $this->createMock(type: ObjectService::class);
 		$this->facade  = new VectorSearchFacadeStub();
 		$this->facade->rows = [
 			[
@@ -96,7 +96,7 @@ final class ContextRetrievalVectorTest extends TestCase {
 	 * @return ContextRetrievalHandler
 	 */
 	private function handler(): ContextRetrievalHandler {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($this->facade);
 
 		return new ContextRetrievalHandler(objectService: $this->objects, logger: new NullLogger(), sources: new RetrievalSources(vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: VectorSearchFacadeStub::class)));

@@ -68,6 +68,8 @@ the time, and MUST make that authorship available to the agent so it can disting
 
 #### Scenario: History survives a rename
 
+@e2e exclude covered by tests/Unit/Settings/TalkBridgeRegisterShapeTest.php::testADisplayNameSurvivesARename (phpunit)
+
 - GIVEN a stored turn recording a participant's display name
 - WHEN that participant's display name later changes
 - THEN the transcript MUST still show the name as captured
@@ -79,6 +81,8 @@ conversation owner, so that sharing a session never shares the participants' own
 other.
 
 #### Scenario: A participant cannot reach the owner's files
+
+@e2e exclude covered by tests/Unit/Service/Engine/EngineAttachmentsTest.php::testAParticipantCannotAttachAColleaguesFile (phpunit)
 
 - GIVEN a shared session whose agent references a file held only in the owner's folder
 - WHEN a participant who is not the owner takes a turn
@@ -98,7 +102,7 @@ MUST NOT derive permission implicitly from live Talk room membership at read tim
 - **GIVEN** a conversation owned by one user with a second user listed in `participants`
 - **WHEN** the second user sends a message to that conversation
 - **THEN** the turn MUST be accepted and processed
-@e2e Live: with two users, add the second to a conversation's roster and assert their message is answered.
+@e2e exclude covered by ConversationParticipationTest::testListedParticipantMayTakeTurn (phpunit)
 
 #### Scenario: A non-participant is refused at the controller
 
@@ -136,7 +140,7 @@ transcript continues to show the name as it was when the message was sent.
 - **WHEN** a listed participant sends a message in a shared conversation
 - **THEN** the persisted message MUST carry that user's uid in `authorId`
 - **AND** MUST carry their display name at send time in `authorDisplayName`
-@e2e Live: send a message as a participant and assert the stored turn carries their uid and display name.
+@e2e exclude covered by EngineSharedSessionAuthorTest::testASharedSessionRecordsWhoAsked (phpunit)
 
 #### Scenario: The agent's own turn is unattributed
 
@@ -145,6 +149,8 @@ transcript continues to show the name as it was when the message was sent.
 @e2e exclude Shape assertion on a persisted object; covered by unit test alongside the attributed-turn case.
 
 #### Scenario: A renamed user's history is unchanged
+
+@e2e exclude covered by tests/Unit/Settings/TalkBridgeRegisterShapeTest.php::testADisplayNameSurvivesARename (phpunit)
 
 - **GIVEN** a stored message carrying a captured `authorDisplayName`
 - **WHEN** that user's display name changes
@@ -161,7 +167,7 @@ rather than receiving one undifferentiated user voice.
 - **GIVEN** a conversation containing user turns from two different participants
 - **WHEN** history is assembled for the model
 - **THEN** each human turn MUST be attributed to its author in the assembled history
-@e2e exclude Prompt-assembly detail not observable through the UI; asserted by a unit test on the history handler.
+@e2e exclude Prompt-assembly detail not observable through the UI; covered by tests/Unit/Service/Engine/MessageHistoryHandlerHistoryTest.php::testASharedSessionLabelsHumanTurns and ::testASingleSpeakerSessionIsNotLabelled (phpunit: with two human authors every human turn is labelled by display name, else uid; with one author no turn is)
 
 ### Requirement: Files and credentials resolve as the speaker, not the owner
 

@@ -25,15 +25,16 @@ use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A finished restore says whether the agents run again, and names the failures.
  *
- * @covers \OCA\Hermiq\Notification\Notifier
  *
  * @spec openspec/specs/backup-restore/spec.md#requirement-a-restore-stops-the-organisations-agents-and-writes-through-the-audit-trail-req-bkup-003
  */
+#[CoversClass(\OCA\Hermiq\Notification\Notifier::class)]
 class NotifierRestoreTest extends TestCase {
 
 	/**

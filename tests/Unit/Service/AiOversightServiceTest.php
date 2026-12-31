@@ -19,6 +19,7 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\AiOversightService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -180,6 +181,41 @@ class AiOversightServiceTest extends TestCase {
 
 
     /**
+     * A reported confidence of 0.0 stays 0.0, and a null response time stays null.
+     *
+     * @return void
+     */
+    public function testReportedZeroConfidenceStaysZero(): void {
+        $captured = null;
+        $this->expectSave($captured);
+
+        $this->service->record($this->record(['confidence' => 0.0, 'responseTimeMs' => null]));
+
+        $this->assertSame(0.0, $captured['advisoryContext']['confidence']);
+        $this->assertNull($captured['advisoryContext']['responseTimeMs']);
+
+    }//end testReportedZeroConfidenceStaysZero()
+
+    /**
+     * A record without the two numbers carries null for both, not zero.
+     *
+     * @return void
+     */
+    public function testAbsentNumbersAreNull(): void {
+        $captured = null;
+        $this->expectSave($captured);
+        $withoutNumbers = $this->record();
+        unset($withoutNumbers['confidence'], $withoutNumbers['responseTimeMs']);
+
+        $this->service->record($withoutNumbers);
+
+        $this->assertNull($captured['advisoryContext']['confidence']);
+        $this->assertNull($captured['advisoryContext']['responseTimeMs']);
+
+    }//end testAbsentNumbersAreNull()
+
+
+    /**
      * The origin app's subject is carried verbatim, not resolved.
      *
      * Hermiq must never need another app's register to render its own audit
@@ -207,9 +243,8 @@ class AiOversightServiceTest extends TestCase {
      * @param string $missing The key to drop.
      *
      * @return void
-     *
-     * @dataProvider requiredKeyProvider
      */
+    #[DataProvider('requiredKeyProvider')]
     public function testRecordMissingARequiredKeyIsRefused(string $missing): void {
         $this->objectService->expects($this->never())->method('saveObject');
 
@@ -387,6 +422,8 @@ class AiOversightServiceTest extends TestCase {
      * first across both ids, and rows of another app are still dropped.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testListForSubjectIncludesRecordsUnderTheFormerAppId(): void {
         $old   = [
@@ -460,6 +497,46 @@ class AiOversightServiceTest extends TestCase {
         $this->assertSame(1, $page['total']);
 
     }//end testListForSubjectNarrowsOnTypeAndRendersEntities()
+
+    /**
+     * When every row of a page is about the subject, the search filter was
+     * exact, so the rows beyond the window count towards the total; and rows
+     * from several app ids come back newest first whatever order the ids were
+     * read in.
+     *
+     * @return void
+     */
+    public function testListForSubjectCountsBeyondTheWindowAndSortsNewestFirst(): void {
+        $older = [
+            'sourceType'      => 'advisory',
+            'decidedAt'       => '2026-08-01T10:00:00+00:00',
+            'advisoryContext' => ['originApp' => 'dossiq', 'subjectType' => 'case', 'subjectId' => 'case-1'],
+        ];
+        $newer = [
+            'sourceType'      => 'advisory',
+            'decidedAt'       => '2026-10-20T10:00:00+00:00',
+            'advisoryContext' => ['originApp' => 'procest', 'subjectType' => 'case', 'subjectId' => 'case-1'],
+        ];
+
+        $this->objectService->method('setRegister')->willReturnSelf();
+        $this->objectService->method('setSchema')->willReturnSelf();
+        $this->objectService->method('searchObjectsPaginated')
+            ->willReturnCallback(
+                static function (array $query) use ($older, $newer): array {
+                    if ($query['advisoryContext.originApp'] === 'procest') {
+                        return ['results' => [$newer], 'total' => 4];
+                    }
+
+                    return ['results' => [$older], 'total' => 3];
+                }
+            );
+
+        $page = $this->service->listForSubject(originApp: 'dossiq', subjectId: 'case-1', limit: 1);
+
+        $this->assertSame([$newer], $page['results']);
+        $this->assertSame(7, $page['total']);
+
+    }//end testListForSubjectCountsBeyondTheWindowAndSortsNewestFirst()
 
 
 }//end class

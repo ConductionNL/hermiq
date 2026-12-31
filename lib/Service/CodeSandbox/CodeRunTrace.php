@@ -76,19 +76,7 @@ final class CodeRunTrace {
 			$result = [];
 		}
 
-		$limits = ($result['limits'] ?? null);
-		if (is_array($limits) === false) {
-			$limits = ['wallSeconds' => ($arguments['timeoutSeconds'] ?? null), 'memoryMb' => ($arguments['memoryMb'] ?? null)];
-		}
-
-		$record = [
-			'language' => (string)($result['language'] ?? ($arguments['language'] ?? '')),
-			'code' => (string)($arguments['code'] ?? ''),
-			'limits' => $limits,
-			'exitCode' => self::intOrNull(value: ($result['exitCode'] ?? null)),
-			'durationMs' => self::intOrNull(value: ($result['durationMs'] ?? null)),
-			'timedOut' => (($result['timedOut'] ?? false) === true),
-		];
+		$record = self::baseRecord(arguments: $arguments, result: $result);
 
 		if (isset($result['error']) === true && is_array($result['error']) === true) {
 			$record['error'] = (string)($result['error']['code'] ?? 'error');
@@ -107,6 +95,30 @@ final class CodeRunTrace {
 
 		return ['codeRun' => $record];
 	}//end extra()
+
+	/**
+	 * The record's fields that need no redaction.
+	 *
+	 * @param array<string, mixed> $arguments The call's arguments.
+	 * @param array<string, mixed> $result    The tool's decoded result.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function baseRecord(array $arguments, array $result): array {
+		$limits = ($result['limits'] ?? null);
+		if (is_array($limits) === false) {
+			$limits = ['wallSeconds' => ($arguments['timeoutSeconds'] ?? null), 'memoryMb' => ($arguments['memoryMb'] ?? null)];
+		}
+
+		return [
+			'language' => (string)($result['language'] ?? ($arguments['language'] ?? '')),
+			'code' => (string)($arguments['code'] ?? ''),
+			'limits' => $limits,
+			'exitCode' => self::intOrNull(value: ($result['exitCode'] ?? null)),
+			'durationMs' => self::intOrNull(value: ($result['durationMs'] ?? null)),
+			'timedOut' => (($result['timedOut'] ?? false) === true),
+		];
+	}//end baseRecord()
 
 	/**
 	 * One output cut to the cap, then redacted.

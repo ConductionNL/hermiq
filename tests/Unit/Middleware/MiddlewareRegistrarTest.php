@@ -14,14 +14,14 @@ use OCA\Hermiq\Middleware\ApiVersionMiddleware;
 use OCA\Hermiq\Middleware\MiddlewareRegistrar;
 use OCA\Hermiq\Middleware\ParameterRangeMiddleware;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The middleware order is part of the contract: the API contract first, the version
  * header and the limit range check last.
- *
- * @covers \OCA\Hermiq\Middleware\MiddlewareRegistrar
  */
+#[CoversClass(\OCA\Hermiq\Middleware\MiddlewareRegistrar::class)]
 class MiddlewareRegistrarTest extends TestCase {
 
 	/**

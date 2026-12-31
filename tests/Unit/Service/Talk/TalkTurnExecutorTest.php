@@ -29,18 +29,20 @@ use OCA\Hermiq\Service\Talk\TalkTurnExecutor;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryMemcache;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Claim, run, record.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnExecutor
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnExecutor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkTurnExecutorTest extends TestCase {
 
 	/**
@@ -177,4 +179,138 @@ final class TalkTurnExecutorTest extends TestCase {
 		$this->assertSame('invalid', $executor->execute(argument: array_merge(self::TURN, ['roomToken' => ''])));
 		$this->assertSame([], $this->calls);
 	}//end testAnInvalidArgumentIsDropped()
+
+	/**
+	 * The second of two quick messages to one agent waits for the first, so the
+	 * answers are posted in the order of the messages, even when the second
+	 * turn reaches an executor first.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#scenario-two-quick-messages-to-one-agent-answer-in-order
+	 */
+	public function testTwoQuickMessagesToOneAgentAnswerInOrder(): void {
+		$cache  = new InMemoryMemcache();
+		$first  = self::TURN;
+		$second = array_merge(self::TURN, ['turnId' => 'turn-2', 'messageId' => '43', 'message' => 'En nog iets', 'after' => 'turn-1', 'afterUntil' => (time() + 360)]);
+
+		$this->assertSame('busy', $this->executor(cache: $cache)->execute(argument: $second));
+		$this->assertSame([], $this->calls);
+		$this->assertNull($cache->get('claim-turn-2'), 'A waiting turn takes no claim, so the queued job can run it.');
+
+		$this->assertSame('ran', $this->executor(cache: $cache)->execute(argument: $first));
+		$this->assertSame('ran', $this->executor(cache: $cache)->execute(argument: $second));
+
+		$this->assertSame(['Hallo', 'En nog iets'], array_column($this->calls, 2));
+	}//end testTwoQuickMessagesToOneAgentAnswerInOrder()
+
+	/**
+	 * While one turn of a session runs, another turn of that session waits; a
+	 * turn of another agent in the same room does not.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testDifferentAgentsInOneRoomStillRunSideBySide(): void {
+		$cache    = new InMemoryMemcache();
+		$sameTurn = array_merge(self::TURN, ['turnId' => 'turn-2', 'messageId' => '43']);
+		$other    = array_merge(self::TURN, ['turnId' => 'turn-3', 'messageId' => '44', 'agentId' => 'agent-b', 'message' => 'Voor B']);
+		$executor = $this->executor(cache: $cache);
+		$overlap  = [];
+
+		// While agent-a's first turn runs, hand the other two to the executor.
+		$service = $this->createMock(TalkTurnServiceInterface::class);
+		$service->method('runTurn')->willReturnCallback(
+			function (TalkTurn $turn) use ($cache, $sameTurn, $other, &$overlap): bool {
+				$this->calls[] = [$turn->turnId];
+				if ($turn->turnId === 'turn-1') {
+					$overlap['same']  = $this->executorOver(cache: $cache, service: $this->recorder())->execute(argument: $sameTurn);
+					$overlap['other'] = $this->executorOver(cache: $cache, service: $this->recorder())->execute(argument: $other);
+				}
+
+				return true;
+			}
+		);
+
+		$this->assertSame('ran', $this->executorOver(cache: $cache, service: $service)->execute(argument: self::TURN));
+		$this->assertSame(['same' => 'busy', 'other' => 'ran'], $overlap);
+		$this->assertSame('ran', $executor->execute(argument: $sameTurn), 'Once the first turn is done the session is free again.');
+		$this->assertSame('skipped', $executor->execute(argument: self::TURN), 'A redelivered done turn is skipped and frees the session it took.');
+		$this->assertSame('ran', $executor->execute(argument: array_merge(self::TURN, ['turnId' => 'turn-4'])));
+	}//end testDifferentAgentsInOneRoomStillRunSideBySide()
+
+	/**
+	 * A predecessor that never finishes stops holding the session up once the
+	 * wait has run out.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testAPredecessorThatNeverFinishesStopsBlockingAfterTheWait(): void {
+		$second = array_merge(self::TURN, ['turnId' => 'turn-2', 'after' => 'turn-1', 'afterUntil' => (time() - 1)]);
+
+		$this->assertSame('ran', $this->executor(cache: new InMemoryMemcache())->execute(argument: $second));
+		$this->assertCount(1, $this->calls);
+	}//end testAPredecessorThatNeverFinishesStopsBlockingAfterTheWait()
+
+	/**
+	 * A turn whose run throws still frees its session, so the next turn is not
+	 * held up until the session claim expires.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testAFailingTurnFreesItsSession(): void {
+		$cache   = new InMemoryMemcache();
+		$service = $this->createMock(TalkTurnServiceInterface::class);
+		$service->method('runTurn')->willThrowException(new \RuntimeException('boom'));
+
+		try {
+			$this->executorOver(cache: $cache, service: $service)->execute(argument: self::TURN);
+			$this->fail('The failure must surface.');
+		} catch (\RuntimeException $e) {
+			$this->assertSame('boom', $e->getMessage());
+		}
+
+		$next = array_merge(self::TURN, ['turnId' => 'turn-2']);
+		$this->assertSame('ran', $this->executor(cache: $cache)->execute(argument: $next));
+	}//end testAFailingTurnFreesItsSession()
+
+	/**
+	 * An executor over the shared cache and the given service.
+	 *
+	 * @param InMemoryMemcache         $cache   The shared cache.
+	 * @param TalkTurnServiceInterface $service The service that runs the turn.
+	 *
+	 * @return TalkTurnExecutor
+	 */
+	private function executorOver(InMemoryMemcache $cache, TalkTurnServiceInterface $service): TalkTurnExecutor {
+		$factory = $this->createMock(ICacheFactory::class);
+		$factory->method('isAvailable')->willReturn(true);
+		$factory->method('createDistributed')->willReturn($cache);
+		$appConfig = $this->createMock(IAppConfig::class);
+		$appConfig->method('getValueInt')->willReturnArgument(2);
+
+		return new TalkTurnExecutor(new TalkTurnClaims($factory, $appConfig, $this->createMock(LoggerInterface::class)), $service);
+	}//end executorOver()
+
+	/**
+	 * A service that records the turn id of every turn it runs.
+	 *
+	 * @return TalkTurnServiceInterface
+	 */
+	private function recorder(): TalkTurnServiceInterface {
+		$service = $this->createMock(TalkTurnServiceInterface::class);
+		$service->method('runTurn')->willReturnCallback(
+			function (TalkTurn $turn): bool {
+				$this->calls[] = [$turn->turnId];
+				return true;
+			}
+		);
+
+		return $service;
+	}//end recorder()
 }//end class

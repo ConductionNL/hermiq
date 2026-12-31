@@ -16,13 +16,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\RunStepBus
- * @uses \OCA\Hermiq\Service\Engine\ToolStep
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\RunStepBus::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStep::class)]
 final class RunStepBusCoverageTest extends TestCase {
 
 	/**

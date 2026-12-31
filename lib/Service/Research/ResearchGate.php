@@ -82,7 +82,7 @@ final class ResearchGate {
 	 *
 	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
-	public function endReason(string $organisation, ?string $agentId, bool $stopRequested): ?string {
+	public function endReason(string $organisation, string|null $agentId, bool $stopRequested): string|null {
 		if ($stopRequested === true) {
 			return self::STOPPED;
 		}

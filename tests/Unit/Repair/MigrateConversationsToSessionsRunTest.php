@@ -41,6 +41,9 @@ use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -50,13 +53,13 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * Tests for MigrateConversationsToSessions::run().
- *
- * @covers \OCA\Hermiq\Repair\MigrateConversationsToSessions
- * @uses   \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity
- * @uses   \OCA\Hermiq\Repair\Migration\FamilyMigration
- * @uses   \OCA\Hermiq\Repair\Migration\MigratedConversation
- * @uses   \OCA\Hermiq\Repair\Migration\ProvenanceTarget
  */
+#[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceColumns::class)]
+#[CoversClass(\OCA\Hermiq\Repair\MigrateConversationsToSessions::class)]
+#[UsesTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]
 class MigrateConversationsToSessionsRunTest extends TestCase {
 
 	/**

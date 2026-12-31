@@ -1,0 +1,16 @@
+{
+  "change": "literacy-report-on-engine",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "created": "2026-12-27",
+  "tracking_issue": 2657,
+  "feature_branch": "feature/2657/literacy-report-engine-template",
+  "tasks": [
+    {"id": 1, "title": "Write the OpenSpec change", "status": "done", "issue": 2657},
+    {"id": 2, "title": "Settle the current-version difference and ship it", "status": "pending", "issue": 2657},
+    {"id": 3, "title": "Define the template ai-literacy", "status": "pending", "issue": 2657},
+    {"id": 4, "title": "Parity test on a fixture", "status": "pending", "issue": 2657},
+    {"id": 5, "title": "Point screen, route, exports and schedules at the engine", "status": "pending", "issue": 2657},
+    {"id": 6, "title": "Remove the old classes, routes and tests", "status": "pending", "issue": 2657}
+  ]
+}

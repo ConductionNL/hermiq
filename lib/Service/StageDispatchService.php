@@ -745,7 +745,7 @@ class StageDispatchService implements StageDispatchServiceInterface {
 	 *
 	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
 	 */
-	protected function resolveForgeToken(string $credentialId, ?string $uid): ?string {
+	protected function resolveForgeToken(string $credentialId, string|null $uid): string|null {
 		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false) {
 			throw new RuntimeException(
 				'The workload needs a forge credential and the OpenRegister credential broker is not '

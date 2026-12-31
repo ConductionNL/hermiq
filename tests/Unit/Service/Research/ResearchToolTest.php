@@ -27,14 +27,14 @@ use OCA\Hermiq\Service\Research\ResearchRequest;
 use OCA\Hermiq\Service\Research\ResearchStarter;
 use OCA\Hermiq\Service\Research\ResearchTool;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchTool
- * @uses   \OCA\Hermiq\Service\Research\ResearchRequest
- * @uses   \OCA\Hermiq\Mcp\NativeToolCall
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchTool::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchRequest::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\NativeToolCall::class)]
 final class ResearchToolTest extends TestCase {
 
 	/**
@@ -50,7 +50,7 @@ final class ResearchToolTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->starter = $this->createMock(originalClassName: ResearchStarter::class);
+		$this->starter = $this->createMock(type: ResearchStarter::class);
 	}//end setUp()
 
 	/**
@@ -144,7 +144,7 @@ final class ResearchToolTest extends TestCase {
 	 * @return NativeToolCall
 	 */
 	private function call(array $arguments): NativeToolCall {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('anne');
 
 		return new NativeToolCall(user: $user, arguments: $arguments);

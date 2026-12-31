@@ -21,13 +21,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\MemoryLookup;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The filters, limit and optional search of a memory query.
- *
- * @covers \OCA\Hermiq\Service\MemoryLookup
  */
+#[CoversClass(\OCA\Hermiq\Service\MemoryLookup::class)]
 class MemoryLookupTest extends TestCase {
 
 	/**

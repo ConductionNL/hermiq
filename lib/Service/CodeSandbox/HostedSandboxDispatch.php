@@ -118,6 +118,19 @@ class HostedSandboxDispatch {
 			throw new RuntimeException('The hosted code sandbox could not be reached.');
 		}
 
+		return $this->bodyOf(record: $record);
+	}//end run()
+
+	/**
+	 * The response body of a successful call; a non-2xx status throws.
+	 *
+	 * @param array<string, mixed> $record The call log's record.
+	 *
+	 * @return string
+	 *
+	 * @throws RuntimeException When the status is not 2xx.
+	 */
+	private function bodyOf(array $record): string {
 		$status = (int)($record['response']['statusCode'] ?? 0);
 		if ($status < 200 || $status > 299) {
 			$this->logger->warning('[HostedSandboxDispatch] the hosted sandbox refused the run', ['status' => $status]);
@@ -125,7 +138,7 @@ class HostedSandboxDispatch {
 		}
 
 		return (string)($record['response']['body'] ?? '');
-	}//end run()
+	}//end bodyOf()
 
 	/**
 	 * Integriq's CallService, or null when integriq is not installed.
@@ -153,17 +166,7 @@ class HostedSandboxDispatch {
 			return null;
 		}
 
-		try {
-			$objects = $this->container->get(self::OBJECT_SERVICE)->findAll(
-				config: ['filters' => ['register' => 'integriq', 'schema' => 'source'], 'limit' => 500],
-				_rbac: false
-			);
-		} catch (Throwable $e) {
-			$this->logger->warning('[HostedSandboxDispatch] the integriq sources could not be read', ['reason' => $e->getMessage()]);
-			return null;
-		}
-
-		foreach ($objects as $object) {
+		foreach ($this->integriqSources() as $object) {
 			if ($this->isSource(object: $object, sourceId: $sourceId) === true) {
 				return $object;
 			}
@@ -171,6 +174,24 @@ class HostedSandboxDispatch {
 
 		return null;
 	}//end source()
+
+	/**
+	 * Every integriq source, or none when they cannot be read (logged).
+	 *
+	 * @return iterable<object> The source entities.
+	 */
+	private function integriqSources(): iterable {
+		try {
+			return $this->container->get(self::OBJECT_SERVICE)->findAll(
+				config: ['filters' => ['register' => 'integriq', 'schema' => 'source'], 'limit' => 500],
+				_rbac: false
+			);
+		} catch (Throwable $e) {
+			$this->logger->warning('[HostedSandboxDispatch] the integriq sources could not be read', ['reason' => $e->getMessage()]);
+			return [];
+		}
+
+	}//end integriqSources()
 
 	/**
 	 * Whether an object is the integriq source with this uuid, slug or id.
@@ -186,11 +207,23 @@ class HostedSandboxDispatch {
 		}
 
 		$data = (array)$object->getObject();
-		$uuid = '';
-		if (method_exists($object, 'getUuid') === true) {
-			$uuid = (string)$object->getUuid();
-		}
+		$uuid = $this->uuidOf(object: $object);
 
 		return $uuid === $sourceId || (string)($data['slug'] ?? '') === $sourceId || (string)($data['id'] ?? '') === $sourceId;
 	}//end isSource()
+
+	/**
+	 * An object's uuid, or an empty string when it has no uuid getter.
+	 *
+	 * @param object $object The object.
+	 *
+	 * @return string
+	 */
+	private function uuidOf(object $object): string {
+		if (method_exists($object, 'getUuid') === false) {
+			return '';
+		}
+
+		return (string)$object->getUuid();
+	}//end uuidOf()
 }//end class

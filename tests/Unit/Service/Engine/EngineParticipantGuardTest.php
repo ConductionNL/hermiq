@@ -33,6 +33,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use PHPUnit\Framework\TestCase;
@@ -116,11 +117,11 @@ class EngineParticipantGuardTest extends TestCase {
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage('Access denied to conversation');
 
-		$this->engine->processMessage(
+		$this->engine->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'conv-1',
 			userId: 'mallory',
 			userMessage: 'let me in'
-		);
+		));
 
 	}//end testNonParticipantIsRefusedAtTheEngine()
 
@@ -137,11 +138,11 @@ class EngineParticipantGuardTest extends TestCase {
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage('Access denied to conversation');
 
-		$this->engine->processMessage(
+		$this->engine->processMessage(request: EngineTurnArgs::request(
 			conversationId: 'conv-1',
 			userId: 'bob',
 			userMessage: 'hello'
-		);
+		));
 
 	}//end testEmptyRosterRefusesNonOwnerAtTheEngine()
 

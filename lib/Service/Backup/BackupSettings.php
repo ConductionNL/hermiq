@@ -79,11 +79,47 @@ final class BackupSettings {
 	 * @spec openspec/specs/backup-restore/spec.md#requirement-an-administrator-can-back-up-an-organisations-hermiq-data-to-files-on-a-schedule-req-bkup-001
 	 */
 	public static function fromArray(array $values): self {
+		$folder = self::folderOf(values: $values);
+		$timing = self::timingOf(values: $values);
+
+		return new self(
+			enabled: self::boolean(value: ($values['enabled'] ?? false)),
+			folder: $folder,
+			hour: $timing['hour'],
+			keep: $timing['keep'],
+			includeSessions: self::boolean(value: ($values['includeSessions'] ?? false)),
+			ownerUid: (string)($values['ownerUid'] ?? ''),
+		);
+	}//end fromArray()
+
+	/**
+	 * The backup folder: a folder name in the person's Files, without `..` or a leading `/`.
+	 *
+	 * @param array<string, mixed> $values The stored or submitted settings.
+	 *
+	 * @return string The folder.
+	 *
+	 * @throws InvalidArgumentException When the folder is empty or escapes the Files root.
+	 */
+	private static function folderOf(array $values): string {
 		$folder = trim((string)($values['folder'] ?? self::DEFAULT_FOLDER));
 		if ($folder === '' || str_contains($folder, '..') === true || str_starts_with($folder, '/') === true) {
 			throw new InvalidArgumentException('The backup folder is a folder name in your Files, without .. or a leading /.');
 		}
 
+		return $folder;
+	}//end folderOf()
+
+	/**
+	 * The hour the backup runs (0-23) and how many backups are kept (1 to the maximum).
+	 *
+	 * @param array<string, mixed> $values The stored or submitted settings.
+	 *
+	 * @return array{hour: int, keep: int} The timing.
+	 *
+	 * @throws InvalidArgumentException When either is out of range.
+	 */
+	private static function timingOf(array $values): array {
 		$hour = self::integer(value: ($values['hour'] ?? self::DEFAULT_HOUR), name: 'hour');
 		if ($hour < 0 || $hour > 23) {
 			throw new InvalidArgumentException('The backup hour is between 0 and 23.');
@@ -94,15 +130,8 @@ final class BackupSettings {
 			throw new InvalidArgumentException('The number of backups to keep is between 1 and ' . self::MAXIMUM_KEEP . '.');
 		}
 
-		return new self(
-			enabled: self::boolean(value: ($values['enabled'] ?? false)),
-			folder: $folder,
-			hour: $hour,
-			keep: $keep,
-			includeSessions: self::boolean(value: ($values['includeSessions'] ?? false)),
-			ownerUid: (string)($values['ownerUid'] ?? ''),
-		);
-	}//end fromArray()
+		return ['hour' => $hour, 'keep' => $keep];
+	}//end timingOf()
 
 	/**
 	 * The settings as stored and answered.

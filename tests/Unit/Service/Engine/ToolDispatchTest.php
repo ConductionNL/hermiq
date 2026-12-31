@@ -23,13 +23,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ToolDispatch;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A tool dispatch's outcome and encoded result.
- *
- * @covers \OCA\Hermiq\Service\Engine\ToolDispatch
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
 final class ToolDispatchTest extends TestCase {
 	public function testOutcomeIsOkUnlessOverriddenOrErrored(): void {
 		$dispatch = new ToolDispatch('t', []);

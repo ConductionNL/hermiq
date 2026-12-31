@@ -28,19 +28,21 @@ use OCA\Hermiq\Service\Engine\AppRegisterScope;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Assistant\RecordSummaryService
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\Assistant\SummaryWrite
- * @uses   \OCA\Hermiq\Service\GuardrailBlockedException
- */
+#[CoversClass(\OCA\Hermiq\Service\Assistant\RecordSummaryService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Assistant\SummaryWrite::class)]
+#[UsesClass(\OCA\Hermiq\Service\GuardrailBlockedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
 final class RecordSummaryServiceCoverageTest extends TestCase {
 
 	private const AGENT = 'agent-1';
@@ -123,12 +125,12 @@ final class RecordSummaryServiceCoverageTest extends TestCase {
 		$resolver->method('resolve')->willReturn(self::AGENT);
 
 		$model = $this->createMock(ResponseGenerationHandler::class);
-		$model->method('generateResponse')->willReturnCallback(
+		$model->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			function (string $userMessage, array $context): string {
 				$this->modelText = (string)$context['text'];
 				return ' raw reply ';
 			}
-		);
+		));
 
 		return new RecordSummaryService(
 			objectService: $objects,

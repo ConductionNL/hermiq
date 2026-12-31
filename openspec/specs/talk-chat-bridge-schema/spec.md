@@ -118,6 +118,9 @@ conditional block.
 
 #### Scenario: Display name survives a rename
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testADisplayNameSurvivesARename (phpunit)
+
+
 - **WHEN** a `Message` was stored with `authorDisplayName` and the user later changes their
   display name
 - **THEN** the stored `authorDisplayName` MUST remain as captured at send time
@@ -165,6 +168,9 @@ no migration of object payloads. A conversation with neither `talkRoomToken` nor
 
 #### Scenario: The shape is inert without the code change
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheShapeIsInertWithoutTheCodeChange (phpunit)
+
+
 - **WHEN** the register is imported with these properties but the `talk-chat-bridge` code
   change has not shipped
 - **THEN** no existing behaviour MUST change — the fields are written and read by nothing
@@ -190,6 +196,8 @@ state without applying the change to the already-existing schemas.
 - **AND** the four new optional properties MUST be present on their schemas
 
 #### Scenario: The version bump makes the import land
+
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheVersionBumpMakesTheImportLand (phpunit; info.version is at or past the bump that shipped the properties, and talkRoomToken is a string on Conversation that validates a room-token value)
 
 - **WHEN** the register is imported after the `info.version` bump
 - **THEN** the already-existing `Conversation` and `Message` schemas MUST be updated in

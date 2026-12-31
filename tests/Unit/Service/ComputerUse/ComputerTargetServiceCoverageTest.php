@@ -18,16 +18,16 @@ use OCA\Hermiq\Service\ComputerUse\ComputerTargetService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 use stdClass;
 
-/**
- * @covers \OCA\Hermiq\Service\ComputerUse\ComputerTargetService
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal
- * @uses \OCA\Hermiq\Support\FleetAppId
- */
+#[CoversClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
 final class ComputerTargetServiceCoverageTest extends TestCase {
 
 	/**

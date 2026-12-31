@@ -25,16 +25,17 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The store-failure path of creating an image in a chat.
- *
- * @covers \OCA\Hermiq\Controller\ChatImageController
- * @uses   \OCA\Hermiq\Controller\Chat\ImageTurn
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatImageController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Chat\ImageTurn::class)]
 class ChatImageControllerCoverageTest extends TestCase {
 
 	public function testAnImageWhoseTurnsCannotBeStoredIsReportedAsNotStored(): void {

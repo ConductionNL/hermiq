@@ -136,6 +136,18 @@ final class WorkspaceToolsetWriteTest extends TestCase {
 		self::assertSame('first commit', $this->lastSubject(runKey: 'run-a'));
 	}//end testAnUnapprovedWriteIsRefusedBeforeItHappensAndAsksOnce()
 
+	public function testNoSettingLetsAWriteSkipTheApproval(): void {
+		$toolset = $this->opened(runId: 'run-a', owner: 'alice', everySettingOn: true);
+
+		$write = $toolset->invoke(toolId: WorkspaceToolDescriptors::WRITE_FILE, arguments: ['path' => 'lib/B.php', 'content' => "<?php\n"]);
+		$commit = $toolset->invoke(toolId: WorkspaceToolDescriptors::COMMIT, arguments: ['message' => 'x']);
+
+		self::assertSame(WorkspaceException::APPROVAL_REQUIRED, $write['error']['code'] ?? null);
+		self::assertSame(WorkspaceException::APPROVAL_REQUIRED, $commit['error']['code'] ?? null);
+		self::assertFileDoesNotExist($this->provider->root(runKey: 'run-a') . '/lib/B.php');
+		self::assertSame('first commit', $this->lastSubject(runKey: 'run-a'));
+	}//end testNoSettingLetsAWriteSkipTheApproval()
+
 	public function testAnApprovedRunEditsAndCommitsAsTheOwnerWhateverTheRepositorySays(): void {
 		$toolset = $this->opened(runId: 'run-a', owner: 'alice');
 		$this->approve(runId: 'run-a');
@@ -403,8 +415,8 @@ final class WorkspaceToolsetWriteTest extends TestCase {
 	 *
 	 * @return object The read and write halves, routed by tool id.
 	 */
-	private function opened(string $runId, string $owner): object {
-		$toolset = $this->toolset();
+	private function opened(string $runId, string $owner, bool $everySettingOn = false): object {
+		$toolset = $this->toolset(everySettingOn: $everySettingOn);
 		$this->scope->enter(runId: $runId, agentId: 'agent-1', userId: $owner);
 		$opened = $toolset->invoke(toolId: WorkspaceToolDescriptors::OPEN, arguments: ['repository' => 'example-org/example-app', 'ref' => 'development']);
 		self::assertArrayNotHasKey('error', $opened, (string)json_encode($opened));
@@ -439,13 +451,15 @@ final class WorkspaceToolsetWriteTest extends TestCase {
 	 *
 	 * @return object The read and write halves, routed by tool id.
 	 */
-	private function toolset(): object {
+	private function toolset(bool $everySettingOn = false): object {
 		$config = $this->createMock(IConfig::class);
 		$config->method('getSystemValueString')->willReturnCallback(static fn (string $key, string $default = ''): string => ($key === 'secret' ? 'test-secret' : $default));
+		$config->method('getSystemValueBool')->willReturnCallback(static fn (string $key, bool $default = false): bool => ($everySettingOn === true ? true : $default));
 		$appConfig = $this->createMock(IAppConfig::class);
 		$appConfig->method('getValueInt')->willReturnCallback(static fn (string $app, string $key, int $default = 0): int => $default);
+		$appConfig->method('getValueBool')->willReturnCallback(static fn (string $app, string $key, bool $default = false): bool => ($everySettingOn === true ? true : $default));
 		$appConfig->method('getValueString')->willReturnCallback(
-			fn (string $app, string $key, string $default = ''): string => ($key === 'workspace_forge_base_url' ? 'file://' . $this->base . '/forge' : $default)
+			fn (string $app, string $key, string $default = ''): string => ($key === 'workspace_forge_base_url' ? 'file://' . $this->base . '/forge' : ($everySettingOn === true ? '1' : $default))
 		);
 		$time = $this->createMock(ITimeFactory::class);
 		$time->method('getTime')->willReturn(1000000);

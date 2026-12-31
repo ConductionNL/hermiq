@@ -121,12 +121,12 @@ class SeedBundledFlowsTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(?FlowMapper $mapper, ?string $orgUuid='org-1', ?FlowNodePreflight $preflight=null): ContainerInterface {
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('getDefaultOrganisationUuid')->willReturn($orgUuid);
 		$organisations->method('ensureDefaultOrganisation')->willThrowException(new RuntimeException('no organisation'));
 
 		$services  = [FlowMapper::class => $mapper, OrganisationService::class => $organisations, FlowNodePreflight::class => $preflight];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($services) {
 				if (($services[$id] ?? null) !== null) {
@@ -157,7 +157,7 @@ class SeedBundledFlowsTest extends TestCase {
 			$existing[] = $flow;
 		}
 
-		$mapper = $this->createMock(originalClassName: FlowMapper::class);
+		$mapper = $this->createMock(type: FlowMapper::class);
 		$mapper->method('findAllFlows')->willReturn($existing);
 		$mapper->method('insert')->willReturnCallback(
 			static function (Flow $flow) use ($inserted, $failFor): Flow {
@@ -181,7 +181,7 @@ class SeedBundledFlowsTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(\ArrayObject $recorded): IAppConfig {
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('setValueString')->willReturnCallback(
 			static function (string $app, string $key, string $value) use ($recorded): bool {
 				$recorded[$key] = $value;
@@ -222,12 +222,12 @@ class SeedBundledFlowsTest extends TestCase {
 		$recorded = new \ArrayObject();
 		$step     = new SeedBundledFlows(
 			container: $this->container(mapper: $this->mapper(names: [], inserted: $inserted)),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			appConfig: $this->appConfig(recorded: $recorded),
 			definitions: $this->definitions(files: ['a.flow.json' => self::flowJson(name: 'Flow A'), 'b.flow.json' => self::flowJson(name: 'Flow B')])
 		);
 
-		$step->run($this->createMock(originalClassName: IOutput::class));
+		$step->run($this->createMock(type: IOutput::class));
 
 		$this->assertCount(expectedCount: 2, haystack: $inserted);
 		foreach ($inserted as $flow) {
@@ -252,11 +252,11 @@ class SeedBundledFlowsTest extends TestCase {
 		$inserted = new \ArrayObject();
 		$step     = new SeedBundledFlows(
 			container: $this->container(mapper: $this->mapper(names: ['Flow A'], inserted: $inserted)),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			definitions: $this->definitions(files: ['a.flow.json' => self::flowJson(name: 'Flow A'), 'b.flow.json' => self::flowJson(name: 'Flow B')])
 		);
 
-		$step->run($this->createMock(originalClassName: IOutput::class));
+		$step->run($this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: ['Flow B'], actual: array_map(static fn (Flow $flow): ?string => $flow->getName(), $inserted->getArrayCopy()));
 	}//end testAFlowAlreadyPresentIsNotWrittenAgain()
@@ -267,7 +267,7 @@ class SeedBundledFlowsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFlowThePreflightRefusesIsReportedNotSeeded(): void {
-		$preflight = $this->createMock(originalClassName: FlowNodePreflight::class);
+		$preflight = $this->createMock(type: FlowNodePreflight::class);
 		$refused = ['step' => 'x', 'type' => 'openconnector.source-call', 'reason' => 'owner-not-installed'];
 		$preflight->method('inspect')->willReturnCallback(
 			static function (array $flow) use ($refused): array {
@@ -283,12 +283,12 @@ class SeedBundledFlowsTest extends TestCase {
 
 		$inserted = new \ArrayObject();
 		$recorded = new \ArrayObject();
-		$output   = $this->createMock(originalClassName: IOutput::class);
+		$output   = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'openconnector is not installed'));
 
 		$step = new SeedBundledFlows(
 			container: $this->container(mapper: $this->mapper(names: [], inserted: $inserted), preflight: $preflight),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			appConfig: $this->appConfig(recorded: $recorded),
 			definitions: $this->definitions(files: ['a.flow.json' => self::flowJson(name: 'Flow A'), 'b.flow.json' => self::flowJson(name: 'Flow B')])
 		);
@@ -309,13 +309,13 @@ class SeedBundledFlowsTest extends TestCase {
 		$recorded = new \ArrayObject();
 		$step     = new SeedBundledFlows(
 			container: $this->container(mapper: $this->mapper(names: [], inserted: $inserted, failFor: 'Flow A')),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			appConfig: $this->appConfig(recorded: $recorded),
 			definitions: $this->definitions(files: ['a.flow.json' => self::flowJson(name: 'Flow A'), 'b.flow.json' => self::flowJson(name: 'Flow B')])
 		);
 
 		try {
-			$step->run($this->createMock(originalClassName: IOutput::class));
+			$step->run($this->createMock(type: IOutput::class));
 			$this->fail(message: 'A failed seed must not report a clean install.');
 		} catch (RuntimeException $e) {
 			$this->assertStringContainsString(needle: 'Flow A', haystack: $e->getMessage());
@@ -334,13 +334,13 @@ class SeedBundledFlowsTest extends TestCase {
 	public function testABrokenDefinitionFileFailsTheStep(): void {
 		$step = new SeedBundledFlows(
 			container: $this->container(mapper: $this->mapper(names: [], inserted: new \ArrayObject())),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			definitions: $this->definitions(files: ['broken.flow.json' => '{not json'])
 		);
 
 		$this->expectException(exception: RuntimeException::class);
 		$this->expectExceptionMessage(message: 'broken.flow.json');
-		$step->run($this->createMock(originalClassName: IOutput::class));
+		$step->run($this->createMock(type: IOutput::class));
 	}//end testABrokenDefinitionFileFailsTheStep()
 
 	/**
@@ -351,12 +351,12 @@ class SeedBundledFlowsTest extends TestCase {
 	public function testNoStoreOrNoOrganisationSkipsTheSeed(): void {
 		$inserted    = new \ArrayObject();
 		$definitions = $this->definitions(files: ['a.flow.json' => self::flowJson(name: 'Flow A')]);
-		$logger      = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger      = $this->createMock(type: LoggerInterface::class);
 
 		$containers = [$this->container(mapper: null), $this->container(mapper: $this->mapper(names: [], inserted: $inserted), orgUuid: null)];
 		foreach ($containers as $container) {
 			$recorded = new \ArrayObject();
-			$output   = $this->createMock(originalClassName: IOutput::class);
+			$output   = $this->createMock(type: IOutput::class);
 			$output->expects($this->once())->method('warning');
 			$step = new SeedBundledFlows(container: $container, logger: $logger, appConfig: $this->appConfig(recorded: $recorded), definitions: $definitions);
 			$step->run($output);

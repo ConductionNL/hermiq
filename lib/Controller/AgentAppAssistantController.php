@@ -40,6 +40,8 @@ use RuntimeException;
  * Marks an app's assistant.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-picks-the-agent-that-answers-in-an-app-req-appag-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentAppAssistantController extends Controller
 {

@@ -43,11 +43,11 @@ class PreferredAgentsFirstTest extends TestCase {
 	 * @return PreferredAgentsFirst
 	 */
 	private function catalog(array $rows, string $preferred=''): PreferredAgentsFirst {
-		$inner = $this->createMock(originalClassName: AgentCatalog::class);
+		$inner = $this->createMock(type: AgentCatalog::class);
 		$inner->method('page')->willReturn(value: ['results' => $rows, 'total' => 40, 'limit' => 20, 'offset' => 0]);
 		$inner->method('row')->willReturn(value: ['uuid' => 'a-row']);
 
-		$config = $this->createMock(originalClassName: IConfig::class);
+		$config = $this->createMock(type: IConfig::class);
 		$config->method('getUserValue')->willReturnCallback(
 			callback: static function (string $uid, string $app, string $key) use ($preferred): string {
 				if ($key === 'pref_default-agent') {

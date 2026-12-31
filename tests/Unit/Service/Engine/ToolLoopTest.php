@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolutionException;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 use OCA\Hermiq\Service\ToolSearchService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
@@ -219,6 +220,8 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/tool-discovery-and-access-requests/spec.md#scenario-a-discovered-tool-is-still-refused
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-an-agents-tool-allowlist-restricts-the-turns-available-functions
 	 */
 	public function testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted(): void {
 		$granted    = ['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []];
@@ -307,6 +310,8 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-engine-port/tasks.md#task-3-2
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-an-agents-tool-allowlist-restricts-the-turns-available-functions
 	 */
 	public function testSelectedToolsIntersectWhitelist(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);
@@ -454,6 +459,7 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-a-turn-that-cannot-be-governed-fails-loudly-and-is-never-silently-tool-less
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-an-empty-resolved-tool-set-raises-rather-than-running-text-only
 	 */
 	public function testGrantsResolvingToNoToolsRaise(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);
@@ -596,7 +602,7 @@ class ToolLoopTest extends TestCase {
 		$facade = $this->createMock(ToolRegistryFacade::class);
 		$loop = $this->loop(facade: $facade);
 
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor]);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor]));
 
 		$this->assertCount(1, $infos);
 		$info = $infos[0];
@@ -641,7 +647,7 @@ class ToolLoopTest extends TestCase {
 		];
 
 		$loop = $this->loop(facade: $this->createMock(ToolRegistryFacade::class));
-		$infos = $loop->buildFunctionInfos(functions: $functions);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: $functions));
 
 		$this->assertCount(2, $infos);
 		$this->assertSame('demo_bare', $infos[0]->name);
@@ -747,7 +753,7 @@ class ToolLoopTest extends TestCase {
 		$facade->expects($this->never())->method('invokeTool');
 
 		$loop = $this->loop(facade: $facade);
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true));
 
 		$invoker = $infos[0]->instance;
 		$encoded = $invoker->demo_create(name: 'x');
@@ -780,7 +786,7 @@ class ToolLoopTest extends TestCase {
 		$facade->expects($this->once())->method('invokeTool')->willReturn(['result' => [], 'isError' => false]);
 
 		$loop = $this->loop(facade: $facade);
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor], dryRun: true);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], dryRun: true));
 
 		$infos[0]->instance->pipelinq_searchLeads(query: 'x');
 
@@ -815,7 +821,7 @@ class ToolLoopTest extends TestCase {
 		$facade->expects($this->never())->method('invokeTool');
 
 		$loop = $this->loop(facade: $facade);
-		$infos = $loop->buildFunctionInfos(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true);
+		$infos = $loop->buildFunctionInfos(run: self::surface(functions: [$descriptor], trace: new RunTraceCollector(), dryRun: true));
 
 		$decoded = json_decode($infos[0]->instance->hermiq_webFetch(url: 'https://example.com'), true);
 
@@ -943,4 +949,21 @@ class ToolLoopTest extends TestCase {
 		);
 
 	}//end testARegisterUpdateNeedsTheSchemasWriteGrant()
+
+	/**
+	 * A tool surface over the given descriptors, with the trace and dry-run flag set.
+	 *
+	 * @param array                  $functions The flattened descriptors.
+	 * @param RunTraceCollector|null $trace     The trace collector.
+	 * @param bool                   $dryRun    Whether the turn is a dry run.
+	 *
+	 * @return ToolSurfaceRun
+	 */
+	private static function surface(array $functions, ?RunTraceCollector $trace=null, bool $dryRun=false): ToolSurfaceRun {
+		$surface            = new ToolSurfaceRun();
+		$surface->functions = $functions;
+		$surface->trace     = $trace;
+		$surface->dryRun    = $dryRun;
+		return $surface;
+	}//end surface()
 }//end class

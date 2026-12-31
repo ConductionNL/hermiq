@@ -41,6 +41,8 @@ use Throwable;
  * Which knowledge base sources only the owner can read.
  *
  * @spec openspec/specs/knowledge-bases/spec.md#requirement-a-person-only-gets-answers-from-documents-they-may-read-req-kb-003
+ *
+ * @psalm-api Reached through SourceSharingInspectorInterface, so psalm sees no caller of its public methods.
  */
 class SourceSharingInspector implements SourceSharingInspectorInterface {
 
@@ -117,7 +119,7 @@ class SourceSharingInspector implements SourceSharingInspectorInterface {
 	 */
 	private function onlyOwnerReads(Node $node, string $ownerUid): bool {
 		try {
-			if ($node->getOwner()?->getUID() !== $ownerUid || $node->getMountPoint()->getMountType() !== '') {
+			if ($this->isForeign(node: $node, ownerUid: $ownerUid) === true) {
 				// Someone else's share, a team folder or external storage: others read it by design.
 				return false;
 			}
@@ -135,6 +137,18 @@ class SourceSharingInspector implements SourceSharingInspectorInterface {
 
 		return true;
 	}//end onlyOwnerReads()
+
+	/**
+	 * Whether the node is someone else's, or on a share, team folder or external storage mount.
+	 *
+	 * @param Node   $node     The node.
+	 * @param string $ownerUid The expected owner.
+	 *
+	 * @return bool
+	 */
+	private function isForeign(Node $node, string $ownerUid): bool {
+		return $node->getOwner()?->getUID() !== $ownerUid || $node->getMountPoint()->getMountType() !== '';
+	}//end isForeign()
 
 	/**
 	 * The parent of a node while it is still inside the owner's Files, or null at the top.

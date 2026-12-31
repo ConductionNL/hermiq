@@ -42,6 +42,7 @@ arguments/results the original design was protecting against. -->
   `action`, `user`, `organisation`, timestamp, and a hash chained to the previous entry
 - AND that entry's step timeline MUST include one step per tool call, each carrying the
   tool name, start/end timestamps, duration, and outcome (`ok`/`error`)
+- @e2e exclude A scheduled run is a background job with no screen of its own; covered by ScheduleServiceTest::testAScheduledRunWithTwoToolCallsIsAuditedOnceWithOneStepPerCall (one run entry, one step per tool call with name, start, end, duration and outcome), ScheduleServiceTest::testSuccessfulRunWritesRunAuditEntry (exactly one entry, with action, status and timestamps) and ScheduleServiceTest::testEngineFlagOnCapturesToolStepsFromCollector (a step per tool call) (phpunit). The user, organisation, timestamp and hash chain are stamped by OpenRegister's AuditTrail, not by hermiq, and are tested there.
 
 #### Scenario: A web-research tool call's trace step shows its target
 - GIVEN a scheduled agent run that calls `hermiq.webFetch` with a URL
@@ -142,6 +143,7 @@ preview step. -->
   run was gated, a leading approval-wait step) with timestamps, durations, and outcomes
 - AND the response MUST NOT contain any raw secret- or PII-shaped value that `RedactionService`
   would have masked in the run's summary
+- @e2e exclude the trace is a server side read; covered by RunHistoryServiceTest::testGetRunTraceReturnsPersistedSteps and RunHistoryServiceTest::testGetRunTraceReconstructsGateWaitFromAdjacentSkips (the ordered steps, with the leading approval wait), and by ScheduleServiceTest::testRunAuditSummaryIsRedactedBeforeWrite (what is stored is already redacted) (phpunit)
 
 #### Scenario: A non-owner cannot retrieve another owner's run trace
 - GIVEN a schedule owned by user A with at least one completed run
@@ -221,8 +223,6 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 
 #### Scenario: A run knows its own expiry
 
-@e2e exclude covered by RunRetentionPolicyTest::testARunKnowsItsOwnExpiry (phpunit)
-
 - **GIVEN** an instance default of ninety days
 - **WHEN** a run is recorded
 - **THEN** its entry MUST carry ninety days as its retention
@@ -260,14 +260,10 @@ enforcement checkable rather than assumed.
 
 #### Scenario: The last cleanup is an answerable question
 
-@e2e exclude covered by RunRetentionPolicyTest::testTheLastCleanupIsAnAnswerableQuestion (phpunit)
-
 - **WHEN** an administrator asks when retention last ran
 - **THEN** the instance MUST answer with a time and a count
 
 #### Scenario: A job that has never run is visible as such
-
-@e2e exclude covered by RunRetentionPolicyTest::testAJobThatHasNeverRunIsVisibleAsSuch (phpunit)
 
 - **GIVEN** an instance where the job has not yet run
 - **WHEN** the report is read

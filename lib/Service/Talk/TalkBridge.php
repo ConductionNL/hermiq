@@ -304,20 +304,28 @@ class TalkBridge {
 	 */
 	public static function agentIdFromBotUrl(string $url): ?string {
 		foreach ([self::BOT_URL_PREFIX, self::LEGACY_BOT_URL_PREFIX] as $prefix) {
-			if (str_starts_with($url, $prefix) === false) {
-				continue;
+			if (str_starts_with($url, $prefix) === true) {
+				return self::agentIdIn(suffix: substr($url, strlen($prefix)));
 			}
-
-			$agentId = substr($url, strlen($prefix));
-			if (trim($agentId) === '' || str_contains($agentId, '/') === true) {
-				return null;
-			}
-
-			return $agentId;
 		}
 
 		return null;
 	}//end agentIdFromBotUrl()
+
+	/**
+	 * The agent uuid a bot url carries after its prefix, or null when it is empty or a path.
+	 *
+	 * @param string $suffix The url after the bot prefix.
+	 *
+	 * @return string|null
+	 */
+	private static function agentIdIn(string $suffix): ?string {
+		if (trim($suffix) === '' || str_contains($suffix, '/') === true) {
+			return null;
+		}
+
+		return $suffix;
+	}//end agentIdIn()
 
 	/**
 	 * Post a message into a room as the Hermiq bot.
@@ -465,11 +473,7 @@ class TalkBridge {
 	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
 	 */
 	public function removeReaction(string $roomToken, string $messageId, string $reaction, ?string $agentId = null): bool {
-		if ($this->isAvailable() === false || class_exists(self::TALK_REACTION_MANAGER) === false) {
-			return false;
-		}
-
-		if ($roomToken === '' || ctype_digit($messageId) === false) {
+		if ($this->reactionReachable(roomToken: $roomToken, messageId: $messageId) === false) {
 			return false;
 		}
 
@@ -492,6 +496,24 @@ class TalkBridge {
 			return false;
 		}
 	}//end removeReaction()
+
+	/**
+	 * Whether Talk's reactions can be reached for this room and message.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 * @param string $messageId The message the reaction is on.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-acknowledgement-is-immediate-and-resolves-with-the-answer
+	 */
+	private function reactionReachable(string $roomToken, string $messageId): bool {
+		if ($this->isAvailable() === false || class_exists(self::TALK_REACTION_MANAGER) === false) {
+			return false;
+		}
+
+		return $roomToken !== '' && ctype_digit($messageId) === true;
+	}//end reactionReachable()
 
 	/**
 	 * Whether the given room is a one-to-one conversation.
@@ -572,15 +594,7 @@ class TalkBridge {
 			return null;
 		}
 
-		try {
-			$name = trim((string)$this->container->get(self::TALK_MANAGER)->getRoomByToken($roomToken)->getName());
-		} catch (Throwable $e) {
-			$this->logger->debug(
-				message: '[TalkBridge] Could not resolve the room name',
-				context: $this->roomFailure(roomToken: $roomToken, error: $e)
-			);
-			return null;
-		}
+		$name = $this->fetchRoomName(roomToken: $roomToken);
 
 		if ($name === '') {
 			return null;
@@ -588,6 +602,25 @@ class TalkBridge {
 
 		return $name;
 	}//end roomName()
+
+	/**
+	 * The trimmed name of a Talk room; an empty string when it cannot be resolved.
+	 *
+	 * @param string $roomToken The room token.
+	 *
+	 * @return string The name, or an empty string.
+	 */
+	private function fetchRoomName(string $roomToken): string {
+		try {
+			return trim((string)$this->container->get(self::TALK_MANAGER)->getRoomByToken($roomToken)->getName());
+		} catch (Throwable $e) {
+			$this->logger->debug(
+				message: '[TalkBridge] Could not resolve the room name',
+				context: $this->roomFailure(roomToken: $roomToken, error: $e)
+			);
+			return '';
+		}
+	}//end fetchRoomName()
 
 	/**
 	 * Whether an agent's own bot is a member of a room: enabled in it.
@@ -608,11 +641,7 @@ class TalkBridge {
 
 		$url = self::botUrlFor(agentId: $agentId);
 		try {
-			foreach ($this->container->get(self::TALK_BOT_SERVICE)->getBotsForToken($roomToken) as $bot) {
-				if ($bot->getBotServer()->getUrl() === $url) {
-					return true;
-				}
-			}
+			return in_array($url, $this->botUrlsIn(roomToken: $roomToken), true);
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				message: '[TalkBridge] Could not resolve the bots of a room',
@@ -622,6 +651,24 @@ class TalkBridge {
 
 		return false;
 	}//end isAgentBotIn()
+
+	/**
+	 * The server urls of every bot enabled in a room.
+	 *
+	 * @param string $roomToken The room token.
+	 *
+	 * @return array<int, string>
+	 *
+	 * @throws Throwable When Talk cannot read the room's bots.
+	 */
+	private function botUrlsIn(string $roomToken): array {
+		$urls = [];
+		foreach ($this->container->get(self::TALK_BOT_SERVICE)->getBotsForToken($roomToken) as $bot) {
+			$urls[] = (string)$bot->getBotServer()->getUrl();
+		}
+
+		return $urls;
+	}//end botUrlsIn()
 
 	/**
 	 * Each non-empty string uid once, in the order spreed listed them.

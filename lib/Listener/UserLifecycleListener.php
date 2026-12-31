@@ -111,13 +111,21 @@ class UserLifecycleListener implements IEventListener {
 			return $event->getUser()->getUID();
 		}
 
-		if ($event instanceof UserChangedEvent
-			&& $event->getFeature() === 'enabled'
-			&& $event->getValue() === false
-		) {
+		if ($event instanceof UserChangedEvent && $this->isDisabling(event: $event) === true) {
 			return $event->getUser()->getUID();
 		}
 
 		return null;
 	}//end resolveOffboardedUid()
+
+	/**
+	 * Whether a user change switches the account off.
+	 *
+	 * @param UserChangedEvent $event The change.
+	 *
+	 * @return bool
+	 */
+	private function isDisabling(UserChangedEvent $event): bool {
+		return $event->getFeature() === 'enabled' && $event->getValue() === false;
+	}//end isDisabling()
 }//end class

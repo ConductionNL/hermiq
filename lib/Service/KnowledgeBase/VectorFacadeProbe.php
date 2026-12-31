@@ -192,17 +192,6 @@ class VectorFacadeProbe {
 			return [];
 		}
 
-		return self::knownStates(states: $states);
-	}//end indexStatus()
-
-	/**
-	 * The states the facade reported that are one of STATES, by file id.
-	 *
-	 * @param array<int|string, mixed> $states The facade's answer.
-	 *
-	 * @return array<int, string>
-	 */
-	private static function knownStates(array $states): array {
 		$known = [];
 		foreach ($states as $fileId => $state) {
 			if (in_array($state, self::STATES, true) === true) {
@@ -211,7 +200,7 @@ class VectorFacadeProbe {
 		}
 
 		return $known;
-	}//end knownStates()
+	}//end indexStatus()
 
 	/**
 	 * The facade, resolved once; null when OpenRegister does not offer it.
@@ -244,7 +233,7 @@ class VectorFacadeProbe {
 	 *
 	 * @return string|null `searchHybridInFiles`, `fileIds`, or null.
 	 */
-	private function scopeShape(object $facade): ?string {
+	private function scopeShape(object $facade): string|null {
 		if (method_exists($facade, self::FILE_SCOPED_METHOD) === true) {
 			return self::FILE_SCOPED_METHOD;
 		}

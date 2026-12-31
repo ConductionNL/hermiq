@@ -25,17 +25,18 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\TurnSystemPrompt;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The system prompt of a turn: the agent's instructions, filled, plus the
  * preamble, the app context and the retrieved context.
- *
- * @covers \OCA\Hermiq\Service\Engine\TurnSystemPrompt
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\TurnProgress
- * @uses   \OCA\Hermiq\Service\Engine\PromptVariableResolver
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnSystemPrompt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnProgress::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableResolver::class)]
 final class TurnSystemPromptTest extends TestCase {
 	private function turn(array $agentData = [], array $context = []): ResponseTurnRun {
 		$run = new ResponseTurnRun('hi', $context);
@@ -106,6 +107,13 @@ final class TurnSystemPromptTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The Context preamble sits after the prompt and ahead of the retrieved context.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-an-agent-with-an-attached-context-runs-a-turn
+	 */
 	public function testRetrievedContextIsAppendedLast(): void {
 		$run = $this->turn(['prompt' => 'P'], ['text' => 'Doc 1 says yes.']);
 		$run->contextPreamble = 'Pre';

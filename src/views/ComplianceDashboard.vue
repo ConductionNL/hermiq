@@ -148,7 +148,7 @@
 						}}
 					</p>
 					<NcButton
-						type="primary"
+						variant="primary"
 						:disabled="exporting"
 						:aria-label="t('hermiq', 'Export auditor\'s pack')"
 						@click="exportPack">

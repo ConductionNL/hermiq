@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -320,6 +320,12 @@ describe('a custom tool that waits for its workflow (flows-hand-off-and-wait D4)
 		expect(w.text()).toContain('Respond to Webhook')
 		expect(w.text()).toContain('{{ $json.hermiqResultUrl }}')
 		expect(w.text()).toContain('{{ $json.hermiqResultToken }}')
+		expect(w.text()).toContain('X-Hermiq-Result-Token')
+		const labels = w
+			.findAllComponents({ name: 'NcTextField' })
+			.map((field) => field.vm.$attrs.label ?? field.attributes('data-label'))
+		expect(labels).toContain('Deadline in hours')
+		expect(api.createCustomTool).not.toHaveBeenCalled()
 
 		w.vm.form.deadlineHours = '24'
 		await w.vm.save()

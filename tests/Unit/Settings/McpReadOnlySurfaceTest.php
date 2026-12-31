@@ -25,11 +25,10 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @coversNothing Guards a declarative register file, not a PHP class.
- */
+#[CoversNothing]
 class McpReadOnlySurfaceTest extends TestCase {
 
 	/**
@@ -58,6 +57,8 @@ class McpReadOnlySurfaceTest extends TestCase {
 	 * Exactly Agent, Schedule and Session declare the dialect.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hermiq-mcp-adoption/spec.md#requirement-declarative-read-only-tool-surface-on-a-curated-schema-subset
 	 */
 	public function testExactlyThreeSchemasAreOnTheSurface(): void {
 		$declared = array_keys(array_filter($this->schemas(), static fn (array $schema): bool => isset($schema['x-openregister-mcp']) === true));
@@ -70,6 +71,8 @@ class McpReadOnlySurfaceTest extends TestCase {
 	 * Each declares search and get only, read scope, readOnlyHint and a description.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hermiq-mcp-adoption/spec.md#requirement-declarative-read-only-tool-surface-on-a-curated-schema-subset
 	 */
 	public function testOnlyReadVerbsAreDeclared(): void {
 		foreach (['Agent', 'Schedule', 'Session'] as $name) {
@@ -88,6 +91,8 @@ class McpReadOnlySurfaceTest extends TestCase {
 	 * Every search filter names a property the schema declares.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hermiq-mcp-adoption/spec.md#requirement-declarative-read-only-tool-surface-on-a-curated-schema-subset
 	 */
 	public function testSearchFiltersNameRealProperties(): void {
 		$expected = [
@@ -108,6 +113,8 @@ class McpReadOnlySurfaceTest extends TestCase {
 	 * No schema declares a write verb, and no governance schema declares anything.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/hermiq-mcp-adoption/spec.md#requirement-no-write-verb-on-any-hermiq-schema
 	 */
 	public function testNoWriteVerbAndNoGovernanceSchema(): void {
 		foreach ($this->schemas() as $name => $schema) {

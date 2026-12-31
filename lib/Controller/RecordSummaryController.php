@@ -46,6 +46,8 @@ use OCP\IUserSession;
  * involved.
  *
  * @spec openspec/specs/agent-object-leaf/spec.md#requirement-a-record-page-can-show-an-ai-written-summary-of-the-record-req-appag-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RecordSummaryController extends Controller {
 

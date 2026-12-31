@@ -31,6 +31,7 @@ namespace OCA\Hermiq\Service\Research;
 
 use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use OCA\Hermiq\Service\Engine\ToolLoop;
+use OCA\Hermiq\Service\Engine\ToolSurfaceRun;
 
 /**
  * Opens a research toolbox over the agent's governed tool chain.
@@ -74,7 +75,7 @@ class GovernedResearchTools implements ResearchTools {
 	 *
 	 * @spec openspec/specs/deep-research/spec.md#requirement-the-research-goes-through-the-agents-governed-tools-and-records-every-source-req-research-002
 	 */
-	public function open(string $agentId, string $organisation, string $conversationId): ?ResearchToolbox {
+	public function open(string $agentId, string $organisation, string $conversationId): ResearchToolbox|null {
 		$agent = $this->objects->readable(uuid: $agentId, schema: ResearchObjects::AGENT);
 		if ($agent === null) {
 			return null;
@@ -87,12 +88,12 @@ class GovernedResearchTools implements ResearchTools {
 			return null;
 		}
 
-		$infos = $this->toolLoop->buildFunctionInfos(
-			functions: array_values($functions),
-			agent: $agent,
-			organisation: $organisation,
-			conversationId: $conversationId
-		);
+		$surface                 = new ToolSurfaceRun();
+		$surface->functions      = array_values($functions);
+		$surface->agent          = $agent;
+		$surface->organisation   = $organisation;
+		$surface->conversationId = $conversationId;
+		$infos = $this->toolLoop->buildFunctionInfos(run: $surface);
 
 		$search = $this->infoNamed(infos: $infos, name: (string)$functions[self::SEARCH]['name']);
 		$fetch  = $this->infoNamed(infos: $infos, name: (string)$functions[self::FETCH]['name']);

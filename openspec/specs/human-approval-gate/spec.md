@@ -358,6 +358,8 @@ member) or an instance admin.
 
 #### Scenario: The reviewer approves a pending approval
 
+@e2e exclude covered by ApprovalServiceTest::testApproveStampsTheDecisionAndAuditsIt and ::testApproveTransitionsAndRunsBypassed (phpunit) and ApprovalControllerTest::testReviewerApproves (phpunit): the Approval becomes approved with decidedBy and a decidedAt date, one approve entry is written to the audit trail, and the schedule runs through runNow with the gate bypassed. Group reviewers are the inbox's isReviewer and not driven here.
+
 - **GIVEN** a pending `Approval` for schedule S whose reviewer is user R (or group G)
 - **WHEN** R (or a member of group G) calls the approve endpoint for that `Approval`
 - **THEN** the `Approval` MUST become `status=approved` with `decidedAt`/`decidedBy`
@@ -410,7 +412,6 @@ Rows: `co-disable-dept` (hermiq matrix).
 
 #### Scenario: The organisation kill-switch wins over a department that is on
 
-@e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit)
 
 - **GIVEN** a department whose AI switch is on
 - **WHEN** an admin engages the organisation-wide kill-switch

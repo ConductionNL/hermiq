@@ -43,6 +43,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -52,10 +54,10 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Room creation, recording and owned-only renaming.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkSessionRoom
- * @uses   \OCA\Hermiq\Service\ObjectSaver
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkSessionRoom::class)]
+#[UsesClass(\OCA\Hermiq\Service\ObjectSaver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkRoomRecorder::class)]
 class TalkSessionRoomTest extends TestCase {
 
 	/**

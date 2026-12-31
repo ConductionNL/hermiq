@@ -26,14 +26,15 @@ namespace OCA\Hermiq\Tests\Unit\Service\NcNative;
 use DateTimeImmutable;
 use OCA\Hermiq\Service\NcNative\TaskReader;
 use OCP\Calendar\ICalendar;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The task rows an agent reads from the user's task lists.
- *
- * @covers \OCA\Hermiq\Service\NcNative\TaskReader
- * @uses   \OCA\Hermiq\Service\NcNative\TaskSource
  */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\TaskReader::class)]
+#[UsesClass(\OCA\Hermiq\Service\NcNative\TaskSource::class)]
 class TaskReaderTest extends TestCase {
 
 	/**

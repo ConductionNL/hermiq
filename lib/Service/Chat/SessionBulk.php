@@ -78,6 +78,7 @@ class SessionBulk {
 			return 'action must be one of: ' . implode(', ', self::BULK_ACTIONS);
 		}
 
+		// The uuids are a list of 1 to BULK_LIMIT strings with more than whitespace in them.
 		if (is_array($uuids) === false || $uuids === [] || count($uuids) > self::BULK_LIMIT) {
 			return 'uuids must name 1 to ' . self::BULK_LIMIT . ' sessions';
 		}

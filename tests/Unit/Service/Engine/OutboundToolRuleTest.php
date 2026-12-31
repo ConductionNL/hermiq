@@ -18,11 +18,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\OutboundToolRule;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\OutboundToolRule
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\OutboundToolRule::class)]
 class OutboundToolRuleTest extends TestCase {
 
 	/**

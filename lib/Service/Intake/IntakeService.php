@@ -70,6 +70,8 @@ use Throwable;
  *   trail — each a distinct single-responsibility collaborator.
  *
  * @spec openspec/specs/conversational-intake/spec.md
+ *
+ * @psalm-api Reached through IntakeServiceInterface, so psalm sees no caller of its public methods.
  */
 class IntakeService implements IntakeServiceInterface {
 
@@ -285,7 +287,7 @@ class IntakeService implements IntakeServiceInterface {
 	 *
 	 * @spec openspec/specs/conversational-intake/spec.md#scenario-the-deterministic-score-wins
 	 */
-	public function scoreEscalation(string $conversationId, ?array $deterministic, ?array $model = null): ?array {
+	public function scoreEscalation(string $conversationId, array|null $deterministic, array|null $model = null): array|null {
 		$conversation = $this->find(conversationId: $conversationId);
 		if ($conversation === null) {
 			return null;
@@ -656,24 +658,37 @@ class IntakeService implements IntakeServiceInterface {
 		}
 
 		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
-				continue;
+			if (self::isOpenConversationOf(object: $object, person: $person, subject: $subject) === true) {
+				return $object;
 			}
-
-			$data = $object->getObject();
-			if ([(string)($data['person'] ?? ''), (string)($data['subject'] ?? '')] !== [$person, $subject]) {
-				continue;
-			}
-
-			if ((string)($data['state'] ?? self::STATE_OPEN) !== self::STATE_OPEN) {
-				continue;
-			}
-
-			return $object;
-		}//end foreach
+		}
 
 		return null;
 	}//end openConversationFor()
+
+	/**
+	 * Whether an object is the open conversation of this person about this subject.
+	 *
+	 * @param mixed $object One object the register answered.
+	 * @param string $person The person.
+	 * @param string $subject The subject.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/conversational-intake/spec.md#requirement-one-conversation-must-span-the-channels-a-person-uses
+	 */
+	private static function isOpenConversationOf(mixed $object, string $person, string $subject): bool {
+		if (($object instanceof ObjectEntity) === false) {
+			return false;
+		}
+
+		$data = $object->getObject();
+		if ([(string)($data['person'] ?? ''), (string)($data['subject'] ?? '')] !== [$person, $subject]) {
+			return false;
+		}
+
+		return (string)($data['state'] ?? self::STATE_OPEN) === self::STATE_OPEN;
+	}//end isOpenConversationOf()
 
 	/**
 	 * Persist one conversation through OpenRegister's single write path.

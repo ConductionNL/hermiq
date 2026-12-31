@@ -26,15 +26,16 @@ use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\StreamYieldChannel;
 use OCA\Hermiq\Service\Engine\ToolCallReporter;
 use OCA\Hermiq\Service\Engine\ToolDispatch;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A dispatched tool call is streamed and traced from start to finish.
- *
- * @covers \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses   \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
 final class ToolCallReporterTest extends TestCase {
 	public function testStartAndFinishAreStreamedAndTraced(): void {
 		$dispatch = new ToolDispatch('search', ['q' => 'x']);

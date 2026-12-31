@@ -67,6 +67,8 @@ use Throwable;
  *   controller only guards and delegates.
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-skills-have-version-history-diff-and-rollback-mirroring-agent-versioning
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SkillVersionController extends Controller {
 

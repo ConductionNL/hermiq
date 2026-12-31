@@ -22,24 +22,26 @@ use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Llm\ProviderCallFailedException
- * @covers \OCA\Hermiq\Service\Llm\ProviderFactory
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicChatRun
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicMessageFormat
- * @uses   \OCA\Hermiq\Service\Llm\AnthropicToolLoop
- * @uses   \OCA\Hermiq\Service\Llm\BrokerHttpClient
- */
+#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
+#[CoversClass(\OCA\Hermiq\Service\Llm\ProviderFactory::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicChatRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicMessageFormat::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\AnthropicToolLoop::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
 class ProviderCallFailedTypingTest extends TestCase {
 
 	/**
@@ -95,7 +97,7 @@ class ProviderCallFailedTypingTest extends TestCase {
 		$factory = $this->factory(response: $response);
 		try {
 			if ($provider === 'anthropic') {
-				$factory->callAnthropicChat(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hallo')]);
+				$factory->callAnthropicChat(run: AnthropicChatArgs::request(credentialId: 'cred', model: 'claude-x', baseUrl: 'https://api.anthropic.com/v1', messageHistory: [LLPhantMessage::user('Hallo')]));
 			} else {
 				$factory->callFireworksChat(credentialId: 'cred', model: 'llama', baseUrl: 'https://api.fireworks.ai/inference/v1', messageHistory: [LLPhantMessage::user('Hallo')]);
 			}
@@ -143,9 +145,8 @@ class ProviderCallFailedTypingTest extends TestCase {
 	 * @param string               $message    The message prefix.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider statuses
 	 */
+	#[DataProvider('statuses')]
 	public function testEachHttpFailureIsTyped(string $provider, array $response, string $kind, ?int $retryAfter, bool $moves, string $message): void {
 		$failure = $this->failure(provider: $provider, response: $response);
 

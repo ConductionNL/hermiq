@@ -46,7 +46,7 @@
 			</p>
 		</div>
 		<template #actions>
-			<NcButton type="primary" @click="copy">
+			<NcButton variant="primary" @click="copy">
 				<template #icon>
 					<ContentCopy :size="20" />
 				</template>

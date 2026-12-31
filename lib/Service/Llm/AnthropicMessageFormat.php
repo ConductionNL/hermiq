@@ -127,35 +127,43 @@ final class AnthropicMessageFormat {
 				continue;
 			}
 
-			$schema = $function['parameters'] ?? null;
-			if (is_array($schema) === false) {
-				$schema = ['type' => 'object'];
-			}
-
-			if (isset($schema['type']) === false) {
-				$schema['type'] = 'object';
-			}
-
-			// Anthropic requires `input_schema.properties` to be a JSON object.
-			// An argument-less tool has an empty properties map, and PHP's
-			// json_encode emits an empty PHP array as `[]` (a JSON array), which
-			// Anthropic rejects with "Input should be an object". Force an empty
-			// stdClass so it serialises as `{}`.
-			// `isset()` is already false for a null properties, so an explicit
-			// `=== null` here would be unreachable.
-			if (isset($schema['properties']) === false || $schema['properties'] === []) {
-				$schema['properties'] = new stdClass();
-			}
-
 			$tools[] = [
 				'name' => (string)$function['name'],
 				'description' => (string)($function['description'] ?? ''),
-				'input_schema' => $schema,
+				'input_schema' => self::inputSchema(parameters: ($function['parameters'] ?? null)),
 			];
 		}//end foreach
 
 		return $tools;
 	}//end buildAnthropicTools()
+
+	/**
+	 * A tool's parameters as an Anthropic `input_schema`: an object schema whose
+	 * `properties` is always a JSON object.
+	 *
+	 * Anthropic requires `input_schema.properties` to be a JSON object. An
+	 * argument-less tool has an empty properties map, and PHP's json_encode emits
+	 * an empty PHP array as `[]` (a JSON array), which Anthropic rejects with
+	 * "Input should be an object". An empty stdClass serialises as `{}`.
+	 * A missing or null `properties` counts as empty.
+	 *
+	 * @param mixed $parameters The OpenAI-style `parameters` schema, or anything else.
+	 *
+	 * @return array<string, mixed> The input schema.
+	 */
+	private static function inputSchema(mixed $parameters): array {
+		$schema = ['type' => 'object'];
+		if (is_array($parameters) === true) {
+			$schema = $parameters;
+			$schema['type'] = ($schema['type'] ?? 'object');
+		}
+
+		if (($schema['properties'] ?? []) === []) {
+			$schema['properties'] = new stdClass();
+		}
+
+		return $schema;
+	}//end inputSchema()
 
 	/**
 	 * Parse an Anthropic Messages API response into the engine-facing shape.

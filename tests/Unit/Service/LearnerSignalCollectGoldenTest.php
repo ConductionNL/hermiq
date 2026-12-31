@@ -27,6 +27,8 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 use OCA\Hermiq\Service\LearnerSignalReader;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Random\Engine\Mt19937;
@@ -37,11 +39,11 @@ use Stringable;
 /**
  * Golden comparison of the learner signal collection.
  *
- * @covers \OCA\Hermiq\Service\LearnerSignalReader
- * @uses \OCA\Hermiq\Service\LearnerSignalScope
  *
  * @spec openspec/changes/ai-course-recommendations/tasks.md#task-2-5
  */
+#[CoversClass(\OCA\Hermiq\Service\LearnerSignalReader::class)]
+#[UsesClass(\OCA\Hermiq\Service\LearnerSignalScope::class)]
 class LearnerSignalCollectGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/learner-signal-collect.json';
@@ -82,7 +84,7 @@ class LearnerSignalCollectGoldenTest extends TestCase {
 
 			$reads = [];
 			$schema = '';
-			$objectService = $this->createMock(originalClassName: ObjectService::class);
+			$objectService = $this->createMock(type: ObjectService::class);
 			$objectService->method('setRegister')->willReturnCallback(
 				function (string $register) use (&$reads, $objectService): ObjectService {
 					$reads[] = 'register ' . $register;

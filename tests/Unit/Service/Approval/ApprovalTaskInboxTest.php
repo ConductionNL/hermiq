@@ -68,12 +68,12 @@ class ApprovalTaskInboxTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->container = $this->createMock(originalClassName: ContainerInterface::class);
-		$this->userManager = $this->createMock(originalClassName: IUserManager::class);
-		$this->groupManager = $this->createMock(originalClassName: IGroupManager::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->container = $this->createMock(type: ContainerInterface::class);
+		$this->userManager = $this->createMock(type: IUserManager::class);
+		$this->groupManager = $this->createMock(type: IGroupManager::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
-		$bob = $this->createMock(originalClassName: IUser::class);
+		$bob = $this->createMock(type: IUser::class);
 		$this->userManager->method('get')->willReturnCallback(
 			static function (string $uid) use ($bob): ?IUser {
 				if ($uid === 'bob') {
@@ -127,7 +127,7 @@ class ApprovalTaskInboxTest extends TestCase {
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	public function testAssignedThenPooledMirrorTasks(): void {
-		$service = $this->createMock(originalClassName: TaskInboxService::class);
+		$service = $this->createMock(type: TaskInboxService::class);
 		$asked = [];
 		$service->method('inbox')->willReturnCallback(
 			function (TaskInboxCriteria $criteria, ?TaskInboxPage $page) use (&$asked): array {
@@ -176,7 +176,7 @@ class ApprovalTaskInboxTest extends TestCase {
 		}
 
 		$offsets = [];
-		$service = $this->createMock(originalClassName: TaskInboxService::class);
+		$service = $this->createMock(type: TaskInboxService::class);
 		$service->method('inbox')->willReturnCallback(
 			function (TaskInboxCriteria $criteria, ?TaskInboxPage $page) use ($full, &$offsets): array {
 				if ($criteria->scope !== TaskInboxCriteria::SCOPE_ASSIGNED) {
@@ -214,7 +214,7 @@ class ApprovalTaskInboxTest extends TestCase {
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-inbox-reads-pending-work-from-the-openregister-task-inbox
 	 */
 	public function testAThrowingTaskInboxIsUnreadable(): void {
-		$service = $this->createMock(originalClassName: TaskInboxService::class);
+		$service = $this->createMock(type: TaskInboxService::class);
 		$service->method('inbox')->willThrowException(new RuntimeException(message: 'db down'));
 		$this->container->method('get')->willReturn($service);
 		$this->logger->expects($this->once())->method('warning')->with($this->stringContains(string: 'db down'));
@@ -252,7 +252,7 @@ class ApprovalTaskInboxTest extends TestCase {
 	 */
 	public function testAnUnknownUserHasNoGroups(): void {
 		$groups = [];
-		$service = $this->createMock(originalClassName: TaskInboxService::class);
+		$service = $this->createMock(type: TaskInboxService::class);
 		$service->method('inbox')->willReturnCallback(
 			function (TaskInboxCriteria $criteria) use (&$groups): array {
 				$groups[] = $criteria->groupIds;

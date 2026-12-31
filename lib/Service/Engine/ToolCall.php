@@ -42,4 +42,27 @@ final class ToolCall {
 		public readonly array $arguments,
 	) {
 	}//end __construct()
+	/**
+	 * The `confirm`-classified call's idempotency/authorization key (design.md
+	 * Decision 4): a stable hash of the agent, tool and key-sorted arguments, so
+	 * an argument-identical retry resolves to the same correlationId whatever
+	 * PHP's array key order.
+	 *
+	 * @param string $agentId The acting agent's UUID.
+	 *
+	 * @return string A sha256 hex digest.
+	 *
+	 * @spec openspec/specs/agent-guardrails/spec.md#requirement-a-confirm-classified-tool-call-reuses-the-existing-human-approval-gate
+	 */
+	public function correlationId(string $agentId): string {
+		$sorted = $this->arguments;
+		ksort($sorted);
+
+		$encoded = json_encode([$agentId, $this->toolId, $sorted], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+		if (is_string($encoded) === false) {
+			$encoded = $agentId . '|' . $this->toolId;
+		}
+
+		return hash('sha256', $encoded);
+	}//end correlationId()
 }//end class

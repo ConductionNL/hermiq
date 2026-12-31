@@ -32,6 +32,7 @@ Acceptance criteria:
 
 - [ ] Prove no conversation state crosses turns, using a distinctive token
   - 2026-11-29: routing is proven against the stub CLI (another conversation never reaches the first one's process, a hit is not re-sent earlier turns: `pool.test.js`, `runner.pool.test.js`); the canary proof needs the real `claude` binary and a Claude subscription token, so it stays open for a live run.
+  - 2026-12-27: the stub-level proof is in: a distinctive token in one conversation never reaches another conversation's process or answer (`pool.test.js`). The task stays open for the live canary run.
 - [x] Invalidate an agent's pooled processes when its grants change, immediately — not at idle reap
   - 2026-11-29: `AgentPoolInvalidationListener` (agent update that changes `tools`, or agent delete) → `CliPoolInvalidator` → runner `POST /pool/invalidate` with the agent's hashed tag, which reaps its processes busy or not; every pooled turn sends that tag as `poolAgent` (`AgentPoolInvalidationListenerTest`, `CliPoolInvalidatorTest`, `pool.test.js`).
 - [x] Reap a process on repeated `api_retry` with `error_status: 401`
@@ -47,6 +48,7 @@ Acceptance criteria:
 ## 3. Measure
 
 - [ ] Measure request-start → first MCP packet, before and after, same instance, same prompt
+  - 2026-12-26: `scripts/measure-mcp-gap.js` reads the gap from the Apache access log (the LogFormat with millisecond start times is in its header), compares a cold and a pooled run, and with the runner's saved `GET /pool` answer refuses to call a difference an improvement when the hit rate is 0 (`tests/measure-mcp-gap.spec.js`). The run itself, on an instance with a real CLI credential, is still open.
 - [x] Expose the pool hit rate
   - 2026-11-29: runner `GET /pool` (AppAPI-authenticated) returns hits, spawns, cold, fallbacks, reaps by reason, live processes and the hit rate (0 when nothing hit); every `/run` answer and log line names how it was served (`pool=hit|spawn|cold|fallback`).
 - [ ] Report the result even if it disappoints

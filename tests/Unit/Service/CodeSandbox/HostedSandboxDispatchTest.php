@@ -16,16 +16,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\CodeSandbox;
 use OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException;
 use OCA\Hermiq\Service\CodeSandbox\HostedSandboxDispatch;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\HostedSandboxDispatch
- * @uses   \OCA\Hermiq\Support\FleetAppId
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\HostedSandboxDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException::class)]
 class HostedSandboxDispatchTest extends TestCase {
 
 	/**

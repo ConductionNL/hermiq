@@ -33,9 +33,12 @@ including its mobile apps, without shipping or modifying client code.
 
 #### Scenario: A user converses with an agent from Talk
 
+@e2e exclude answering in a Talk room needs a running Talk with the bot enabled, which no committed Playwright fixture provisions; covered by tests/Unit/Service/Talk/TalkTurnServiceTest.php::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (a turn from a room runs as the speaker, is recorded as typed in Talk and the answer is posted into that room under the room's agent) (phpunit)
+
 - GIVEN an agent opted in to Talk and a room where the Hermiq bot is enabled
 - WHEN a user addresses the agent in that room
 - THEN the system MUST answer in that room using Talk's normal message rendering
+- @e2e exclude driving Talk's own client is outside this suite; the turn and its answer in the room are covered by TalkTurnServiceTest::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (phpunit)
 
 ### Requirement: Agent output delivered to Talk can be replied to
 
@@ -43,6 +46,8 @@ The system MUST bind a run's session to the Talk room its output was delivered i
 reply in that room continues that session rather than starting an empty one.
 
 #### Scenario: A cron report is answered from a phone
+
+@e2e exclude needs a running Talk and a scheduled run delivering into a room; covered by tests/Unit/Service/Talk/TalkTurnMirrorTest.php::testASessionWithARoomQueuesTheMirror (a session bound to a room queues the mirror of its question and answer) and tests/Unit/Service/Talk/TalkTurnServiceTest.php::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (a reply in the room runs a turn on the bound conversation) (phpunit)
 
 - GIVEN a scheduled agent run whose report was delivered to a Talk room
 - WHEN a user replies in that room asking a follow-up
@@ -55,6 +60,8 @@ message produces a turn, and MUST behave exactly as it did before this feature w
 absent or the bot is not enabled.
 
 #### Scenario: Talk is not installed
+
+@e2e exclude covered by tests/Unit/Service/Talk/TalkBotInstallerTest.php::testInstallWithoutTalkOrWithARefusalIsFalse and tests/Unit/Service/Talk/TalkBridgeStatusTest.php::testTalkAbsentStillDescribes and tests/Unit/Service/Talk/TalkSessionRoomTest.php::testWithoutTalkNoRoomIsAttempted and tests/Unit/Service/DeliveryServiceTest.php::testTalkAbsentFallsBackToNotification (phpunit)
 
 - GIVEN an instance without Talk
 - WHEN Hermiq boots, runs scheduled agents and renders its settings
@@ -166,6 +173,8 @@ visible but latency and MUST NOT hold the sender's request.
 
 #### Scenario: Post-flush execution answers without a cron tick
 
+@e2e exclude covered by tests/Unit/Service/Talk/TalkTurnDispatcherInstantTest.php::testWithoutARunnerTheTurnRunsAfterTheResponse and tests/Unit/Service/Talk/TalkTurnDispatcherInstantTest.php::testThePostResponseRunnerRunsTheWorkAndContainsFailures (phpunit)
+
 - **GIVEN** no triggerable provider is registered and the runtime supports
   post-response execution
 - **WHEN** an addressed message is handed off
@@ -213,7 +222,7 @@ binding rather than assuming a single result.
 - **WHEN** a participant sends an addressed message in that room
 - **THEN** the turn MUST be appended to that same conversation
 - **AND** the answer MUST be posted back into that room
-@e2e Live Talk round-trip: send a message in a bound room and assert the agent's answer appears in the same room and the turn is appended to the bound conversation.
+@e2e exclude a live Talk round-trip needs a running Talk with the bot enabled, which no committed Playwright fixture provisions; covered by tests/Unit/Service/Talk/TalkTurnServiceTest.php::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (the turn runs on the bound conversation as the speaker and the answer is posted into the same room) and tests/Unit/Service/Talk/TalkRoomBindingPerAgentTest.php::testEachAgentFindsItsOwnSession (a room token resolves to the session bound to it) (phpunit)
 
 #### Scenario: First contact opens and binds a session
 
@@ -221,7 +230,7 @@ binding rather than assuming a single result.
 - **WHEN** a participant addresses the agent
 - **THEN** a new conversation MUST be created and bound to that room's token
 - **AND** subsequent messages in the room MUST resolve to that same conversation
-@e2e Live Talk round-trip: first message in an unbound room, then a second message, asserting both land on one conversation.
+@e2e exclude covered by TalkRoomBindingTest::testOpeningASessionForARoomStoresItBoundWithTheRoster and TalkRoomBindingLookupTest (phpunit)
 
 #### Scenario: Duplicate bindings resolve deterministically
 
@@ -333,6 +342,8 @@ in a given room without inspecting the database.
 - **GIVEN** an instance without spreed
 - **WHEN** an administrator opens Hermiq's admin settings
 - **THEN** the page MUST render without error and MUST indicate Talk is unavailable
+
+@e2e exclude covered by TalkBridgeStatusTest::testTalkAbsentStillDescribes (phpunit)
 
 ## User Stories
 

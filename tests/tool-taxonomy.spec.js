@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * The tool-id parser behind the grant matrix.
  *
  * 🔴 This test exists because the parser was wrong on 35 of the 87 undeclared

@@ -34,19 +34,19 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\ApprovalService
- * @uses   \OCA\Hermiq\Service\Approval\ApprovalTarget
- * @uses   \OCA\Hermiq\Service\Approval\ApprovalDecision
- * @uses   \OCA\Hermiq\Service\Approval\DraftRelease
- * @uses   \OCA\Hermiq\Service\Approval\QuestionAnswer
- */
+#[CoversClass(\OCA\Hermiq\Service\ApprovalService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\ApprovalTarget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\ApprovalDecision::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\DraftRelease::class)]
+#[UsesClass(\OCA\Hermiq\Service\Approval\QuestionAnswer::class)]
 final class ApprovalServiceCoverageTest extends TestCase {
 
 	/**

@@ -22,13 +22,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ToolRefusals;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for the approval-gate verdict and the refusal envelope encoding.
- *
- * @covers \OCA\Hermiq\Service\Engine\ToolRefusals
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
 class ToolRefusalsVerdictTest extends TestCase {
 
 	/**

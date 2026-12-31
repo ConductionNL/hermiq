@@ -55,7 +55,7 @@ class SeedModelPoliciesTest extends TestCase {
 	 * @return ContainerInterface
 	 */
 	private function container(OrganisationModelPolicyService $policyService, array $orgUuids): ContainerInterface {
-		$orgMapper = $this->createMock(originalClassName: OrganisationMapper::class);
+		$orgMapper = $this->createMock(type: OrganisationMapper::class);
 		$orgs = array_map(
 			callback: function (string $uuid) {
 				// Real entity, not a mock: the real Organisation resolves
@@ -68,7 +68,7 @@ class SeedModelPoliciesTest extends TestCase {
 		);
 		$orgMapper->method('findAll')->willReturn($orgs);
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			callback: function (string $class) use ($policyService, $orgMapper) {
 				return match ($class) {
@@ -92,7 +92,7 @@ class SeedModelPoliciesTest extends TestCase {
 	 * @spec openspec/changes/tenant-model-policy/tasks.md#task-9-seed-data
 	 */
 	public function testSeedsBothPoliciesWithObjectShapedDefaultModel(): void {
-		$policyService = $this->createMock(originalClassName: OrganisationModelPolicyService::class);
+		$policyService = $this->createMock(type: OrganisationModelPolicyService::class);
 		$policyService->method('getForOrganisation')->willReturn(null);
 
 		$upserted = [];
@@ -105,10 +105,10 @@ class SeedModelPoliciesTest extends TestCase {
 
 		$step = new SeedModelPolicies(
 			container: $this->container(policyService: $policyService, orgUuids: ['org-a']),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 
-		$step->run(output: $this->createMock(originalClassName: IOutput::class));
+		$step->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertCount(2, $upserted, 'Instance default + sample org policy must both be created.');
 
@@ -138,7 +138,7 @@ class SeedModelPoliciesTest extends TestCase {
 	 * @spec openspec/changes/tenant-model-policy/tasks.md#task-9-seed-data
 	 */
 	public function testDefersSampleOrgPolicyWhenNoOrganisationExists(): void {
-		$policyService = $this->createMock(originalClassName: OrganisationModelPolicyService::class);
+		$policyService = $this->createMock(type: OrganisationModelPolicyService::class);
 		$policyService->method('getForOrganisation')->willReturn(null);
 
 		$organisations = [];
@@ -151,10 +151,10 @@ class SeedModelPoliciesTest extends TestCase {
 
 		$step = new SeedModelPolicies(
 			container: $this->container(policyService: $policyService, orgUuids: []),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 
-		$step->run(output: $this->createMock(originalClassName: IOutput::class));
+		$step->run(output: $this->createMock(type: IOutput::class));
 
 		$this->assertSame([''], $organisations, 'Only the instance default may be seeded.');
 
@@ -168,16 +168,16 @@ class SeedModelPoliciesTest extends TestCase {
 	 * @spec openspec/changes/tenant-model-policy/tasks.md#task-9-seed-data
 	 */
 	public function testNeverOverwritesAnExistingPolicy(): void {
-		$policyService = $this->createMock(originalClassName: OrganisationModelPolicyService::class);
+		$policyService = $this->createMock(type: OrganisationModelPolicyService::class);
 		$policyService->method('getForOrganisation')->willReturn(new ObjectEntity());
 		$policyService->expects($this->never())->method('upsertForOrganisation');
 
 		$step = new SeedModelPolicies(
 			container: $this->container(policyService: $policyService, orgUuids: ['org-a']),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 		);
 
-		$step->run(output: $this->createMock(originalClassName: IOutput::class));
+		$step->run(output: $this->createMock(type: IOutput::class));
 
 	}//end testNeverOverwritesAnExistingPolicy()
 }//end class

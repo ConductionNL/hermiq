@@ -48,6 +48,8 @@ use Throwable;
  * Copies an eval dataset template for one of the caller's agents.
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-ready-made-bias-test-set-can-be-used-for-an-agent-req-biaseval-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class EvalTemplateController extends Controller {
 

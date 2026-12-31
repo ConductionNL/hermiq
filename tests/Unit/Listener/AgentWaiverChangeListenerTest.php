@@ -34,6 +34,7 @@ use OCA\OpenRegister\Event\ObjectUpdatedEvent;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -43,11 +44,11 @@ use RuntimeException;
  * A waiver written through OpenRegister's generic objects API is audited,
  * on a draft agent too.
  *
- * @covers \OCA\Hermiq\Listener\AgentWaiverChangeListener
- * @covers \OCA\Hermiq\Service\Agent\GrantWaiverAudit
  *
  * @spec openspec/specs/agent-capability-reach/spec.md#requirement-waiving-approval-is-recorded-as-a-distinct-audited-event
  */
+#[CoversClass(\OCA\Hermiq\Listener\AgentWaiverChangeListener::class)]
+#[CoversClass(\OCA\Hermiq\Service\Agent\GrantWaiverAudit::class)]
 class AgentWaiverChangeListenerTest extends TestCase {
 
 	private const WAIVED = 'hermiq.sendMail' . ToolGrantResolver::WAIVER_FRAGMENT;

@@ -24,15 +24,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\Chat;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
 use OCA\Hermiq\Service\Chat\SessionPendingApprovals;
 use OCA\Hermiq\Service\ToolAccessRequestService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for SessionPendingApprovals.
  *
- * @covers \OCA\Hermiq\Service\Chat\SessionPendingApprovals
  *
  * @spec openspec/changes/session-about-a-subject/specs/session-surface/spec.md#requirement-a-sessions-messages-come-with-the-approvals-waiting-on-its-owner
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionPendingApprovals::class)]
 class SessionPendingApprovalsTest extends TestCase {
 
 	/**

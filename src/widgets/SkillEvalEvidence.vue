@@ -107,7 +107,7 @@
 							trackBy="value"
 							:placeholder="t('hermiq', 'Select an agent')" />
 						<NcButton
-							type="primary"
+							variant="primary"
 							:disabled="running || !selectedDataset || !selectedAgent"
 							@click="runPaired">
 							<template v-if="running" #icon>

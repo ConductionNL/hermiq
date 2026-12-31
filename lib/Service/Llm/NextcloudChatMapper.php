@@ -50,6 +50,37 @@ class NextcloudChatMapper {
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
 	 */
 	public function splitHistory(array $messageHistory): array {
+		['system' => $system, 'turns' => $turns] = $this->readMessages(messageHistory: $messageHistory);
+
+		$input = '';
+		$last = end($turns);
+		if ($this->isUserTurn(turn: $last) === true) {
+			array_pop($turns);
+			$input = $last['content'];
+		}
+
+		// The engine stores the user's turn before it builds the history, then appends
+		// the same turn again, so it arrives twice. Send it once, as `input`.
+		$previous = end($turns);
+		if ($this->isUserTurn(turn: $previous) === true && $previous['content'] === $input) {
+			array_pop($turns);
+		}
+
+		return [
+			'system' => implode("\n\n", $system),
+			'input' => $input,
+			'history' => array_map(fn (array $turn): string => $this->encode(value: $turn), $turns),
+		];
+	}//end splitHistory()
+
+	/**
+	 * Split the messages into system texts and role/content turns.
+	 *
+	 * @param array $messageHistory LLPhant messages.
+	 *
+	 * @return array{system: list<string>, turns: list<array{role: string, content: string}>}
+	 */
+	private function readMessages(array $messageHistory): array {
 		$system = [];
 		$turns = [];
 		foreach ($messageHistory as $message) {
@@ -67,26 +98,19 @@ class NextcloudChatMapper {
 			$turns[] = ['role' => $role, 'content' => $content];
 		}
 
-		$input = '';
-		$last = end($turns);
-		if ($last !== false && $last['role'] === 'user') {
-			array_pop($turns);
-			$input = $last['content'];
-		}
+		return ['system' => $system, 'turns' => $turns];
+	}//end readMessages()
 
-		// The engine stores the user's turn before it builds the history, then appends
-		// the same turn again, so it arrives twice. Send it once, as `input`.
-		$previous = end($turns);
-		if ($previous !== false && $previous['role'] === 'user' && $previous['content'] === $input) {
-			array_pop($turns);
-		}
-
-		return [
-			'system' => implode("\n\n", $system),
-			'input' => $input,
-			'history' => array_map(fn (array $turn): string => $this->encode(value: $turn), $turns),
-		];
-	}//end splitHistory()
+	/**
+	 * Whether a turn (or the `false` end() gives for none) is a user turn.
+	 *
+	 * @param array{role: string, content: string}|false $turn The turn.
+	 *
+	 * @return bool True for a user turn.
+	 */
+	private function isUserTurn(array|false $turn): bool {
+		return $turn !== false && $turn['role'] === 'user';
+	}//end isUserTurn()
 
 	/**
 	 * Map OpenAI-style function definitions onto the chatwithtools `tools` JSON.
@@ -104,19 +128,7 @@ class NextcloudChatMapper {
 				continue;
 			}
 
-			$schema = $function['parameters'] ?? null;
-			if (is_array($schema) === false) {
-				$schema = ['type' => 'object'];
-			}
-
-			if (isset($schema['type']) === false) {
-				$schema['type'] = 'object';
-			}
-
-			// An empty PHP array encodes as a JSON list; the schema needs an object.
-			if (isset($schema['properties']) === false || $schema['properties'] === []) {
-				$schema['properties'] = new stdClass();
-			}
+			$schema = $this->schemaOf(raw: ($function['parameters'] ?? null));
 
 			$tools[] = [
 				'type' => 'function',
@@ -132,6 +144,31 @@ class NextcloudChatMapper {
 	}//end buildTools()
 
 	/**
+	 * A function's parameter schema, always an object schema.
+	 *
+	 * @param mixed $raw The declared `parameters` value.
+	 *
+	 * @return array The schema with a type and a properties object.
+	 */
+	private function schemaOf(mixed $raw): array {
+		$schema = $raw;
+		if (is_array($schema) === false) {
+			$schema = ['type' => 'object'];
+		}
+
+		if (isset($schema['type']) === false) {
+			$schema['type'] = 'object';
+		}
+
+		// An empty PHP array encodes as a JSON list; the schema needs an object.
+		if (isset($schema['properties']) === false || $schema['properties'] === []) {
+			$schema['properties'] = new stdClass();
+		}
+
+		return $schema;
+	}//end schemaOf()
+
+	/**
 	 * Parse the chatwithtools `tool_calls` output: `[{id, name, args}]`.
 	 *
 	 * @param mixed $raw The output slot value.
@@ -141,6 +178,26 @@ class NextcloudChatMapper {
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
 	 */
 	public function parseToolCalls(mixed $raw): array {
+		$calls = [];
+		foreach (self::decodedList(raw: $raw) as $call) {
+			if (is_array($call) === true && isset($call['name']) === true) {
+				$calls[] = ['id' => (string)($call['id'] ?? ''), 'name' => (string)$call['name'], 'args' => self::argsOf(call: $call)];
+			}
+		}
+
+		return $calls;
+	}//end parseToolCalls()
+
+	/**
+	 * A JSON text decoded to an array, or [] when it is blank, not text or not a JSON array.
+	 *
+	 * @param mixed $raw The raw value.
+	 *
+	 * @return array<mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 */
+	private static function decodedList(mixed $raw): array {
 		if (is_string($raw) === false || trim($raw) === '') {
 			return [];
 		}
@@ -150,26 +207,30 @@ class NextcloudChatMapper {
 			return [];
 		}
 
-		$calls = [];
-		foreach ($decoded as $call) {
-			if (is_array($call) === false || isset($call['name']) === false) {
-				continue;
-			}
+		return $decoded;
+	}//end decodedList()
 
-			$args = ($call['args'] ?? ($call['arguments'] ?? []));
-			if (is_string($args) === true) {
-				$args = json_decode($args, true);
-			}
-
-			if (is_array($args) === false) {
-				$args = [];
-			}
-
-			$calls[] = ['id' => (string)($call['id'] ?? ''), 'name' => (string)$call['name'], 'args' => $args];
+	/**
+	 * A call's arguments (`args` or `arguments`, as an array or JSON text); [] when unreadable.
+	 *
+	 * @param array<string, mixed> $call One raw tool call.
+	 *
+	 * @return array<mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 */
+	private static function argsOf(array $call): array {
+		$args = ($call['args'] ?? ($call['arguments'] ?? []));
+		if (is_string($args) === true) {
+			$args = json_decode($args, true);
 		}
 
-		return $calls;
-	}//end parseToolCalls()
+		if (is_array($args) === false) {
+			return [];
+		}
+
+		return $args;
+	}//end argsOf()
 
 	/**
 	 * JSON-encode one value.

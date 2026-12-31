@@ -300,7 +300,7 @@ final class GitHubTemplatePushEngineTest extends TestCase {
 			}//end request()
 		};
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('has')->willReturnCallback(static fn (string $id): bool => $id === FederatedConfigService::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($engine, $broker): object {

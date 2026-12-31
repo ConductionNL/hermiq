@@ -80,6 +80,8 @@ class SkillServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-capability-profile/tasks.md#task-4-1
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-a-skill-is-installed-onto-an-agent
 	 */
 	public function testInstallOnAgentSyncsBothDirections(): void {
 		$skill = $this->skill(['name' => 'Gap report', 'installedOn' => []]);
@@ -454,6 +456,46 @@ class SkillServiceTest extends TestCase {
 	}//end testUpdateSkillKeepsStoredFieldsOfAPartialPayload()
 
 	/**
+	 * A skill installed on an agent and published to GitHub keeps both after an edit of its body alone:
+	 * only the surfaced fields are replaced, never the install join or the provenance.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skills-catalog/spec.md#scenario-editing-preserves-fields-the-form-does-not-surface
+	 */
+	public function testEditingTheBodyKeepsTheInstallAndTheProvenance(): void {
+		$skill = $this->skill(
+			[
+				'name' => 'a-skill',
+				'body' => 'old body',
+				'installedOn' => ['agent-uuid'],
+				'githubOwner' => 'acme',
+				'githubRepo' => 'skills',
+				'publishedAt' => '2026-12-01T10:00:00+00:00',
+			]
+		);
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('find')->willReturn($skill);
+		$saved = [];
+		$objectService->method('saveObject')->willReturnCallback(
+			function (array $object, ObjectSaveOptions $options = new ObjectSaveOptions()) use (&$saved): ObjectEntity {
+				$saved = $object;
+				$entity = new ObjectEntity();
+				$entity->setUuid((string)$options->uuid);
+				$entity->setObject($object);
+				return $entity;
+			}
+		);
+
+		$service = new SkillService($objectService, $this->createMock(SkillSerializer::class), new SkillMaturityService($objectService), new NullLogger());
+		$service->updateSkill(skillId: 'skill-uuid', data: ['body' => 'new body']);
+
+		$this->assertSame('new body', $saved['body']);
+		$this->assertSame(['agent-uuid'], $saved['installedOn'], 'The install association survives the edit.');
+		$this->assertSame(['acme', 'skills', '2026-12-01T10:00:00+00:00'], [$saved['githubOwner'], $saved['githubRepo'], $saved['publishedAt']], 'The provenance survives the edit.');
+	}//end testEditingTheBodyKeepsTheInstallAndTheProvenance()
+
+	/**
 	 * The publish-time file selection ships `learnings.md` and STRIPS
 	 * `learning-candidates.md` — the ONE selection both publish routes (GitHub
 	 * primary and the OpenConnector secondary via `exportSkill()`) use; the
@@ -501,6 +543,8 @@ class SkillServiceTest extends TestCase {
 		$this->assertContains('learnings.md', $names, 'A skill\'s vetted experience travels with it (ADR-068 §3).');
 		$this->assertContains('references/exemption-grounds.md', $names);
 		$this->assertNotContains('learning-candidates.md', $names, 'Unvetted observations never leave the instance.');
+		// Each file keeps its content.
+		$this->assertSame(expected: '# Learnings', actual: array_column($selection, 'content', 'name')['learnings.md']);
 
 		// Fidelity: the exported package's frontmatter/body round-trip byte-for-byte
 		// — the selection changed WHICH files ship, never how content serializes.

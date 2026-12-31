@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -10,6 +10,7 @@
  *
  * The agent is seeded through the API under TEST_PREFIX and removed afterwards.
  */
+
 import type { SeededObject } from './_fixtures.ts'
 
 import { expect, test } from '@playwright/test'

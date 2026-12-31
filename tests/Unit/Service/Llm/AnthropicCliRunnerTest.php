@@ -40,8 +40,12 @@ namespace OCA\AppAPI {
 namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 
 	use LLPhant\Chat\Message as LLPhantMessage;
+
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 	use OCA\Hermiq\Service\Credential\CredentialScopeResolver;
 	use OCA\Hermiq\Service\Llm\AnthropicCliRunner;
+	use OCA\Hermiq\Service\Llm\CliPoolInvalidator;
+	use OCA\Hermiq\Service\Llm\CliTurn;
 	use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 	use OCA\Hermiq\Service\Llm\ProviderFactory;
 	use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
@@ -209,13 +213,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		 * @return string The answer.
 		 */
 		private function turn(ProviderFactory $factory): string {
-			return $factory->callAnthropicChat(
+			return $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: 'cred-1',
 				model: 'claude-sonnet',
 				baseUrl: 'https://api.anthropic.com/v1',
 				messageHistory: [LLPhantMessage::system('Be brief.'), LLPhantMessage::user(''), LLPhantMessage::user('Hello')],
 				executionMode: 'cli'
-			);
+			));
 		}//end turn()
 
 		/**
@@ -575,5 +579,47 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 			$this->callPrivate($runner, 'assertPersonalScopeCredential', ['00000000-0000-0000-0000-000000000000']);
 
 		}//end testCliFailsClosedWithoutACredentialResolver()
+
+		/**
+		 * A warm-up asks the runner for the pooled process only: no messages, the
+		 * first turn's token, MCP config and pool key, the warm-only flag and a short timeout.
+		 *
+		 * @return void
+		 *
+		 * @spec openspec/changes/warm-start-and-cli-step-visibility/specs/warm-start-and-cli-step-visibility/spec.md#requirement-the-cli-process-is-warmed-before-the-first-question-not-by-it
+		 */
+		public function testAWarmUpAsksForThePooledProcessOnly(): void {
+			$runner = new AnthropicCliRunner(null, null, $this->container(), $this->createMock(type: LoggerInterface::class), 600, 30);
+			$turn = new CliTurn(model: 'claude-sonnet', agentId: 'agent-1');
+			$turn->uid = 'alice';
+			$turn->poolKey = 'pool-1';
+			$turn->runToken = 'run-1';
+			$turn->mcpConfig = ['mcpServers' => []];
+
+			$runner->warm(turn: $turn, token: 'token-1');
+
+			$this->assertSame(
+				expected: [[
+					'hermiq-llm-runner',
+					'/run',
+					'alice',
+					'POST',
+					[
+						'provider' => 'anthropic',
+						'model' => 'claude-sonnet',
+						'messages' => [],
+						'credentialEnv' => ['CLAUDE_CODE_OAUTH_TOKEN' => 'token-1'],
+						'mcpConfig' => ['mcpServers' => []],
+						'runToken' => 'run-1',
+						'poolKey' => 'pool-1',
+						'poolAgent' => CliPoolInvalidator::agentTag(agentId: 'agent-1'),
+						'poolLifetimeSeconds' => 600,
+						'warmOnly' => true,
+					],
+					['timeout' => 10],
+				]],
+				actual: $this->requests
+			);
+		}//end testAWarmUpAsksForThePooledProcessOnly()
 	}//end class
 }

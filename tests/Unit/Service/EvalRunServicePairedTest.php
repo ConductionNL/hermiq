@@ -40,6 +40,7 @@ use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -329,10 +330,10 @@ class EvalRunServicePairedTest extends TestCase {
 	 *
 	 * @return ScheduleService
 	 */
-	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a'): ScheduleService {
+	private function scheduleService(array &$overrides, string $markerSkill = 'skill-a', bool $engaged = false): ScheduleService {
 		$schedule = $this->createMock(ScheduleService::class);
-		$schedule->method('isOrganisationEngaged')->willReturn(false);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('isOrganisationEngaged')->willReturn($engaged);
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (
 				string $owner,
 				string $agentId,
@@ -351,7 +352,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'plain output';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 10, 'completionTokens' => 5]);
 		$schedule->method('getLastRunSkillsUsed')->willReturnCallback(
 			static function () use (&$overrides): array {
@@ -554,7 +555,7 @@ class EvalRunServicePairedTest extends TestCase {
 		if ($scenario['infra'] === true) {
 			$schedule = $this->createMock(ScheduleService::class);
 			$schedule->method('isOrganisationEngaged')->willReturn(false);
-			$schedule->method('runAgentAsOwner')->willReturnCallback(
+			$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 				function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null) use (&$overrides): string {
 					$overrides[] = $skillSetOverride;
 					if ($prompt === 'a' && in_array('skill-b', ($skillSetOverride ?? []), true) === false) {
@@ -563,7 +564,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 					return in_array('skill-a', ($skillSetOverride ?? []), true) === true ? 'output MARKER' : 'plain output';
 				}
-			);
+			));
 			$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 7, 'completionTokens' => 3]);
 			$schedule->method('getLastRunSkillsUsed')->willReturnCallback(
 				static function () use (&$overrides): array {
@@ -628,6 +629,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * records the exposed skill uuids as skillsUsed.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-both-halves-tokens-land-in-one-budget-sum
 	 */
 	public function testJointPairedRunRecordsBothHalvesAndDelta(): void {
 		$overrides = [];
@@ -693,6 +696,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * skill) and both skillResults entries share the same joint numbers.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-joint-mode-yields-a-joint-delta-for-multiple-linked-skills
 	 */
 	public function testJointModeTwoSkillsShareJointNumbers(): void {
 		$overrides = [];
@@ -736,6 +741,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * halves' tokens land in the ONE budget sum; l5 carries mode per-skill.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-per-skill-halves-all-land-in-one-budget-sum
 	 */
 	public function testPerSkillModeRunsOneWithoutHalfPerSkill(): void {
 		$overrides = [];
@@ -810,6 +817,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * object is never written at all.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-completing-a-paired-run-stamps-l5-on-the-linked-skill
 	 */
 	public function testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward(): void {
 		$skillPayload = [
@@ -869,6 +878,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * written, and NO l5 evidence lands (failed runs write nothing).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-crash-between-halves-never-strips-the-agent
 	 */
 	public function testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence(): void {
 		$overrides = [];
@@ -876,7 +887,7 @@ class EvalRunServicePairedTest extends TestCase {
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (
 				string $owner,
 				string $agentId,
@@ -895,7 +906,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'output MARKER';
 			}
-		);
+		));
 
 		$objectService = new RecordingObjectService(
 			objects: [
@@ -924,6 +935,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * A gate-blocked paired run executes neither half and writes no evidence.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-blocked-paired-run-executes-neither-half
 	 */
 	public function testGateBlockedPairedRunExecutesNeitherHalf(): void {
 		$overrides = [];
@@ -946,6 +959,37 @@ class EvalRunServicePairedTest extends TestCase {
 		$this->assertCount(0, $objectService->savesFor('agentskill'));
 
 	}//end testGateBlockedPairedRunExecutesNeitherHalf()
+
+	/**
+	 * A paired run the kill-switch blocks executes neither half and leaves every
+	 * linked skill's evidence unchanged (scenario "A gate-blocked run writes no evidence").
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-gate-blocked-run-writes-no-evidence
+	 */
+	public function testKillSwitchBlockedPairedRunWritesNoEvidence(): void {
+		$overrides = [];
+		$schedule = $this->scheduleService($overrides, engaged: true);
+
+		$budget = $this->createMock(BudgetService::class);
+		$budget->expects($this->never())->method('isBlocked');
+
+		$objectService = new RecordingObjectService(
+			objects: [
+				'agent-uuid' => $this->entity('agent-uuid', ['name' => 'demo-agent', 'skillInstalls' => []]),
+			]
+		);
+		$service = $this->service(objectService: $objectService, schedule: $schedule, budget: $budget);
+
+		$result = $service->run($this->dataset($this->cases(2), skillRefs: ['skill-a', 'skill-b']), $this->agent(), baseline: true);
+
+		$this->assertSame('blocked_killswitch', $result['status']);
+		$this->assertCount(0, $overrides);
+		$this->assertCount(0, $objectService->savesFor('agentskill'));
+		$this->assertCount(0, $objectService->savesFor('agent'));
+
+	}//end testKillSwitchBlockedPairedRunWritesNoEvidence()
 
 	/**
 	 * Baseline mode on a dataset without linked skills is rejected before any
@@ -975,6 +1019,8 @@ class EvalRunServicePairedTest extends TestCase {
 	 * run at 0.90 vs a paired with-half at 0.75 fails the 10pp gate.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-paired-run-regression-compares-against-a-previous-plain-run
 	 */
 	public function testRegressionGateComparesWithHalfAgainstPreviousPlainRun(): void {
 		$previous = $this->entity(
@@ -1022,12 +1068,12 @@ class EvalRunServicePairedTest extends TestCase {
 		$overrides = [];
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function () use (&$overrides): string {
 				$overrides[] = func_get_args();
 				return 'output MARKER';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn(['skill-installed']);
 
@@ -1058,7 +1104,7 @@ class EvalRunServicePairedTest extends TestCase {
 		$turns = [];
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null) use (&$turns): string {
 				$turns[] = [$owner, $agentId, $prompt, $organisation, $skillSetOverride];
 				if ($prompt === 'a') {
@@ -1067,7 +1113,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'output MARKER';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturnOnConsecutiveCalls(
 			['promptTokens' => 4, 'completionTokens' => 2],
 			['promptTokens' => 6]
@@ -1164,12 +1210,12 @@ class EvalRunServicePairedTest extends TestCase {
 				return $scenario['engaged'];
 			}
 		);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt) use (&$calls): string {
 				$calls[] = ['runAgentAsOwner' => $prompt];
 				return 'output MARKER';
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 1, 'completionTokens' => 1]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
 
@@ -1329,7 +1375,7 @@ class EvalRunServicePairedTest extends TestCase {
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn(['skill-a']);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null): string {
 				$this->owners[] = $owner;
 				if (in_array('skill-a', ($skillSetOverride ?? []), true) === true) {
@@ -1338,7 +1384,7 @@ class EvalRunServicePairedTest extends TestCase {
 
 				return 'plain output';
 			}
-		);
+		));
 
 		$objectService = new RecordingObjectService(
 			objects: [
@@ -1430,7 +1476,7 @@ class EvalRunServicePairedTest extends TestCase {
 				return $scenario['gate'] === 'killswitch';
 			}
 		);
-		$schedule->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '', bool $dryRun = false, bool $forceOwner = false, ?ObjectEntity $anchor = null, ?array $skillSetOverride = null) use (&$calls, &$draftActive, &$lastSkills, $fault): string {
 				$calls[] = ['runAgentAsOwner' => [$owner, $agentId, $prompt, $organisation, $skillSetOverride, $draftActive]];
 				$lastSkills = ($skillSetOverride ?? []);
@@ -1441,7 +1487,7 @@ class EvalRunServicePairedTest extends TestCase {
 				$output = in_array('skill-other', $lastSkills, true) === true ? 'MARKER' : 'plain';
 				return ($draftActive === true) ? 'DRAFT ' . $output : $output;
 			}
-		);
+		));
 		$schedule->method('getLastRunUsage')->willReturnCallback(
 			static function () use (&$lastSkills): array {
 				return ['promptTokens' => (10 + count($lastSkills)), 'completionTokens' => 3];

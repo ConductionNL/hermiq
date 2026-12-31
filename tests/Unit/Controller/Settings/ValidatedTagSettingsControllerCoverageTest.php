@@ -22,14 +22,14 @@ use InvalidArgumentException;
 use OCA\Hermiq\Controller\Settings\ValidatedTagSettingsController;
 use OCA\Hermiq\Kernel\Contracts\ValidatedTagSettingsInterface;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * A non-text tag name on create.
- *
- * @covers \OCA\Hermiq\Controller\Settings\ValidatedTagSettingsController
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\ValidatedTagSettingsController::class)]
 class ValidatedTagSettingsControllerCoverageTest extends TestCase {
 
 	public function testANonTextNameIsHandedOnAsEmpty(): void {

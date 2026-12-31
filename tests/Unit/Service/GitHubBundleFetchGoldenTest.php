@@ -37,6 +37,8 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\AbstractLogger;
@@ -48,19 +50,19 @@ use Stringable;
 /**
  * Golden comparison of the bundle fetch.
  *
- * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
- * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
- * @uses   \OCA\Hermiq\Service\SkillSerializer
- * @uses \OCA\Hermiq\Service\CatalogFetch
- * @uses   \OCA\Hermiq\Service\CatalogCaller
- * @uses   \OCA\Hermiq\Service\CatalogSearch
- * @uses \OCA\Hermiq\Service\EnginePackageEnvelope
- * @uses \OCA\Hermiq\Service\FederatedCatalogRead
- * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  *
  * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedStoreCatalog::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogFetch::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogCaller::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\EnginePackageEnvelope::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogRead::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedEngineLocator::class)]
 class GitHubBundleFetchGoldenTest extends TestCase {
 
 	private const CASES = 200;
@@ -264,23 +266,23 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 	private function service(AbstractLogger $logger): FederatedStoreCatalog {
 		$routes = $this->extraRoutes + $this->routes();
 
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		$client->method('get')->willReturnCallback(
 			function (string $url, array $options) use ($routes): IResponse {
 				$this->calls[] = ['anonymousGet', $url, $options];
 				return $this->respond(answer: $this->route(routes: $routes, path: $url));
 			}
 		);
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
-		$cacheFactory = $this->createMock(originalClassName: ICacheFactory::class);
+		$cacheFactory = $this->createMock(type: ICacheFactory::class);
 		$cacheFactory->method('isAvailable')->willReturn(false);
 
 		$container = null;
 		$brokerMode = $this->pick(pool: ['absent', 'answers', 'answers', 'refuses', 'forbidden']);
 		if ($brokerMode !== 'absent') {
-			$container = $this->createMock(originalClassName: ContainerInterface::class);
+			$container = $this->createMock(type: ContainerInterface::class);
 			$container->method('get')->willReturnCallback(
 				function (string $id) use ($brokerMode, $routes): CredentialBrokerService {
 					$this->calls[] = ['container', $id];
@@ -462,7 +464,7 @@ class GitHubBundleFetchGoldenTest extends TestCase {
 			throw new RuntimeException('Client error: 403 rate limit exceeded');
 		}
 
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn($answer['status']);
 		$response->method('getBody')->willReturn($answer['body']);
 		return $response;

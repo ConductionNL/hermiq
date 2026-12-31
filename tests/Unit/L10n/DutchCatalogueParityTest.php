@@ -68,4 +68,19 @@ class DutchCatalogueParityTest extends TestCase {
 		$this->assertSame([], $missing, 'keys in en.json without a Dutch value');
 
 	}//end testEveryEnglishKeyHasADutchValue()
+
+	/**
+	 * No Dutch key lacks an English counterpart (no leftover scaffold strings).
+	 *
+	 * @spec openspec/specs/i18n-completeness/spec.md#an-auditor-inspects-l10nnljson-for-orphan-keys
+	 *
+	 * @return void
+	 */
+	public function testNoDutchKeyIsOrphaned(): void {
+		$english = self::translations(locale: 'en');
+		$orphans = array_values(array_diff(array_keys(self::translations(locale: 'nl')), array_keys($english)));
+
+		$this->assertSame([], $orphans, 'keys in nl.json without a key in en.json');
+
+	}//end testNoDutchKeyIsOrphaned()
 }//end class

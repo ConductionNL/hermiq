@@ -24,6 +24,7 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,9 +33,8 @@ use RuntimeException;
 
 /**
  * Tests for GraphSourceReader.
- *
- * @covers \OCA\Hermiq\Service\Graph\GraphSourceReader
  */
+#[CoversClass(\OCA\Hermiq\Service\Graph\GraphSourceReader::class)]
 class GraphSourceReaderTest extends TestCase {
 
 	/**

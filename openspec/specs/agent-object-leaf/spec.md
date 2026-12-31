@@ -37,11 +37,13 @@ rendering a broken or erroring tab.
 - **GIVEN** Hermiq is enabled and an OpenBuild app renders an OpenRegister object detail page
 - **WHEN** the integration registry is read for that object
 - **THEN** the `hermiq-agent` provider MUST be present and its `tab` and `widget` MUST render on the object
+- @e2e exclude the consuming app's detail page belongs to another app; covered by tests/vitest/integration-leaf-mount.spec.js 'registers exactly one mount-mode descriptor for the agent leaf', 'renders the chat on the single-entity surface with the forwarded props' and 'renders the run widget on %s' (the leaf renders through the mount hand-off that replaced `tab`/`widget`), and RegisterAgentLeafListenerTest::testRegistersHermiqAgentLeaf (the server half under the same id) (vitest, phpunit)
 
 #### Scenario: Hermiq disabled hides the surface
 - **GIVEN** Hermiq is not enabled for the user
 - **WHEN** an object detail page is rendered
 - **THEN** the Agent tab MUST NOT appear, and no error MUST be shown for its absence
+- @e2e exclude hiding a provider whose app is disabled is the integration registry's job in OpenRegister and nextcloud-vue; hermiq's part, declaring `requiredApp: 'hermiq'` on both halves, is covered by tests/vitest/integration-leaf-mount.spec.js 'registers exactly one mount-mode descriptor for the agent leaf' and RegisterAgentLeafListenerTest::testRegistersHermiqAgentLeaf (vitest, phpunit)
 
 ### Requirement: Object-scoped agent chat reuses the tool-free surface
 The Agent leaf's chat MUST reuse the existing tool-free conversational endpoint
@@ -54,8 +56,12 @@ carry the object identity so follow-up turns stay grounded on the same object.
 - **GIVEN** an authenticated user viewing an object with the Agent tab open
 - **WHEN** the user sends a message
 - **THEN** the leaf MUST call `converse` with the bounded object context and render the reply, invoking no tool and writing no object field
+- @e2e exclude a reply needs a live model; covered by tests/vitest/chat-tab-send.spec.js 'posts the message with its context and shows the reply' (the call to /api/assistant/converse with the object context, and the rendered reply) and tests/agent-context.spec.js (only allowlisted fields) (vitest, node)
 
 #### Scenario: Chat forwards no unlisted field
+
+@e2e exclude covered by tests/agent-context.spec.js: omits an unlisted confidential field (node), and tests/Unit/Controller/AgentRunControllerTest.php::testHappyPathDispatchesGovernedEvent (phpunit)
+
 - **GIVEN** a schema whose context allowlist names a subset of its properties
 - **WHEN** the leaf builds the chat context for an object of that schema
 - **THEN** only the allowlisted properties MUST be forwarded, and unlisted properties MUST NOT be sent
@@ -68,11 +74,17 @@ be render-only for this data: it MUST read the audit trail and MUST NOT write
 run records itself.
 
 #### Scenario: A completed run appears in history
+
+@e2e exclude covered by tests/vitest/agent-runs-widget.spec.js: keeps the agent-run entries of this object (vitest)
+
 - **GIVEN** a governed agent run has executed against an object and written its per-run audit entry
 - **WHEN** the user opens the Agent tab on that object
 - **THEN** the leaf MUST list that run with its recorded status and summary
 
 #### Scenario: A gated run shows its gate outcome
+
+@e2e exclude covered by tests/vitest/agent-runs-widget.spec.js: shows the gate outcome of a run the kill-switch, the budget or the approval gate blocked (vitest)
+
 - **GIVEN** a run was blocked by the kill-switch, the budget hard cap, or the approval gate
 - **WHEN** the user views run history
 - **THEN** the corresponding skipped_killswitch, skipped_budget, or awaiting_approval status MUST be shown
@@ -105,6 +117,9 @@ fail-closed and indistinguishable from a nonexistent object, so the endpoint
 cannot be used to probe for objects the caller may not see.
 
 #### Scenario: Non-admin with object access succeeds
+
+@e2e exclude covered by tests/Unit/Controller/AgentRunControllerTest.php::testANonAdminWithObjectAccessProceedsToDispatch (phpunit)
+
 - **GIVEN** a non-admin user who is permitted to read object O
 - **WHEN** the user calls run-on-object for O
 - **THEN** the endpoint MUST NOT reject the request for lack of admin rights and MUST proceed to dispatch
@@ -125,9 +140,12 @@ whether approval is required from the agent's own policy and MUST NOT accept a
 request-body field that downgrades an approval requirement.
 
 #### Scenario: Dispatched run is governed identically to a flow run
+
+@e2e exclude Partly covered, in two halves that are not driven end to end. `AgentRunControllerTest::testHappyPathDispatchesGovernedEvent` and `AgentRunRequestedListenerTest::testAsyncModeEnqueuesJobWithPayload` (phpunit) show the endpoint dispatches an async `run-on-object` event that is enqueued as a job. `FlowAgentRunServiceTest::testKillSwitchHaltsRunBeforeAgent` and `::testBudgetHardCapHaltsRunBeforeAgent` (phpunit) show the governed run skips with `skipped_killswitch` and `skipped_budget` before the agent is invoked.
 - **GIVEN** an agent whose organisation is under the kill-switch or over its budget hard cap
 - **WHEN** a run-on-object request dispatches its run
 - **THEN** the governed job MUST skip execution and record the matching skipped status, exactly as a flow-triggered run would
+- @e2e exclude the kill-switch and the budget cap cannot be set from a browser test; covered by AgentRunControllerTest::testHappyPathDispatchesGovernedEvent (run-on-object dispatches the same AgentRunRequestedEvent a flow run does), AgentRunRequestedListenerTest::testAsyncModeEnqueuesJobWithPayload, and FlowAgentRunServiceTest::testKillSwitchHaltsRunBeforeAgent and ::testBudgetHardCapHaltsRunBeforeAgent (skipped_killswitch and skipped_budget audit status) (phpunit)
 
 #### Scenario: Caller cannot bypass the approval gate
 - **GIVEN** an agent whose policy requires human approval
@@ -167,14 +185,18 @@ the call as asynchronous, surfacing the queued or running state rather than a
 synchronous result.
 
 #### Scenario: Interim api-call action starts a run
+
+@e2e exclude Partly covered by `AgentRunControllerTest::testHappyPathDispatchesGovernedEvent` (phpunit: a request carrying register, schema and objectId answers 202 with a correlation id and dispatches an async `run-on-object` run, grounded only on the schema's allowlisted fields). The manifest `api-call` action itself is not driven there.
 - **GIVEN** a manifest with an `api-call` action posting register, schema, and objectId to run-on-object
 - **WHEN** a user triggers that action on an object
 - **THEN** a governed run MUST be dispatched using only the existing manifest action-types
+- @e2e exclude the endpoint takes exactly the register, schema and objectId an `api-call` action posts; covered by AgentRunControllerTest::testHappyPathDispatchesGovernedEvent and ::testMissingRequiredFieldReturns400 (phpunit), and by nextcloud-vue's actionsDispatcher tests for `api-call`
 
 #### Scenario: End-state agent action targets the same endpoint
 - **GIVEN** the companion nextcloud-vue `agent` action-type is available
 - **WHEN** a manifest declares an `agent` action for an object
 - **THEN** it MUST dispatch to the same run-on-object endpoint and MUST present the run as asynchronous
+- @e2e exclude the `agent` action-type lives in nextcloud-vue; covered there by tests/utils/actionsDispatcherW3.spec.js 'POSTs run-on-object with the resolved object context, toasts "Run queued", and refreshes', and here by AgentRunControllerTest::testHappyPathDispatchesGovernedEvent (202 with mode async) (vitest, phpunit)
 
 ### Requirement: A record page can show an AI-written summary of the record (REQ-APPAG-004)
 
@@ -184,6 +206,7 @@ The system MUST let a user who may read an object ask for a summary of it on the
 - GIVEN a case handler on the page of a subsidy application in a built app, with the agent leaf shown
 - WHEN they choose "Write a summary"
 - THEN a summary of at most five sentences appears above the run list with the AI label and the date
+- @e2e exclude a summary needs a live model; covered by RecordSummaryServiceTest::testASummaryIsWrittenToolFreeWithTheAdministeredPromptAndStored and ::testWithoutAScopedPromptTheDesignsTextIsUsed (the tool-free call with the record-summary prompt), tests/vitest/agent-runs-widget.spec.js 'posts the object and keeps the summary', and tests/record-summary.spec.js 'the label date is the day the summary was written' (phpunit, vitest, node)
 
 #### Scenario: The summary is not rewritten until the record changes
 - GIVEN a record with a stored summary

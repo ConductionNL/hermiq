@@ -37,6 +37,7 @@ use OCA\Hermiq\Service\TraceExport\TraceExportQueue;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail\ObjectAuditEvent;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
@@ -238,7 +239,7 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 		$this->scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with('dave', 'agent-uuid-1', 'Classify this', '')
+			->with(OwnerRunArgs::matches('dave', 'agent-uuid-1', 'Classify this', ''))
 			->willReturn('Kennel');
 
 		$saved = [];
@@ -318,7 +319,7 @@ class FlowAgentRunServiceTest extends TestCase {
 		$this->scheduleService->method('isOrganisationEngaged')->willReturn(false);
 		$this->scheduleService->expects($this->once())
 			->method('runAgentAsOwner')
-			->with('dave', 'agent-uuid-1', '[skill: classify-tender] Classify this', '')
+			->with(OwnerRunArgs::matches('dave', 'agent-uuid-1', '[skill: classify-tender] Classify this', ''))
 			->willReturn('output');
 
 		$this->objectService->method('saveObject')->willReturn(new ObjectEntity());

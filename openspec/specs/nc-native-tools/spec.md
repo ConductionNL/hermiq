@@ -484,7 +484,7 @@ NOT contain their addresses. An event without attendees sends no invitation.
 - **WHEN** the calendar-event tool is shown in the tool catalogue
 - **THEN** it is classified destructive and its description says attendees receive invitations
 
-@e2e tests/e2e/spec-coverage/nc-native-write-tools.spec.ts
+@e2e exclude proven in part by tests/e2e/spec-coverage/nc-native-write-tools.spec.ts (playwright) and tests/Unit/Mcp/HermiqToolProviderTest.php (phpunit): the calendar tool is offered in the grant matrix marked as needing an explicit grant, and its destructive hint is declared; no test asserts the wording of its description about invitations
 
 #### Scenario: An agent creates an event with attendees
 - **WHEN** an event is created with attendees

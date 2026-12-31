@@ -24,15 +24,16 @@ use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\Llm\RunTokenStore;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for the run-token paths that must refuse rather than authorise.
- *
- * @covers \OCA\Hermiq\Service\Llm\RunTokenService
- * @uses   \OCA\Hermiq\Service\Llm\RunTokenRequest
  */
+#[CoversClass(\OCA\Hermiq\Service\Llm\RunTokenService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenRequest::class)]
 class RunTokenServiceEdgeTest extends TestCase {
 
 	/**
