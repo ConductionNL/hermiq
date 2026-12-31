@@ -77,6 +77,8 @@ and giving them a schema, a migration and a cleanup job would imply they were.
 
 #### Scenario: a governed tool call appears as a step
 
+@e2e exclude the governed MCP endpoint is a machine-to-machine JSON-RPC route and a live CLI turn needs a running llm-runner; partly covered by tests/Unit/Controller/McpRunControllerTest.php::testAGovernedToolCallIsRecordedAsAStepOfItsConversation (the step is recorded against the conversation the run token is bound to), ::testAGrantedToolCallIsRecordedOnTheRunTrace (with its tool, arguments and result) and ::testAThrowingToolDispatchIsRecordedAsAnErrorWithoutLeakingDetail (phpunit). Not covered: the chat rendering of the recorded step
+
 - **GIVEN** a `cli`-mode turn whose CLI calls a granted tool over the governed MCP endpoint
 - **WHEN** the tool runs in its own HTTP request
 - **THEN** the step is recorded against that turn's conversation
