@@ -405,6 +405,7 @@ construction assertions (with-half = installed ∪ linked, per-skill detach).
 - GIVEN a dataset whose `skillRefs` is empty
 - WHEN the owner triggers a run with `baseline: true`
 - THEN the response MUST be `400` and no case executes
+- @e2e exclude a crafted request; covered by EvalRunControllerTest::testBaselineWithEmptySkillRefsReturns400 and EvalRunServicePairedTest::testBaselineWithoutLinkedSkillsIsRejected (phpunit)
 
 ### Requirement: The engine run loop exposes the effective skill set to a run
 
@@ -503,6 +504,7 @@ via the baseline-toggle coverage in tests/e2e/skill-evals.spec.ts.
   half used 900
 - WHEN `BudgetService::isBlocked()` next evaluates that organisation
 - THEN the full 1900 tokens MUST be included in the usage sum
+- @e2e exclude covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (both halves' usage land in the one audit entry) and BudgetPayloadRulesTest::testARunsTokensArePromptPlusCompletion (the budget sums that entry) (phpunit)
 
 #### Scenario: Per-skill halves all land in one budget sum
 
@@ -510,6 +512,7 @@ via the baseline-toggle coverage in tests/e2e/skill-evals.spec.ts.
   halves used 1000, 900, and 800 tokens
 - WHEN `BudgetService::isBlocked()` next evaluates that organisation
 - THEN the full 2700 tokens MUST be included in the usage sum
+- @e2e exclude covered by EvalRunServicePairedTest::testPerSkillModeRunsOneWithoutHalfPerSkill (every half's usage lands in the one audit entry) and BudgetPayloadRulesTest::testARunsTokensArePromptPlusCompletion (the budget sums that entry) (phpunit)
 
 ### Requirement: A completed paired run is the only writer of l5 evidence
 
