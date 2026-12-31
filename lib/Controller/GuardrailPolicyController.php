@@ -70,6 +70,11 @@ use Throwable;
  */
 class GuardrailPolicyController extends Controller {
 	/**
+	 * What a caller who may not administer a policy reads.
+	 */
+	private const REFUSAL = 'Guardrail policy administration is available to organisation owners and instance admins.';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -220,10 +225,7 @@ class GuardrailPolicyController extends Controller {
 
 		$organisation = (string)($existing->getOrganisation() ?? '');
 		if ($this->policyGate()->mayAdminister(organisation: $organisation, user: $user) === false) {
-			return new JSONResponse(
-				['error' => 'Forbidden', 'message' => 'Guardrail policy administration is available to organisation owners and instance admins.'],
-				Http::STATUS_FORBIDDEN
-			);
+			return new JSONResponse(['error' => 'Forbidden', 'message' => self::REFUSAL], Http::STATUS_FORBIDDEN);
 		}
 
 		return new JSONResponse(['policy' => (new GuardrailPolicyFormPayload())->flat(policy: (new GuardrailPolicyReader())->describe(policy: $existing))]);
