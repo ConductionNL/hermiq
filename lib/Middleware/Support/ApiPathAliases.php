@@ -157,6 +157,8 @@ final class ApiPathAliases {
 	 *
 	 * @return array<string,array<array-key,mixed>> The declaration with the aliases added to `routes`.
 	 *
+	 * @psalm-api Called from appinfo/routes.php, which psalm does not scan.
+	 *
 	 * @spec openspec/specs/api-contract/spec.md
 	 */
 	public static function withVersionedAliases(array $routes): array {
