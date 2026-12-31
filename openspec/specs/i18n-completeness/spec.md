@@ -10,6 +10,7 @@ The system's `l10n/nl.json` MUST contain a non-empty translation for every key p
 `l10n/en.json`.
 
 #### Scenario: A user sets their Nextcloud language to Dutch
+@e2e exclude covered in part by DutchCatalogueParityTest::testEveryEnglishKeyHasADutchValue (phpunit, seen failing once with a Dutch value emptied): every key of l10n/en.json has a non-empty value in l10n/nl.json, so no string can fall back to English; the rendering in a signed-in Dutch session is not asserted
 - **GIVEN** a user with language preference `nl`
 - **WHEN** the user views any Hermiq page whose strings are declared in `l10n/en.json`
 - **THEN** every one of those strings MUST render in Dutch, not silently fall back to

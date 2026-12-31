@@ -143,13 +143,11 @@ run (see `multi-tenant-ops`'s budget hard-cap requirement).
 - GIVEN the owner of "Permit helper", whose answers got three thumbs up and one thumbs down
 - WHEN they open the agent page
 - THEN the "Rated helpful" tile shows 75% with 3 up and 1 down
-- @e2e exclude the agent page widget is mounted without a browser; covered by tests/vitest/agent-ratings-widget.spec.js (shows the share rated helpful with the thumbs up and down)
 
 #### Scenario: The dashboard compares agents
 - GIVEN two agents with ratings
 - WHEN a user opens the dashboard
 - THEN the per-agent breakdown shows the thumbs up and thumbs down for each agent beside its runs
-- @e2e exclude the per-agent counts are computed server side; covered by AnalyticsFeedbackTest::testThePerAgentRowsCarryTheCountsOnTheTenantBoundary (phpunit)
 
 ### Requirement: An agent owner reads the latest low ratings (REQ-FBSTAT-002)
 
@@ -159,7 +157,6 @@ The agent page MUST list the last ten thumbs-down ratings that carry a comment, 
 - GIVEN a thumbs down on "Permit helper" with the comment "Gave the old opening hours"
 - WHEN the owner opens the agent page
 - THEN "Latest low ratings" lists "Gave the old opening hours" with its date
-- @e2e exclude the agent page widget is mounted without a browser; covered by tests/vitest/agent-ratings-widget.spec.js (lists the latest thumbs-down comments with their date, never the rater) and AnalyticsFeedbackTest::testLatestLowRatingsAreNewestFirstWithoutTheRater (phpunit)
 
 #### Scenario: A user without access
 - GIVEN a private agent the user may not read
