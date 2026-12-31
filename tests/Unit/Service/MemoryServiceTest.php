@@ -261,6 +261,44 @@ class MemoryServiceTest extends TestCase {
 	}//end testConsolidateClearsFlagWhenUnderBudget()
 
 	/**
+	 * A memory of 40 facts over its character budget is consolidated to fewer facts within the budget, and the nudge goes.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-memory/spec.md#scenario-an-owner-consolidates-an-over-budget-memory
+	 */
+	public function testConsolidatingAFortyFactMemoryLeavesFewerFactsWithinBudget(): void {
+		$facts = [];
+		for ($index = 0; $index < 40; $index++) {
+			$facts[] = ['text' => 'Fact number '.$index, 'createdAt' => '2026-01-01T00:00:00+00:00'];
+		}
+
+		$existing = $this->memory(
+			[
+				'agentId' => 'agent-1',
+				'entries' => $facts,
+				'charBudget' => 100,
+				'needsConsolidation' => true,
+			]
+		);
+
+		$captured = null;
+		$service = new MemoryService($this->objectService([$existing], $captured), $this->redactionService(), $this->userSession('admin'));
+		$service->consolidateMemory(
+			agentId: 'agent-1',
+			entries: array_slice($facts, 0, 5)
+		);
+
+		$this->assertNotNull($captured);
+		$this->assertCount(5, $captured['entries']);
+		$this->assertLessThan(40, count($captured['entries']));
+		$characters = array_sum(array_map(static fn (array $entry): int => mb_strlen($entry['text']), $captured['entries']));
+		$this->assertLessThanOrEqual(100, $characters);
+		$this->assertFalse($captured['needsConsolidation']);
+
+	}//end testConsolidatingAFortyFactMemoryLeavesFewerFactsWithinBudget()
+
+	/**
 	 * listSessions() scopes to the CALLER's own Sessions via OpenRegister's
 	 * `@self.owner` object-owner meta-filter, alongside `agentId` — Session has no
 	 * user/owner schema property, so this is the only guard against one user seeing
