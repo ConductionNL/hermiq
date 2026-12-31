@@ -83,7 +83,7 @@
     "marked": "^18.4.4",
     "node-polyfill-webpack-plugin": "4.0.0",
     "pinia": "^4.1.1",
-    "vue": "^3.5.47",
+    "vue": "^3.5.48",
     "vue-material-design-icons": "^5.4.0",
     "vue-router": "^4.6.5"
   },
