@@ -21,14 +21,15 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Workspace;
 
 use OCA\Hermiq\Service\Workspace\WorkspaceRunScope;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Which workspace a run reaches, by the agent's workspace mode.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceRunScope
- * @uses \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceRunScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
 final class WorkspaceRunScopeSessionTest extends TestCase {
 
 	private function keyFor(string $runId, string $agentId, string $userId, string $conversationId, string $mode): string {

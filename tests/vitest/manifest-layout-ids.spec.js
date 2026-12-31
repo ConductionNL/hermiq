@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * Copyright (C) 2026 Conduction B.V.
  *
@@ -7,6 +7,7 @@
  * (AgentDetail drew agent-tool-activity over agent-core when its condition
  * answered after mount, because it shared id 11 with agent-eval-baseline).
  */
+
 import { describe, expect, it } from 'vitest'
 import manifest from '../../src/manifest.json'
 

@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\ObjectSaver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -56,7 +57,7 @@ final class ObjectSaverTest extends TestCase {
 			}
 		};
 
-		$this->assertSame('saved', (new ObjectSaver())->save(objectService: $service, object: ['a' => 1], register: 'hermiq', schema: 'agent'));
+		$this->assertSame('saved', (new ObjectSaver())->save(objectService: $service, object: ['a' => 1], target: new ObjectFindTarget(register: 'hermiq', schema: 'agent')));
 		$this->assertSame(['object' => ['a' => 1], 'register' => 'hermiq', 'schema' => 'agent', 'uuid' => null, 'rbac' => null, 'multitenancy' => null], $service->call);
 	}//end testACreatePassesTheAddressOnly()
 
@@ -85,7 +86,7 @@ final class ObjectSaverTest extends TestCase {
 			}
 		};
 
-		(new ObjectSaver())->save(objectService: $service, object: [], register: 1, schema: 2, uuid: 'u-1', rbac: false, multitenancy: false);
+		(new ObjectSaver())->save(objectService: $service, object: [], target: new ObjectFindTarget(register: 1, schema: 2), options: ['uuid' => 'u-1', 'rbac' => false, 'multitenancy' => false]);
 		$this->assertSame(['uuid' => 'u-1', 'rbac' => false, 'multitenancy' => false], $service->call);
 	}//end testAnUpdatePassesTheUuidAndTheFlags()
 }//end class

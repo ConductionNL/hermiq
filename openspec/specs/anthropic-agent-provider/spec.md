@@ -94,8 +94,12 @@ An Anthropic credential MUST carry a **scope**: `organisation` (admin-configured
 - **WHEN** that user runs an agent on a Claude model
 - **THEN** the driver uses their personal token, and no other user can be served by it
 
+@e2e exclude needs a real Claude Max OAuth token; covered by CredentialScopeResolverTest::testPersonalCredentialPreferredOverOrganisation and ::testNoActingUserSkipsThePersonalBranch (phpunit) for who is served, and ProviderFactoryAnthropicHttpTest::testAToolRoundEchoesTheAssistantTurnAndTheResults (phpunit) for the oauth headers.
+
 #### Scenario: API key at organisation scope
 
 - **GIVEN** an admin sets an Anthropic API key as an `anthropic` credential with `authMode: api_key` at `organisation` scope
 - **WHEN** any permitted user in the org runs an agent on a Claude model
 - **THEN** the driver uses the org key (subject to model policy)
+
+@e2e exclude needs a real Anthropic API key; covered by CredentialScopeResolverTest::testOrganisationCredentialUsedWhenNoPersonalMatch and ::testOrganisationCredentialForADifferentOrganisationIsNeverSelected (phpunit). The model policy part is the agent-engine-port policy scenarios.

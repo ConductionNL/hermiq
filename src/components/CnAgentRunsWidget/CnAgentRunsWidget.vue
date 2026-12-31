@@ -71,7 +71,7 @@
 				:placeholder="t('hermiq', 'Select an agent')"
 				data-testid="cn-agent-runs-widget-agent" />
 			<NcButton
-				type="primary"
+				variant="primary"
 				:disabled="!selectedAgent || dispatching"
 				data-testid="cn-agent-runs-widget-run"
 				@click="runAgent">
@@ -244,6 +244,7 @@ export default {
 	methods: {
 		t,
 		/**
+		 * @param {string} status
 		 * @spec openspec/specs/agent-object-leaf/spec.md#requirement-per-object-agent-run-history-and-status
 		 */
 		statusLabel(status) {
@@ -395,6 +396,7 @@ export default {
 		},
 
 		/**
+		 * @param {object} entry
 		 * @spec openspec/specs/agent-object-leaf/spec.md#requirement-per-object-agent-run-history-and-status
 		 */
 		toRun(entry) {

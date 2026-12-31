@@ -72,10 +72,10 @@ final class TalkChainRoomTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->rooms = $this->createMock(originalClassName: TalkRoomBindingInterface::class);
-		$this->bridge = $this->createMock(originalClassName: TalkBridge::class);
-		$this->dispatcher = $this->createMock(originalClassName: TalkTurnDispatcherInterface::class);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$this->rooms = $this->createMock(type: TalkRoomBindingInterface::class);
+		$this->bridge = $this->createMock(type: TalkBridge::class);
+		$this->dispatcher = $this->createMock(type: TalkTurnDispatcherInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(TalkTurnDispatcherInterface::class)->willReturn($this->dispatcher);
 
 		$this->room = new TalkChainRoom(

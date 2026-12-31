@@ -21,11 +21,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Literacy;
 
-use DateTime;
 use InvalidArgumentException;
 use OCA\Hermiq\Repair\SeedLiteracyLessons;
 use OCA\Hermiq\Service\Literacy\LiteracyCourse;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
 use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\OpenRegister\Db\Organisation;
@@ -180,10 +178,49 @@ final class LiteracyTest extends TestCase {
 			$validator->validate(json_decode((string)json_encode($completion->getObject())), $register->components->schemas->LiteracyCompletion)->isValid()
 		);
 		$this->assertSame('org-a', $completion->getOrganisation());
+		$this->assertTrue($completion->getObject()['current'], 'A new completion is of the current lesson version.');
 		$this->assertTrue(isset($register->components->schemas->LiteracyCompletion->authorization->read), 'LiteracyCompletion declares its own read rule.');
 		$this->assertTrue(isset($register->components->schemas->LiteracyLesson->authorization->read), 'LiteracyLesson declares its own read rule.');
 
 	}//end testPayloadsMatchTheRegisterSchemas()
+
+	/**
+	 * The report template the engine renders for this course counts current
+	 * completions per person, the lessons, and the recent agent users, and every
+	 * schema it reads is in the register.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/literacy-report-on-engine/specs/compliance-control-packs/spec.md
+	 */
+	public function testTheReportTemplateReadsTheCourseSchemas(): void {
+		$register = json_decode((string)file_get_contents(__DIR__ . '/../../../../lib/Settings/hermiq_register.json'), true);
+		$template = null;
+		foreach ($register['components']['objects'] as $object) {
+			if (($object['slug'] ?? '') === 'ai-literacy') {
+				$template = $object;
+			}
+		}
+
+		$this->assertNotNull($template, 'The ai-literacy template ships in the register.');
+		$this->assertSame('report-templates', $template['@self']['register']);
+		$this->assertSame(['organisation'], array_column($template['parameters'], 'name'));
+		$this->assertTrue($template['dataSource']['filters']['current']);
+		$this->assertSame(['$param' => 'organisation'], $template['dataSource']['filters']['_organisation']);
+		$sections = array_column($template['sections'], null, 'key');
+		$this->assertSame(['completionPerPerson', 'lessons', 'recentAgentUsers'], array_keys($sections));
+		$this->assertSame('userId', $sections['completionPerPerson']['groupBy']);
+		$this->assertSame('total', $sections['lessons']['type']);
+		// A person who answers a lesson in both languages counts it once, and the lesson total counts a slug once.
+		$this->assertSame(['count_distinct', 'lessonSlug'], [$sections['completionPerPerson']['metric'], $sections['completionPerPerson']['field']]);
+		$this->assertSame(['count_distinct', 'slug'], [$sections['lessons']['metric'], $sections['lessons']['field']]);
+		$this->assertSame('_updated', $sections['recentAgentUsers']['dateField']);
+		$schemas = array_column($register['components']['schemas'], 'slug');
+		foreach ([$template['dataSource']['schema'], $sections['lessons']['schema'], $sections['recentAgentUsers']['schema']] as $schema) {
+			$this->assertContains($schema, $schemas, $schema . ' is a schema of the register.');
+		}
+
+	}//end testTheReportTemplateReadsTheCourseSchemas()
 
 	/**
 	 * A right answer records the lesson for that version; a wrong one explains
@@ -283,65 +320,5 @@ final class LiteracyTest extends TestCase {
 		$requirement->setRequired(organisation: 'org-a', required: false, actor: $this->user('mallory'));
 
 	}//end testAPersonWhoSkippedTheCourseIsSentToIt()
-
-	/**
-	 * The admin report lists each person with their count, and exports as CSV.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-an-organisation-admin-sees-completion-and-may-require-the-course-req-ailit-002
-	 */
-	public function testTheAdminSeesCompletionPerPerson(): void {
-		$this->completeAll('alice');
-		$this->course()->answer(uid: 'bob', organisation: 'org-a', slug: 'check-the-sources', locale: 'en', choice: 1);
-		$this->completeAll('carol', 'org-b');
-
-		$report = new LiteracyReport($this->objects, $this->course());
-		$rows = array_column($report->overview(organisation: 'org-a'), null, 'userId');
-
-		$this->assertSame(['alice', 'bob'], array_keys($rows));
-		$this->assertTrue($rows['alice']['complete']);
-		$this->assertSame(1, $rows['bob']['done']);
-		$this->assertSame(
-			"userId,done,total,complete\nalice,6,6,yes\nbob,1,6,no\n",
-			$report->csv(organisation: 'org-a')
-		);
-
-	}//end testTheAdminSeesCompletionPerPerson()
-
-	/**
-	 * Article 4: every recent agent user complete is satisfied, some is partial
-	 * with the counts, none is unevidenced; people who did not use an agent in
-	 * the last 90 days do not count.
-	 *
-	 * @return void
-	 *
-	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-the-ai-act-article-4-control-reads-its-status-from-completions-req-ailit-003
-	 */
-	public function testTheArticle4ControlReadsCompletions(): void {
-		$report = new LiteracyReport($this->objects, $this->course());
-
-		$this->assertSame('unevidenced', $report->evidence(organisation: 'org-a')['status']);
-
-		foreach (['alice', 'bob', 'carol', 'dave'] as $uid) {
-			$this->objects->put('agentsession', ['userId' => $uid, 'agentId' => 'a1'], 'org-a');
-		}
-
-		$this->objects->put('agentsession', ['userId' => 'erin', 'agentId' => 'a1'], 'org-a', null, new DateTime('-120 days'));
-
-		$this->assertSame('unevidenced', $report->evidence(organisation: 'org-a')['status']);
-
-		foreach (['alice', 'bob', 'carol'] as $uid) {
-			$this->completeAll($uid);
-		}
-
-		$partial = $report->evidence(organisation: 'org-a');
-		$this->assertSame('partial', $partial['status']);
-		$this->assertSame('3 of 4 people who used an agent in the last 90 days completed the course.', $partial['detail']);
-
-		$this->completeAll('dave');
-		$this->assertSame('satisfied', $report->evidence(organisation: 'org-a')['status']);
-
-	}//end testTheArticle4ControlReadsCompletions()
 
 }//end class

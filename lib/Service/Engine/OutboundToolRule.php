@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Engine;
 
+use OCA\OpenRegister\Service\Capability\ToolGrantCodec;
+
 /**
  * Classifies a tool id as outbound or not.
  *
@@ -55,10 +57,11 @@ final class OutboundToolRule {
 	 * @return bool
 	 *
 	 * @spec openspec/specs/personal-preferences/spec.md#requirement-the-voorkeuren-section-offers-the-drawn-preferences-req-pref-002
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) ToolGrantCodec is OpenRegister's stateless grant codec; there is nothing to inject.
 	 */
 	public static function isOutbound(string $toolId): bool {
-		$segments = explode('.', trim($toolId));
-		$name     = (string)end($segments);
+		[, , $name] = ToolGrantCodec::coordinatesFor(grant: trim($toolId));
 		if ($name === '') {
 			return false;
 		}

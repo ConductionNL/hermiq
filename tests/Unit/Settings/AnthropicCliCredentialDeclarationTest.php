@@ -30,13 +30,13 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Guards the anthropic-cli declaration and its catalogue entry.
- *
- * @coversNothing
  */
+#[CoversNothing]
 class AnthropicCliCredentialDeclarationTest extends TestCase {
 
 	/**
@@ -86,14 +86,21 @@ class AnthropicCliCredentialDeclarationTest extends TestCase {
 	}//end declared()
 
 	/**
-	 * OpenRegister's provider catalogue from a sibling checkout, or a skip.
+	 * OpenRegister's provider catalogue from the app next to this one. Without
+	 * it the test skips on a developer machine and fails when CI is set, so a
+	 * missing OpenRegister in the pipeline cannot pass unseen.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function catalogue(): array {
 		$path = $this->root() . '/../openregister/lib/Settings/credential-providers.json';
 		if (is_file($path) === false) {
-			$this->markTestSkipped(message: 'No OpenRegister checkout next to this one; the catalogue cannot be read.');
+			$message = 'No OpenRegister checkout next to this one; the catalogue cannot be read.';
+			if (filter_var(getenv('CI'), FILTER_VALIDATE_BOOLEAN) === true) {
+				$this->fail(message: $message . ' CI installs it with additional-apps, so it must be there.');
+			}
+
+			$this->markTestSkipped(message: $message);
 		}
 
 		$decoded = json_decode(json: (string) file_get_contents($path), associative: true, flags: JSON_THROW_ON_ERROR);
@@ -156,6 +163,20 @@ class AnthropicCliCredentialDeclarationTest extends TestCase {
 		$this->assertArrayNotHasKey(key: 'baseUrl', array: $entry);
 		$this->assertArrayNotHasKey(key: 'allowRules', array: $entry);
 	}//end testTheCatalogueEntryIsInjectOnlyWithNothingToProxy()
+
+	/**
+	 * The catalogue entry records that a subscription token is personal-scope only and refused at organisation scope.
+	 *
+	 * @return void
+	 */
+	public function testTheCatalogueEntryRecordsThePersonalScopeConstraint(): void {
+		$comment = (string) ($this->catalogue()[self::PROVIDER]['$comment'] ?? '');
+
+		$this->assertStringContainsString(needle: 'PERSONAL SCOPE ONLY', haystack: $comment);
+		$this->assertStringContainsString(needle: 'Anthropic Terms of Service', haystack: $comment);
+		$this->assertStringContainsString(needle: 'Max/Pro subscription', haystack: $comment);
+		$this->assertStringContainsString(needle: 'MUST be rejected at organisation scope', haystack: $comment);
+	}//end testTheCatalogueEntryRecordsThePersonalScopeConstraint()
 
 	/**
 	 * The OAuth provider stays on the proxy path, so the broker never hands out its secret.

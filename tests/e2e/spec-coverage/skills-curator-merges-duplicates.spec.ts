@@ -1,4 +1,4 @@
-/**
+/*!
  * The curator merges duplicate skills (skills-curator-merges-duplicates).
  *
  * A merge proposal sits on the duplicate skill, as the curator job writes it, and a

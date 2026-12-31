@@ -69,11 +69,11 @@ class EvalScheduleRunnerTest extends TestCase {
 		$agent = new Agent();
 		$agent->setName('Permit intake helper');
 
-		$schedules = $this->createMock(originalClassName: EvalSchedules::class);
+		$schedules = $this->createMock(type: EvalSchedules::class);
 		$schedules->method('enabled')->willReturn($enabled);
 		$schedules->method('targets')->willReturn(['dataset' => $dataset, 'agent' => $agent]);
 		if ($hasTarget === false) {
-			$schedules = $this->createMock(originalClassName: EvalSchedules::class);
+			$schedules = $this->createMock(type: EvalSchedules::class);
 			$schedules->method('targets')->willReturn(null);
 		}
 
@@ -83,7 +83,7 @@ class EvalScheduleRunnerTest extends TestCase {
 			}
 		);
 
-		$runs = $this->createMock(originalClassName: EvalRunServiceInterface::class);
+		$runs = $this->createMock(type: EvalRunServiceInterface::class);
 		$runs->method('run')->willReturnCallback(
 			function (
 				ObjectEntity $dataset,
@@ -109,7 +109,7 @@ class EvalScheduleRunnerTest extends TestCase {
 			}
 		);
 
-		$notifier = $this->createMock(originalClassName: EvalRegressionNotifier::class);
+		$notifier = $this->createMock(type: EvalRegressionNotifier::class);
 		$notifier->method('notify')->willReturnCallback(
 			function (string $owner, string $runId, array $parameters): void {
 				$this->sent[] = [$owner, $runId, $parameters];

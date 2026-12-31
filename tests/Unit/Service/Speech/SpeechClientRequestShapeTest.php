@@ -25,15 +25,15 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Pins the request each call sends (path, timeout, parts, body) and how the reply is read.
- *
- * @covers \OCA\Hermiq\Service\Speech\SpeechClient
  */
+#[CoversClass(\OCA\Hermiq\Service\Speech\SpeechClient::class)]
 class SpeechClientRequestShapeTest extends TestCase {
 
 	/**

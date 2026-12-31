@@ -29,6 +29,8 @@ use OCA\OpenRegister\Db\OrganisationMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -36,10 +38,9 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Tests for who must finish the course, and who may switch the requirement.
- *
- * @covers \OCA\Hermiq\Service\Literacy\LiteracyRequirement
- * @uses   \OCA\Hermiq\Service\Literacy\LiteracyRequiredException
  */
+#[CoversClass(\OCA\Hermiq\Service\Literacy\LiteracyRequirement::class)]
+#[UsesClass(\OCA\Hermiq\Service\Literacy\LiteracyRequiredException::class)]
 class LiteracyRequirementTest extends TestCase {
 
 	/**

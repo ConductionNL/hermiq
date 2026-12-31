@@ -22,15 +22,16 @@ use OCA\Hermiq\Kernel\Contracts\MessageTranslationEngineInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Glossary handling of a message translation.
- *
- * @covers \OCA\Hermiq\Controller\MessageTranslationController
- * @uses   \OCA\Hermiq\Service\Translation\TranslationDisclosure
  */
+#[CoversClass(\OCA\Hermiq\Controller\MessageTranslationController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Translation\TranslationDisclosure::class)]
 class MessageTranslationControllerCoverageTest extends TestCase {
 
 	/**

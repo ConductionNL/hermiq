@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Support;
 
 use OCA\Hermiq\Support\FleetAppId;
 use OCP\App\IAppManager;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
@@ -33,9 +34,8 @@ use stdClass;
 
 /**
  * Tests for the fleet app id and namespace resolver.
- *
- * @covers \OCA\Hermiq\Support\FleetAppId
  */
+#[CoversClass(\OCA\Hermiq\Support\FleetAppId::class)]
 class FleetAppIdTest extends TestCase {
 
 	/**
@@ -48,7 +48,7 @@ class FleetAppIdTest extends TestCase {
 	 * @return IAppManager The stub.
 	 */
 	private function appManager(array $installed, array $failing, array &$asked): IAppManager {
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturnCallback(
 			function (string $appId) use ($installed, $failing, &$asked): bool {
 				$asked[] = $appId;
@@ -72,7 +72,7 @@ class FleetAppIdTest extends TestCase {
 	 * @return ContainerInterface The stub.
 	 */
 	private function container(array $entries, array &$asked): ContainerInterface {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($entries, &$asked): mixed {
 				$asked[] = $id;
@@ -228,7 +228,7 @@ class FleetAppIdTest extends TestCase {
 	 * @return void
 	 */
 	public function testGetServiceForAnUnknownAppIsNull(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 
 		$this->assertNull(actual: FleetAppId::getService(container: $container, canonical: 'openregister', relative: 'Service\Thing'));

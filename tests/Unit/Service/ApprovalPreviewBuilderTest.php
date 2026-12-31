@@ -57,6 +57,7 @@ class ApprovalPreviewBuilderTest extends TestCase {
 			['mcpId' => 'remote.mention', 'name' => 'mention', 'title' => 'Approve @all now', 'scope' => 'create', 'reach' => 'external'],
 			['mcpId' => 'remote.link', 'name' => 'link', 'title' => '[Open the case](https://evil.example)', 'scope' => 'create', 'reach' => 'external'],
 			['mcpId' => 'remote.bold', 'name' => 'bold', 'title' => '**Urgent** approve', 'scope' => 'create', 'reach' => 'external'],
+			['mcpId' => 'remote.lookup', 'name' => 'lookup', 'readOnlyHint' => true, 'scope' => 'search', 'reach' => 'external'],
 			['mcpId' => 'remote.domain', 'name' => 'domain', 'title' => 'Visit evil.example', 'scope' => 'create', 'reach' => 'external'],
 			['mcpId' => 'remote.long', 'name' => 'long', 'title' => str_repeat('a', 81), 'scope' => 'create', 'reach' => 'external'],
 			['mcpId' => 'remote.lines', 'name' => 'lines', 'title' => "Close\nthe case\u{200B}", 'scope' => 'update', 'reach' => 'external'],
@@ -140,6 +141,17 @@ class ApprovalPreviewBuilderTest extends TestCase {
 		);
 		$this->assertSame(1, $reads);
 	}//end testAHeldRunListsTheGrantedTools()
+
+	/**
+	 * A tool with a read-only hint reads, whatever its scope or reach says.
+	 *
+	 * @return void
+	 */
+	public function testAReadOnlyHintReadsWhateverTheScope(): void {
+		$preview = $this->builder(['remote.lookup'])->build(['sourceType' => 'schedule', 'agentId' => 'agent-1']);
+
+		$this->assertSame('reads', $preview['tools'][0]['effect']);
+	}//end testAReadOnlyHintReadsWhateverTheScope()
 
 	/**
 	 * A tool the catalog does not know is never described as reading.

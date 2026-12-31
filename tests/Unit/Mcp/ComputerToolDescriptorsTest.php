@@ -15,11 +15,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\ComputerToolDescriptors;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Mcp\ComputerToolDescriptors
- */
+#[CoversClass(\OCA\Hermiq\Mcp\ComputerToolDescriptors::class)]
 final class ComputerToolDescriptorsTest extends TestCase {
 
 	/**

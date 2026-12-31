@@ -32,6 +32,7 @@ access decision SHALL be taken on the server before the records are read.
 - **GIVEN** a signed-in user without the oversight role
 - **WHEN** the user lists hermiq's `approval` schema through OpenRegister
 - **THEN** no row with `sourceType: advisory` is returned
+- @e2e exclude covered by ApprovalSchemaAdvisoryReadTest::testAuthenticatedReadersAreExcludedFromAdvisoryRows (phpunit)
 
 #### Scenario: The oversight role reads every record
 
@@ -156,6 +157,7 @@ inbox, filtered to `sourceType: "advisory"`. The inbox SHALL continue to show
 only decisions that can still be acted on.
 
 #### Scenario: The oversight surface shows only advisory records
+@e2e exclude covered by tests/vitest/ai-oversight-surface.spec.js 'shows only advisory records, with the three decision counts' (vitest; the page is manifest-declared, the spec asserts the declaration)
 
 - **GIVEN** an administrator opens `/ai-oversight`
 - **THEN** the log lists only Approvals with `sourceType: "advisory"`
@@ -163,6 +165,7 @@ only decisions that can still be acted on.
 - **AND** no pending gating approval appears
 
 #### Scenario: A recorded decision is immutable
+@e2e exclude covered by tests/vitest/ai-oversight-surface.spec.js 'offers no edit, delete or lifecycle action on one decision' (vitest; the page is manifest-declared, the spec asserts the declaration)
 
 - **GIVEN** an advisory Approval's detail page
 - **THEN** it offers no edit, delete or lifecycle action

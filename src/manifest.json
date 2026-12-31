@@ -121,7 +121,8 @@
 			"label": "MCP tools",
 			"icon": "Connection",
 			"route": "McpTools",
-			"order": 21
+			"section": "settings",
+			"order": 35
 		},
 		{
 			"id": "GuardrailPolicy",
@@ -1645,7 +1646,10 @@
 			"config": {
 				"register": "hermiq",
 				"schema": "agentaifeature",
-				"_note": "Settings-section page: high-risk AI features eligible for Dutch Algoritmeregister publication. Read path is a plain findAll over agentaifeature, so the built-in index type is read-equivalent.",
+				"filter": {
+					"riskCategory": "high"
+				},
+				"_note": "Settings-section page: high-risk AI features eligible for Dutch Algoritmeregister publication. The page filters on riskCategory high; publish and withdraw are on the AI feature register rows, so this page is a read-only index.",
 				"columns": [
 					{
 						"key": "name",
@@ -1702,10 +1706,44 @@
 		{
 			"id": "McpTools",
 			"route": "/mcp-tools",
-			"type": "custom",
-			"component": "McpTools",
-			"_note": "Custom page rendering the standard nc-vue list UI (CnDataTable): MCP tools are resolved live from OpenRegister's tool registry, NOT a hermiq schema, so type:index (which requires register+schema) cannot express it.",
-			"title": "MCP tools"
+			"type": "index",
+			"title": "MCP tools",
+			"config": {
+				"_note": "declarative-pages (hermiq#3008): the MCP tools discoverable across the instance, one row per named function, read from GET /api/agents/tools (AgentsController::tools, backed by OpenRegister's ToolRegistryFacade::describeTools). Read-only: a tool is given to an agent in the agent editor.",
+				"description": "These Model Context Protocol tools are available across this Nextcloud. Give an agent one or more of them in the agent editor to let it act on your behalf.",
+				"entitySource": "endpoint",
+				"sourceConfig": {
+					"url": "/apps/hermiq/api/agents/tools",
+					"rowsPath": "results"
+				},
+				"rowKey": "name",
+				"showAdd": false,
+				"selectable": false,
+				"emptyText": "No MCP tools available",
+				"columns": [
+					{
+						"key": "name",
+						"label": "Tool"
+					},
+					{
+						"key": "description",
+						"label": "Description"
+					},
+					{
+						"key": "app",
+						"label": "Provided by"
+					}
+				],
+				"headerActions": [
+					{
+						"id": "add-custom-tool",
+						"label": "Add a custom tool",
+						"icon": "Plus",
+						"handler": "navigate",
+						"route": "CustomTools"
+					}
+				]
+			}
 		},
 		{
 			"id": "CustomTools",

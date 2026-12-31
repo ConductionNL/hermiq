@@ -163,14 +163,17 @@
 				  in it ("Edit, then accept" vs "Edit the draft before accepting").
 				-->
 				<div class="skill-draft-review__actions">
-					<NcButton type="primary" :disabled="busy" @click="doAccept">
+					<NcButton variant="primary" :disabled="busy" @click="doAccept">
 						{{ busy ? t('hermiq', 'Working…') : t('hermiq', 'Accept') }}
 					</NcButton>
-					<NcButton type="secondary" :disabled="busy" @click="openEditor">
+					<NcButton
+						variant="secondary"
+						:disabled="busy"
+						@click="openEditor">
 						{{ t('hermiq', 'Edit, then accept') }}
 					</NcButton>
 					<NcButton
-						type="tertiary"
+						variant="tertiary"
 						:disabled="busy"
 						@click="showReject = true">
 						{{ t('hermiq', 'Reject') }}
@@ -199,7 +202,7 @@
 					}}
 				</p>
 				<NcButton
-					type="secondary"
+					variant="secondary"
 					:disabled="busy"
 					:aria-label="t('hermiq', 'Propose an improvement draft now')"
 					@click="doPropose">

@@ -192,17 +192,32 @@ class InstallPolicy {
 			return self::err(code: 'invalid_argument', message: 'package is one ' . $manager . ' package name.');
 		}
 
-		$version = ($arguments['version'] ?? null);
-		if ($version === '') {
-			$version = null;
-		}
-
-		if ($version !== null && (is_string($version) === false || preg_match(self::VERSION_PATTERN, $version) !== 1)) {
+		$version = self::exactVersion(raw: ($arguments['version'] ?? null));
+		if ($version === false) {
 			return self::err(code: 'invalid_argument', message: 'version is one exact version, such as 2.1.0.');
 		}
 
 		return ['manager' => $manager, 'package' => $package, 'version' => $version];
 	}//end validArguments()
+
+	/**
+	 * The requested version: null when none is asked, false when it is not one exact version.
+	 *
+	 * @param mixed $raw The requested version.
+	 *
+	 * @return string|false|null
+	 */
+	private static function exactVersion(mixed $raw): string|false|null {
+		if ($raw === null || $raw === '') {
+			return null;
+		}
+
+		if (is_string($raw) === false || preg_match(self::VERSION_PATTERN, $raw) !== 1) {
+			return false;
+		}
+
+		return $raw;
+	}//end exactVersion()
 
 	/**
 	 * A package name as its registry compares it.

@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\AiFeature;
 
 use OCA\Hermiq\Service\AiFeature\FeatureTransition;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The feature transition value object.
- *
- * @covers \OCA\Hermiq\Service\AiFeature\FeatureTransition
  */
+#[CoversClass(\OCA\Hermiq\Service\AiFeature\FeatureTransition::class)]
 final class FeatureTransitionTest extends TestCase {
 
 	/**

@@ -41,20 +41,21 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
 /**
  * Push arguments, credential handling, refusals and the agent lookup.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspacePusher
- * @uses   \OCA\Hermiq\Service\Workspace\ForgeCredentialResolver
- * @uses   \OCA\Hermiq\Service\Workspace\ForgeLocator
- * @uses   \OCA\Hermiq\Service\Workspace\PushCredentialRun
- * @uses   \OCA\Hermiq\Service\Workspace\CredentialTarget
- * @uses   \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspacePusher::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\ForgeCredentialResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\ForgeLocator::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\PushCredentialRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\CredentialTarget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class WorkspacePusherTest extends TestCase {
 
 	private const RUN = ['runId' => 'run-1', 'agentId' => 'agent-1', 'userId' => 'alice'];

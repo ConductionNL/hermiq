@@ -243,7 +243,10 @@
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton type="primary" :disabled="saving || !form.name" @click="save">
+			<NcButton
+				variant="primary"
+				:disabled="saving || !form.name"
+				@click="save">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -276,6 +279,7 @@ import { getBudgetEstimate } from '../api/budgets.js'
 import { parseScheduleWhen } from '../api/schedules.js'
 import { useScheduleStore } from '../store/store.js'
 import { estimateLine } from '../utils/costEstimate.js'
+import { saveAndClose } from './saveAndClose.js'
 
 export default {
 	name: 'ScheduleFormModal',
@@ -291,6 +295,8 @@ export default {
 		ScheduleWebhookSecretDialog,
 		NcTextField,
 	},
+
+	mixins: [saveAndClose],
 
 	props: {
 		/** Whether the modal is visible. */
@@ -383,6 +389,7 @@ export default {
 			},
 
 			/**
+			 * @param {object|null} option
 			 * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#task-5-2
 			 */
 			set(option) {
@@ -427,6 +434,7 @@ export default {
 
 	watch: {
 		/**
+		 * @param {boolean} open
 		 * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#task-5-2
 		 */
 		show(open) {
@@ -670,26 +678,12 @@ export default {
 		 * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#task-5-2
 		 */
 		async save() {
-			this.saving = true
-			this.error = ''
-			try {
-				const saved = await this.store.saveObject(
-					'schedule',
-					this.buildPayload(),
-				)
-				if (saved === null) {
-					this.error =
-						this.store.errors?.schedule?.message
-						|| this.t('hermiq', 'Could not save schedule')
-					return
-				}
-				this.$emit('saved', saved)
-				this.$emit('close')
-			} catch (e) {
-				this.error = e?.message || this.t('hermiq', 'Unknown error')
-			} finally {
-				this.saving = false
-			}
+			await this.saveAndClose(
+				() => this.store.saveObject('schedule', this.buildPayload()),
+				() =>
+					this.store.errors?.schedule?.message
+					|| this.t('hermiq', 'Could not save schedule'),
+			)
 		},
 	},
 }

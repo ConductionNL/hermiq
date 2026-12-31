@@ -43,6 +43,8 @@ use OCP\IUserSession;
  * @spec exclude Generic per-user preferences infra ported from
  *   nextcloud-app-template (shared CnSupportDialog contract) plus Hermiq's
  *   own Talk-delivery-target picker; no per-app behavioural spec of its own.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class PreferencesController extends Controller {
 	/**

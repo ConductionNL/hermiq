@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service;
 
 use OCA\Hermiq\Kernel\Contracts\ScheduleServiceInterface;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -150,13 +151,10 @@ class EvalCaseRunner {
 	 * @return string The agent's output.
 	 */
 	private function runCaseTurn(EvalCaseRun $run, string $prompt): string {
-		$actualOutput = $this->scheduleService->runAgentAsOwner(
-			owner: $run->owner,
-			agentId: $run->agentId,
-			prompt: $prompt,
-			organisation: $run->organisation,
-			skillSetOverride: $run->skillSetOverride
-		);
+		$ownerRun = new OwnerRunRequest(owner: $run->owner, agentId: $run->agentId, prompt: $prompt);
+		$ownerRun->organisation = $run->organisation;
+		$ownerRun->skillSetOverride = $run->skillSetOverride;
+		$actualOutput = $this->scheduleService->runAgentAsOwner(request: $ownerRun);
 
 		$usage = $this->scheduleService->getLastRunUsage();
 		$run->usage['promptTokens'] += (int)($usage['promptTokens'] ?? 0);

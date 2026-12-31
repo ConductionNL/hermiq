@@ -23,6 +23,8 @@ organisation, rejecting creation attempts that would exceed the quota.
 - THEN the system MUST reject the creation request
 - AND the system MUST inform the user that the organisation's agent quota has been reached
 
+@e2e exclude needs an organisation at its agent limit; the refusal itself is OpenRegister's (the Schedule schema's `x-openregister-quota`, and the agent inventory, live there), so this repository covers only what it reports: OrganisationOpsServiceTest::testQuotaStatus, ::testQuotaStatusReadsTheCapOpenRegisterEnforces and ::testQuotaStatusFallsBackToTheAppSetting (phpunit). A test that an eleventh agent is refused belongs to OpenRegister.
+
 ### Requirement: Per-organisation quota reporting
 Synced 2026-12-13 from the archived change `multi-tenant-ops` (2026-09-06).
 
@@ -53,6 +55,8 @@ organisation, regardless of any configured `delegationAllowlist` entry.
 - **WHEN** a user in organisation A requests a list of any Hermiq object type, including budgets
 - **THEN** the system MUST return only objects belonging to organisation A
 - **AND** objects belonging to organisation B MUST NOT appear in the response
+
+@e2e exclude needs two organisations; the list filtering is OpenRegister's. This repository's own reads are covered for incidents only: OrganisationOpsServiceTest::testTheIncidentListIsReadInsideTheCallersTenant and ::testAuditExportScopedToCallerObjects (phpunit), and RunHistoryControllerTest and RunNowControllerTest for run lists. Other object types have no test of their own here.
 
 #### Scenario: An agent's allowlist names a target in a different organisation
 - **GIVEN** agent A belongs to organisation A and its `delegationAllowlist` names agent B, which

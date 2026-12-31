@@ -39,6 +39,8 @@ use Throwable;
  * The per-department AI switch, administrators only.
  *
  * @spec openspec/specs/human-approval-gate/spec.md#requirement-an-admin-shall-be-able-to-switch-ai-off-for-one-department
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class DepartmentControlController extends Controller {
 

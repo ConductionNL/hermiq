@@ -65,6 +65,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) One injected collaborator per seam
  *   (object service, agent mapper, eval-run service, seed custody, user session,
  *   logger) plus the OpenRegister entity and HTTP response types the guard uses.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class EvalRunController extends Controller {
 
@@ -176,22 +178,35 @@ class EvalRunController extends Controller {
 				regressionThresholdOverride: $thresholdOverride,
 				baseline: $baseline
 			);
-		} catch (\InvalidArgumentException $e) {
-			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
-			// NOTE: no ModelPolicyViolationException / ProviderUnavailableException
-			// catches here — EvalRunService::run() swallows per-case engine failures
-			// (each failed case is recorded as a failed case, never rethrown), so
-			// those exceptions cannot escape it (phpstan dead-catch).
 		} catch (Throwable $e) {
-			$this->logger->error('Hermiq eval run failed: ' . $e->getMessage(), ['exception' => $e]);
-			return new JSONResponse(
-				['error' => 'Eval run failed', 'message' => $e->getMessage()],
-				Http::STATUS_INTERNAL_SERVER_ERROR
-			);
-		}//end try
+			return $this->runFailed(exception: $e);
+		}
 
 		return new JSONResponse($result);
 	}//end run()
+
+	/**
+	 * The answer for a run that threw: a 400 for a bad request, else a logged 500.
+	 *
+	 * No ModelPolicyViolationException / ProviderUnavailableException case here —
+	 * EvalRunService::run() swallows per-case engine failures (each failed case is
+	 * recorded as a failed case, never rethrown), so those cannot escape it.
+	 *
+	 * @param Throwable $exception The failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function runFailed(Throwable $exception): JSONResponse {
+		if ($exception instanceof \InvalidArgumentException) {
+			return new JSONResponse(['error' => $exception->getMessage()], Http::STATUS_BAD_REQUEST);
+		}
+
+		$this->logger->error('Hermiq eval run failed: ' . $exception->getMessage(), ['exception' => $exception]);
+		return new JSONResponse(
+			['error' => 'Eval run failed', 'message' => $exception->getMessage()],
+			Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end runFailed()
 
 	/**
 	 * The paired-baseline guard: a dataset without linked skills is a 400, and the

@@ -24,14 +24,14 @@ use OCA\Hermiq\Kernel\Contracts\ComplianceServiceInterface;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCP\IRequest;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The unauthenticated refusals of the compliance routes.
- *
- * @covers \OCA\Hermiq\Controller\ComplianceController
  */
+#[CoversClass(\OCA\Hermiq\Controller\ComplianceController::class)]
 class ComplianceControllerCoverageTest extends TestCase {
 
 	public function testAnAnonymousCallerGetsNeitherExportNorFactsheet(): void {

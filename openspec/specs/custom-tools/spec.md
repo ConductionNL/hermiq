@@ -37,6 +37,7 @@ Hermiq MUST expose each enabled custom tool of the acting user's organisation th
 - GIVEN an agent owner in the agent's Tool governance grant editor
 - WHEN they tick `hermiq.custom_vergunningcheck` and save
 - THEN the agent can call it, and the grant editor shows it with reach and "Changes nothing"
+- @e2e exclude not built as written: the grant editor (src/components/ToolGrantMatrix.vue) renders a custom tool only with its write/delete marker, not "Changes nothing", so the second half of this THEN has no test until the editor shows it. The agent calling a granted tool is FacadeToolInvokerCustomToolTest and HermiqToolProviderCustomToolTest::testACustomToolIdReachesTheInvoker (phpunit).
 
 ### Requirement: A custom tool validates its input and calls only through the flow tool or integriq (REQ-CUSTOOL-003)
 
@@ -46,6 +47,7 @@ Hermiq MUST refuse arguments that do not match the tool's input schema before an
 - GIVEN an agent granted `hermiq.custom_vergunningcheck`
 - WHEN a case handler asks "Heb ik een vergunning nodig voor een terras op Markt 3?"
 - THEN the chat shows the tool step "Vergunningcheck" with `adres: Markt 3` and `activiteit: terras`, and the answer names the rule the flow returned
+- @e2e exclude needs a model that decides to call the tool and a flow that answers; covered by FacadeToolInvokerCustomToolTest::testTheStepNamesTheToolItsVersionAndItsTarget (phpunit) for the step name and arguments. The live chat turn stays the manual check in the change's tasks.md.
 
 #### Scenario: Wrong input is refused before the call
 - GIVEN the same tool
@@ -61,4 +63,6 @@ Hermiq MUST send every custom tool call through the same grant constraints, guar
 - GIVEN a custom tool marked "Changes data" and an organisation policy that classifies it `confirm`
 - WHEN an agent calls it
 - THEN an approval is created, and the call runs only after a reviewer approves it
+
+@e2e exclude covered by FacadeToolInvokerCustomToolTest::testAConfirmClassifiedCustomToolIsHeld and FacadeToolInvokerRefusalTest::testAConfirmCallAwaitsThenRunsOnceApproved (phpunit)
 

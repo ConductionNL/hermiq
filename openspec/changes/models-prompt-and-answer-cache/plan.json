@@ -1,0 +1,96 @@
+{
+  "change": "models-prompt-and-answer-cache",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2599,
+  "feature_branch": "feature/2599/models-prompt-and-answer-cache",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test (PHPUnit on the payload builder)",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test (PHPUnit on prompt assembly for both provider paths)",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test (PHPUnit on parsing; one live Anthropic check)",
+      "status": "pending"
+    },
+    {
+      "id": 7,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test (register validation test; Playwright under tests/e2e/spec-coverage/)",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test (PHPUnit on eligibility, key and policy re-check; Newman that a second organisation reads no entry)",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Test (PHPUnit with a stubbed facade)",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Implement",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "Test (PHPUnit on the job and the feedback hook; Playwright under tests/e2e/spec-coverage/ for the note and the button)",
+      "status": "done"
+    },
+    {
+      "id": 15,
+      "title": "`openspec validate models-prompt-and-answer-cache --type change --strict` passes",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "PHPUnit, Newman and Playwright run once before push, exit codes read",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "One live Anthropic session shows cache read tokens on its second turn",
+      "status": "pending"
+    }
+  ]
+}

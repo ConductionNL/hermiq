@@ -20,15 +20,17 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Redaction;
 
 use OCA\Hermiq\Service\Redaction\FormBodyRedactor;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A whole-line form body has its sensitive values masked and the rest kept.
  *
- * @covers \OCA\Hermiq\Service\Redaction\FormBodyRedactor
  *
  * @spec openspec/changes/run-audit-log/tasks.md#1-redaction
  */
+#[CoversClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
 class FormBodyRedactorTest extends TestCase {
 
 	/**
@@ -69,9 +71,8 @@ class FormBodyRedactorTest extends TestCase {
 	 * @param string $text The input.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider notAFormBody
 	 */
+	#[DataProvider('notAFormBody')]
 	public function testTextThatIsNotAFormBodyIsUnchanged(string $text): void {
 		$this->assertSame($text, (new FormBodyRedactor())->redact(text: $text));
 	}//end testTextThatIsNotAFormBodyIsUnchanged()

@@ -289,7 +289,7 @@ class RunComparator
      *
      * @return string One of same, only-left, only-right, different-outcome.
      */
-    private function mark(?array $leftStep, ?array $rightStep): string
+    private function mark(array|null $leftStep, array|null $rightStep): string
     {
         if ($rightStep === null) {
             return 'only-left';

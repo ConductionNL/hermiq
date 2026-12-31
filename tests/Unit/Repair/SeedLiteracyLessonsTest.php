@@ -27,6 +27,9 @@ use OCA\Hermiq\Repair\SeedLiteracyLessons;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -36,10 +39,9 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
 /**
  * Tests for SeedLiteracyLessons.
- *
- * @covers \OCA\Hermiq\Repair\SeedLiteracyLessons
- * @uses   \OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity
  */
+#[CoversClass(\OCA\Hermiq\Repair\SeedLiteracyLessons::class)]
+#[UsesTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 class SeedLiteracyLessonsTest extends TestCase {
 
 	/**

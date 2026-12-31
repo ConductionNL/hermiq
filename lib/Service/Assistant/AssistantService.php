@@ -39,6 +39,7 @@ use OCA\Hermiq\Kernel\Contracts\AssistantServiceInterface;
 use OCA\Hermiq\Service\Agent\AgentAvailability;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -64,6 +65,8 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.LongVariable)           `$guardrailPolicyService` is a promoted
  * constructor collaborator named after its class (GuardrailPolicyService) —
  * shortening it would obscure which service is injected.
+ *
+ * @psalm-api Reached through AssistantServiceInterface, so psalm sees no caller of its public methods.
  */
 class AssistantService implements AssistantServiceInterface {
 	use SanitizesForSaveTrait;
@@ -202,7 +205,6 @@ class AssistantService implements AssistantServiceInterface {
 
 		$conversation = $this->resolveConversation(sessionId: $sessionId, owner: new ConversationOwner(userId: $userId, app: $app));
 		$conversationId = (string)$conversation->getUuid();
-		$organisation = (string)($conversation->getOrganisation() ?? '');
 
 		// _rbac false: the case-assistant agent is provisioned once per app as a
 		// private agent (so it stays out of the catalog), owned by whoever triggered
@@ -219,68 +221,14 @@ class AssistantService implements AssistantServiceInterface {
 		// question is not stored.
 		(new AgentAvailability())->assertRunnable(agent: $agent);
 
-		$guardrailPolicy = $this->resolveGuardrailPolicy(organisation: $organisation);
-		$inputFilter = $this->guardrailPolicyService?->filterInput(
-			policy: $guardrailPolicy,
-			text: $message
-		) ?? ['text' => $message, 'blocked' => false, 'reason' => null];
+		$guardrailPolicy = $this->resolveGuardrailPolicy(organisation: (string)($conversation->getOrganisation() ?? ''));
+		$message = $this->filteredInput(conversation: $conversation, turn: ['policy' => $guardrailPolicy, 'text' => $message]);
 
-		if ($inputFilter['blocked'] === true) {
-			$this->logger->warning(
-				message: '[AssistantService] Input blocked by guardrail policy',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => $conversationId]
-			);
-			throw new GuardrailBlockedException(reason: (string)$inputFilter['reason']);
-		}
-
-		$message = (string)$inputFilter['text'];
-
-		$userTurn = $this->historyHandler->storeMessage(
-			conversationId: $conversationId,
-			role: 'user',
-			content: $message,
-			extras: ['context' => $context]
-		);
-
-		// The earlier turns only: generateResponse() appends this turn itself
-		// (user-turn-sent-once).
-		$turnHistory = $this->historyHandler->buildTurnHistory(
-			conversationId: $conversationId,
-			currentTurn: $userTurn,
-			turnText: $message
-		);
-		$messageHistory = $turnHistory['history'];
-
-		$ragContext = [
-			'text' => $this->renderContextData(context: $context),
-			'sources' => [],
-		];
-
-		$reply = $this->responseHandler->generateResponse(
-			userMessage: $turnHistory['turnText'],
-			context: $ragContext,
-			messageHistory: $messageHistory,
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: $this->cnAiContextFor(context: $context),
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
-
-		$outputFilter = $this->guardrailPolicyService?->filterOutput(
-			policy: $guardrailPolicy,
-			text: $reply
-		) ?? ['text' => $reply, 'blocked' => false, 'reason' => null];
-
+		$reply = $this->replyTo(conversation: $conversation, turn: ['agent' => $agent, 'message' => $message, 'context' => $context]);
+		$outputFilter = $this->guardrailPolicyService?->filterOutput(policy: $guardrailPolicy, text: $reply)
+			?? ['text' => $reply, 'blocked' => false, 'reason' => null];
 		$reply = (string)$outputFilter['text'];
-
-		$this->historyHandler->storeMessage(
-			conversationId: $conversationId,
-			role: 'assistant',
-			content: $reply
-		);
+		$this->historyHandler->storeMessage(conversationId: $conversationId, role: 'assistant', content: $reply);
 
 		return [
 			'sessionId' => $conversationId,
@@ -288,6 +236,56 @@ class AssistantService implements AssistantServiceInterface {
 			'usage' => $this->responseHandler->lastUsage,
 		];
 	}//end converse()
+
+	/**
+	 * The user's message after the organisation's guardrail input filter.
+	 *
+	 * @param ObjectEntity                                       $conversation The conversation.
+	 * @param array{policy: array<string, mixed>, text: string} $turn         The guardrail policy and the message.
+	 *
+	 * @return string The filtered message.
+	 *
+	 * @throws GuardrailBlockedException When the policy blocks the message.
+	 */
+	private function filteredInput(ObjectEntity $conversation, array $turn): string {
+		$inputFilter = $this->guardrailPolicyService?->filterInput(policy: $turn['policy'], text: $turn['text'])
+			?? ['text' => $turn['text'], 'blocked' => false, 'reason' => null];
+
+		if ($inputFilter['blocked'] === true) {
+			$this->logger->warning(
+				message: '[AssistantService] Input blocked by guardrail policy',
+				context: ['file' => __FILE__, 'line' => __LINE__, 'conversationId' => (string)$conversation->getUuid()]
+			);
+			throw new GuardrailBlockedException(reason: (string)$inputFilter['reason']);
+		}
+
+		return (string)$inputFilter['text'];
+	}//end filteredInput()
+
+	/**
+	 * Store the user's turn and generate the reply. The earlier turns only go into
+	 * the history: generateResponse() appends this turn itself (user-turn-sent-once).
+	 *
+	 * @param ObjectEntity                                                               $conversation The conversation.
+	 * @param array{agent: ObjectEntity, message: string, context: array<string, mixed>} $turn         The agent, message and page context.
+	 *
+	 * @return string The model's reply.
+	 */
+	private function replyTo(ObjectEntity $conversation, array $turn): string {
+		$conversationId = (string)$conversation->getUuid();
+		$extras = ['context' => $turn['context']];
+		$userTurn = $this->historyHandler->storeMessage(conversationId: $conversationId, role: 'user', content: $turn['message'], extras: $extras);
+		$turnHistory = $this->historyHandler->buildTurnHistory(conversationId: $conversationId, currentTurn: $userTurn, turnText: $turn['message']);
+
+		$responseRun = new ResponseTurnRun(
+			userMessage: $turnHistory['turnText'],
+			context: ['text' => $this->renderContextData(context: $turn['context']), 'sources' => []]
+		);
+		$responseRun->messageHistory = $turnHistory['history'];
+		$responseRun->agent = $turn['agent'];
+		$responseRun->cnAiContext = $this->cnAiContextFor(context: $turn['context']);
+		return $this->responseHandler->generateResponse(run: $responseRun);
+	}//end replyTo()
 
 	/**
 	 * Run one stateless, structured PII/redaction-span detection call.
@@ -338,20 +336,12 @@ class AssistantService implements AssistantServiceInterface {
 
 		$agent = $this->findOrCreateDetectorAgent(app: $app);
 
-		$reply = $this->responseHandler->generateResponse(
-			userMessage: $text,
-			context: ['text' => '', 'sources' => []],
-			messageHistory: [],
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: $this->cnAiContextFor(context: $context),
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
+		$responseRun = new ResponseTurnRun(userMessage: $text, context: ['text' => '', 'sources' => []]);
+		$responseRun->agent = $agent;
+		$responseRun->cnAiContext = $this->cnAiContextFor(context: $context);
+		$reply = $this->responseHandler->generateResponse(run: $responseRun);
 
-		$spans = $this->parseDetectPiiReply(reply: $reply);
+		$spans = (new PiiSpanReply())->parse(reply: $reply);
 
 		return [
 			'spans' => $spans,
@@ -400,78 +390,10 @@ class AssistantService implements AssistantServiceInterface {
 				description: 'Auto-provisioned tool-free structured PII/redaction-span detector for '
 				. 'the ' . $app . ' woo-llm-anonymisation surface. Do not add tools — this Agent is '
 				. 'deliberately locked to zero tool execution.',
-				prompt: $this->detectPiiSystemPrompt()
+				prompt: (new PiiSpanReply())->systemPrompt()
 			)
 		);
 	}//end findOrCreateDetectorAgent()
-
-	/**
-	 * System prompt for the PII-span-detector agent — instructs strict
-	 * JSON-only output so `parseDetectPiiReply()` can parse a structured
-	 * span list instead of prose.
-	 *
-	 * @return string
-	 */
-	private function detectPiiSystemPrompt(): string {
-		return 'You are a precise PII and redaction-span detector for Dutch government Woo '
-			. '(Wet open overheid) document disclosure review. You are given a block of document text. '
-			. 'Identify every span that should be considered for redaction before public disclosure: '
-			. 'persons\' names, BSN (burgerservicenummer), postal addresses, phone numbers, email '
-			. 'addresses, signatures, and medical or financial mentions about an identifiable natural '
-			. 'person. Respond with STRICT JSON ONLY, no prose, no markdown code fence, in exactly this '
-			. 'shape: {"spans":[{"start":<int>,"end":<int>,"category":'
-			. '"<person|bsn|address|contact|signature|medical|financial>","confidence":"<low|medium|high>"}]}. '
-			. '`start`/`end` are character offsets into the EXACT text you were given (0-indexed, `end` '
-			. 'exclusive). Do NOT repeat the matched substring anywhere in your response — offsets and a '
-			. 'category label are sufficient. If nothing should be redacted, respond with {"spans":[]}.';
-	}//end detectPiiSystemPrompt()
-
-	/**
-	 * Parse a `detectPii()` model reply into a validated spans array.
-	 *
-	 * Strips a leading/trailing markdown code fence (models routinely wrap
-	 * JSON in ```json even when instructed not to), then requires the exact
-	 * `{"spans": [...]}` shape — anything else fails loud rather than
-	 * returning a partial/guessed result (design.md Decision 4).
-	 *
-	 * @param string $reply The raw model reply text.
-	 *
-	 * @return array<int, array<string, mixed>> The validated spans.
-	 *
-	 * @throws Exception (code 502) When the reply is not the expected JSON shape.
-	 */
-	private function parseDetectPiiReply(string $reply): array {
-		$cleaned = trim($reply);
-		$cleaned = preg_replace('/^```(?:json)?\s*/i', '', $cleaned) ?? $cleaned;
-		$cleaned = preg_replace('/\s*```$/', '', $cleaned) ?? $cleaned;
-
-		$decoded = json_decode(trim($cleaned), true);
-		if (is_array($decoded) === false || array_key_exists('spans', $decoded) === false
-			|| is_array($decoded['spans']) === false
-		) {
-			throw new Exception('AI response was not valid PII-span JSON', 502);
-		}
-
-		$spans = [];
-		foreach ($decoded['spans'] as $span) {
-			if (is_array($span) === false
-				|| is_int($span['start'] ?? null) === false
-				|| is_int($span['end'] ?? null) === false
-				|| is_string($span['category'] ?? null) === false
-			) {
-				continue;
-			}
-
-			$spans[] = [
-				'start' => $span['start'],
-				'end' => $span['end'],
-				'category' => $span['category'],
-				'confidence' => (string)($span['confidence'] ?? 'medium'),
-			];
-		}
-
-		return $spans;
-	}//end parseDetectPiiReply()
 
 	/**
 	 * Validate the `message` field.
@@ -634,13 +556,34 @@ class AssistantService implements AssistantServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
 	 */
 	private function provisionAgent(string $app, AgentProvisioning $agent): ObjectEntity {
-		$name = $agent->name;
-		$description = $agent->description;
-		$prompt = $agent->prompt;
 		if ($this->appManager->isEnabledForUser($app) === false) {
 			throw new Exception('context.app is not an installed and enabled app: ' . $app, 400);
 		}
 
+		$existing = $this->existingAgent(name: $agent->name);
+		if ($existing !== null) {
+			return $existing;
+		}
+
+		$this->logger->info(
+			message: '[AssistantService] Provisioning a dedicated tool-free agent',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'app' => $app, 'name' => $agent->name]
+		);
+
+		return $this->createAgent(agent: $agent);
+	}//end provisionAgent()
+
+	/**
+	 * The agent already provisioned under a name, if any (read with `_rbac: false`, see
+	 * provisionAgent()).
+	 *
+	 * @param string $name The agent name.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function existingAgent(string $name): ?ObjectEntity {
 		$existing = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::AGENT_SCHEMA)
@@ -652,29 +595,48 @@ class AssistantService implements AssistantServiceInterface {
 			}
 		}
 
-		$this->logger->info(
-			message: '[AssistantService] Provisioning a dedicated tool-free agent',
-			context: ['file' => __FILE__, 'line' => __LINE__, 'app' => $app, 'name' => $name]
-		);
+		return null;
+	}//end existingAgent()
 
+	/**
+	 * Create the private, tool-free agent.
+	 *
+	 * @param AgentProvisioning $agent The name, description and prompt of the agent.
+	 *
+	 * @return ObjectEntity The saved Agent object.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function createAgent(AgentProvisioning $agent): ObjectEntity {
 		return $this->objectService->saveObject(
-			object: $this->sanitizeForSave(
-				data: [
-					'name' => $name,
-					'description' => $description,
-					'prompt' => $prompt,
-					'tools' => [self::NO_TOOLS_SENTINEL],
-					'isPrivate' => true,
-					'active' => true,
-				]
-			),
+			object: $this->sanitizeForSave(data: $this->agentData(agent: $agent)),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
 				actor: new SaveActor(unowned: true)
 			),
 			_rbac: false
 		);
-	}//end provisionAgent()
+	}//end createAgent()
+
+	/**
+	 * The data of the private, tool-free agent.
+	 *
+	 * @param AgentProvisioning $agent The name, description and prompt of the agent.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function agentData(AgentProvisioning $agent): array {
+		return [
+			'name' => $agent->name,
+			'description' => $agent->description,
+			'prompt' => $agent->prompt,
+			'tools' => [self::NO_TOOLS_SENTINEL],
+			'isPrivate' => true,
+			'active' => true,
+		];
+	}//end agentData()
 
 	/**
 	 * Render the caller-supplied `context` into the RAG-shaped grounding text

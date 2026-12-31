@@ -25,11 +25,10 @@ use OCP\IL10N;
 use OCP\IURLGenerator;
 use OCP\L10N\IFactory;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Notification\Notifier
- */
+#[CoversClass(\OCA\Hermiq\Notification\Notifier::class)]
 final class NotifierHandoffTest extends TestCase {
 
 	/**

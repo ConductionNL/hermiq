@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -35,14 +35,12 @@ vi.mock('../../src/modals/secretReveal.js', () => ({
 }))
 
 const chat = await import('../../src/api/chat.js')
-const agents = await import('../../src/api/agents.js')
 const availability = await import('../../src/api/agentAvailability.js')
 const compliance = await import('../../src/api/compliance.js')
 const secrets = await import('../../src/api/scheduleWebhookSecret.js')
 const reveal = await import('../../src/modals/secretReveal.js')
 const { default: SessionDeleteModal } =
 	await import('../../src/modals/SessionDeleteModal.vue')
-const { default: McpTools } = await import('../../src/views/McpTools.vue')
 const { default: AgentDeleteDialog } =
 	await import('../../src/dialogs/AgentDeleteDialog.vue')
 const { default: ScheduleWebhookSecretDialog } =
@@ -115,43 +113,6 @@ describe('SessionDeleteModal', () => {
 		expect([w.vm.error, w.vm.deleting]).toEqual(['Unknown error', false])
 		await w.setProps({ show: true })
 		expect(w.vm.error).toBe('')
-	})
-})
-
-describe('McpTools', () => {
-	it('lists the tools with a name, description and provider, falling back per field', async () => {
-		agents.listTools.mockResolvedValueOnce([
-			{
-				id: 'mail.send',
-				name: 'Send mail',
-				description: 'Sends',
-				appId: 'mail',
-			},
-			{ id: 'x', provider: 'p' },
-			{},
-		])
-		const w = await mountIt(McpTools)
-		expect(w.vm.columns.map((c) => c.key)).toEqual([
-			'name',
-			'description',
-			'source',
-		])
-		expect(w.vm.rows).toEqual([
-			{
-				id: 'mail.send',
-				name: 'Send mail',
-				description: 'Sends',
-				source: 'mail',
-			},
-			{ id: 'x', name: 'x', description: '—', source: 'p' },
-			{ id: 'tool-2', name: 'Unnamed tool', description: '—', source: '—' },
-		])
-	})
-
-	it('shows a failed load', async () => {
-		agents.listTools.mockRejectedValueOnce(new Error('Tools down'))
-		const w = await mountIt(McpTools)
-		expect([w.vm.error, w.vm.loading]).toEqual(['Tools down', false])
 	})
 })
 

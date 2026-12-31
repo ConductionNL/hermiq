@@ -40,6 +40,8 @@ use OCP\IAppConfig;
  * Reads and writes the grouping thresholds and windows.
  *
  * @spec openspec/specs/report-similarity/spec.md#scenario-the-thresholds-are-the-administrators
+ *
+ * @psalm-api Reached through ReportSimilaritySettingsInterface, so psalm sees no caller of its public methods.
  */
 class ReportSimilaritySettings implements ReportSimilaritySettingsInterface {
 

@@ -55,6 +55,8 @@ seam (`runAgentAsOwner`) is not browser-observable; asserted by EvalRunServiceTe
 and ScheduleServiceTest's acting-user tests. No UI surface.
 
 #### Scenario: Case runs as the agent's owner
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testACaseRunsAsTheAgentsOwner (phpunit): the case's prompt reaches ScheduleService::runAgentAsOwner with the agent's owner, the agent id, the prompt and the organisation. The Agent.actingUser override belongs to runAgentAsOwner itself and is not asserted here
 - GIVEN an EvalRun triggered for `datasetId` against `agentId`
 - WHEN a case's input prompt is executed
 - THEN `EvalRunService` calls `ScheduleService::runAgentAsOwner(owner, agentId, prompt)`
@@ -70,6 +72,8 @@ notification.
 layer — unit-covered by EvalRunServiceTest; no browser surface.
 
 #### Scenario: No delivery call for an eval case
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testNoClassOfTheEvalRunDependsOnDelivery (phpunit): neither EvalRunService nor EvalCaseRunner takes a delivery class in its constructor, so a case cannot deliver
 - GIVEN an EvalRun executing its cases
 - WHEN a case completes (success or failure)
 - THEN `EvalRunService` never calls `DeliveryService`
@@ -86,11 +90,14 @@ testJsonPathEqualsMalformedOutputFailsNotThrows and siblings); no distinct brows
 behaviour.
 
 #### Scenario: contains case passes
+@e2e exclude covered by EvalScoringServiceTest::testContainsSubstring (phpunit; a contains case passes when the output holds the substring anywhere and fails when it does not)
 - GIVEN a case with `expectationType=contains` and `expectedSubstring="approved"`
 - WHEN the actual output contains `"approved"` anywhere
 - THEN the case's `passed` is `true`
 
 #### Scenario: jsonPathEquals case with malformed output fails, not errors
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalScoringServiceTest.php::testJsonPathEqualsMalformedOutputFailsNotThrows and ::testJsonPathEqualsUnresolvedPathFails (phpunit): output that is not JSON, or a path that does not resolve, scores passed=false with an errorMessage and does not throw. That a failing case does not abort the run is asserted for an agent-turn failure by EvalRunServiceTest::testAgentTurnFailureDoesNotAbortRun
 - GIVEN a case with `expectationType=jsonPathEquals`
 - WHEN the actual output is not valid JSON, or the given path does not resolve
 - THEN the case's `passed` is `false` and `errorMessage` records why
@@ -108,6 +115,7 @@ covered by EvalScoringServiceTest (testRubricPassesWhenJudgeScoreMeetsThreshold,
 testRubricJudgePolicyViolationFailsNotThrows).
 
 #### Scenario: Judge call is model-policy-enforced
+@e2e exclude covered by EvalScoringServiceTest::testRubricJudgePolicyViolationFailsNotThrows (phpunit; a ModelPolicyViolationException from the judge records passed false with an errorMessage instead of failing the run)
 - GIVEN an organisation whose effective ModelPolicy excludes the currently configured
   provider/model
 - WHEN a rubric case's judge call is made with that organisation supplied
@@ -117,6 +125,7 @@ testRubricJudgePolicyViolationFailsNotThrows).
   fatal EvalRun failure
 
 #### Scenario: Judge score determines pass/fail against the case's threshold
+@e2e exclude covered by EvalScoringServiceTest::testRubricPassesWhenJudgeScoreMeetsThreshold and ::testRubricFailsWhenJudgeScoreBelowThreshold (phpunit; a judge score above the threshold passes with score and judgeRationale recorded, one below it fails)
 - GIVEN a rubric case with `rubricPassThreshold=0.7`
 - WHEN the judge returns a numeric score of `0.8`
 - THEN the case's `passed` is `true` and `score`/`judgeRationale` are recorded
@@ -133,11 +142,14 @@ covered by EvalRunServiceTest::testKillSwitchBlocksTheRun and
 testBudgetHardCapBlocksTheRun; no committed Playwright fixture can force these states.
 
 #### Scenario: Engaged kill-switch blocks the whole eval run
+@e2e exclude covered by EvalGateTest::testEngagedKillSwitchBlocksFirst (phpunit; the gate answers blocked_killswitch before the budget is consulted)
 - GIVEN the target agent's organisation has an engaged TenantControl kill-switch
 - WHEN an EvalRun is triggered for that agent
 - THEN no case executes and the EvalRun is recorded with `status=blocked_killswitch`
 
 #### Scenario: Budget hard cap blocks the whole eval run
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRunServiceTest.php::testBudgetHardCapBlocksTheRun (phpunit): with the budget blocked the run answers status blocked_budget and runAgentAsOwner is never called
 - GIVEN the target organisation/agent's budget has reached its hard cap for the current period
 - WHEN an EvalRun is triggered
 - THEN no case executes and the EvalRun is recorded with `status=blocked_budget`
@@ -152,6 +164,8 @@ a service-layer sum with no browser surface — covered by BudgetServiceTest's
 isBlocked/usage tests and the EvalRunService usage-write path.
 
 #### Scenario: Eval spend rolls into the organisation's budget total
+
+@e2e exclude eval runs are a backend service with no screen of their own; partly covered by tests/Unit/Service/EvalRunAuditTest.php::testWritesOneRedactedRunEntry (phpunit): a completed run writes one audit entry with action run and its usage in the context. Not asserted here: that BudgetService::currentUsageTokens() sums that entry for the organisation
 - GIVEN a completed EvalRun that recorded prompt/completion token usage in its per-run
   AuditTrail entry
 - WHEN `BudgetService::isBlocked()` is next evaluated for that organisation
@@ -169,12 +183,15 @@ EvalRunServicePairedTest::testRegressionGateComparesWithHalfAgainstPreviousPlain
 and EvalRunServiceTest; no committed Playwright fixture stages consecutive runs.
 
 #### Scenario: Pass-rate drop beyond threshold fails the gate
+@e2e exclude covered by EvalRegressionTest::testDropAboveThresholdFails (phpunit; previous 0.90, new 0.75, regressionGateResult is failed and previousPassRate 0.9)
 - GIVEN the previous completed EvalRun for this dataset+agent had `passRate=0.90`
 - AND the effective regression threshold is `10` (percentage points)
 - WHEN the new EvalRun completes with `passRate=0.75`
 - THEN `regressionGateResult` is `failed` and `previousPassRate=0.90` is recorded on the run
 
 #### Scenario: First run for a dataset+agent has no comparison
+
+@e2e exclude eval runs are a backend service with no screen of their own; covered by tests/Unit/Service/EvalRegressionTest.php::testFirstRunIsNotApplicable (phpunit): with no previous run the outcome is regressionGateResult not_applicable with no previous pass rate, and the run is completed
 - GIVEN no prior EvalRun exists for this `datasetId`+`agentId` combination
 - WHEN the EvalRun completes
 - THEN `regressionGateResult` is `not_applicable`
@@ -189,6 +206,8 @@ deliberately NO behavioural branch — nothing browser-observable; covered at th
 trigger layer by EvalRunControllerTest.
 
 #### Scenario: agentVersionId is stored but not resolved
+
+@e2e exclude eval runs are a backend service with no screen of their own; partly covered by tests/Unit/Service/EvalRunStoreTest.php::testPersistEvalRun (phpunit): the run is saved with agentVersionId 'v-1' verbatim. Not asserted: that nothing looks the value up or branches on it
 - GIVEN an EvalRun triggered with `agentVersionId="v-123"`
 - WHEN the run executes
 - THEN `v-123` is stored verbatim on the EvalRun object
@@ -205,6 +224,7 @@ produced in a browser — covered by EvalRunControllerTest::testNonOwnedDatasetR
 and testNonOwnedAgentReturns404.
 
 #### Scenario: Non-owner cannot trigger a run
+@e2e exclude covered by EvalRunControllerTest::testNonOwnedDatasetReturns404 (phpunit; a run on a dataset the caller does not own answers 404)
 - GIVEN an EvalDataset owned by user A
 - WHEN user B calls `POST /api/evals/{datasetId}/run`
 - THEN the response is `404 Not Found`
@@ -214,16 +234,14 @@ The system MUST show, for a selected EvalRun, each case's input, expected summar
 output, pass/fail, and (for rubric cases) score/rationale, with failing cases visually
 distinguished, and MUST show a pass-rate trend across a dataset+agent's run history.
 
-@e2e exclude legacy agent-evals UI scenario predating this wave with no committed
-Playwright coverage of the run-detail case table; the paired-run rendering this wave
-added to the same surface IS browser-covered (`a-paired-run-renders-both-halves` in
-tests/e2e/skill-evals.spec.ts).
-
 #### Scenario: Failing case shows its actual output
+@e2e exclude not built: a case row shows only passed or failed and the start of its prompt (`caseOutcomeLabel` in EvalRunPanelWidget.vue); no actual output, `errorMessage` or judge rationale is rendered
 - GIVEN an EvalRun with at least one failing case
 - WHEN the operator opens that run's detail view
 - THEN the failing case's row shows its actual output and `errorMessage`/judge rationale,
   visually distinguished from passing rows
+
+@e2e exclude covered by tests/vitest/panel-widgets-rendered.spec.js: shows a failing case with its actual output and why it failed, apart from a passing case (vitest)
 
 ### Requirement: An EvalDataset links skills via skillRefs per the relation dialect
 
@@ -322,6 +340,7 @@ with `baselinePassRate`, and a `skillResults` entry per linked skill records
 `400`.
 
 #### Scenario: A paired run records both halves and the per-skill delta
+@e2e exclude covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (phpunit; 4 cases in both halves, passRate 1.0, baselinePassRate 0.5, results and baselineResults of 4 each)
 
 - GIVEN an agent whose `evalBaselineMode` is unset and a dataset with 4 cases
   linked to one skill, run with `baseline: true`
@@ -349,6 +368,7 @@ rendering of a paired run is separately covered
 (`a-paired-run-renders-both-halves` in tests/e2e/skill-evals.spec.ts).
 
 #### Scenario: Per-skill mode runs one without-half per linked skill
+@e2e exclude covered by EvalRunServicePairedTest::testPerSkillModeRunsOneWithoutHalfPerSkill (phpunit; one with-half plus one without-half per linked skill, attributionMode per-skill)
 
 - GIVEN an agent whose `evalBaselineMode` is `per-skill` and a dataset with 3
   cases linked to two skills, run with `baseline: true`
@@ -404,6 +424,7 @@ the stored installs — the run-loop consumption the skills-catalog spec reserve
 - WHEN a paired run executes
 - THEN the WITH-half case MUST pass and the WITHOUT-half case MUST fail
 - AND `baselineDelta` MUST be positive (the seam demonstrably feeds the engine)
+- @e2e exclude covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (phpunit)
 
 #### Scenario: A quarantined skill is never exposed
 
@@ -432,6 +453,7 @@ covered by EvalRunServicePairedTest::testCrashBetweenHalvesNeverStripsTheAgentAn
 and the paired-run tests asserting `skillInstalls`/`installedOn` are untouched.
 
 #### Scenario: Stored installs survive a completed paired run
+@e2e exclude covered by EvalRunServicePairedTest::testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward (phpunit; after a completed paired run the agent is never saved and the linked skill's installedOn is carried forward unchanged; the only skill write is the l5 save)
 
 - GIVEN an agent with two installed skills, one of which is dataset-linked
 - WHEN a paired run completes
@@ -439,6 +461,7 @@ and the paired-run tests asserting `skillInstalls`/`installedOn` are untouched.
   unchanged
 
 #### Scenario: A crash between halves never strips the agent
+@e2e exclude covered by EvalRunServicePairedTest::testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence (phpunit; the run fails, the agent is never saved and no skill evidence is written)
 
 - GIVEN a paired run whose WITHOUT half is forced to fail with an
   infrastructure error after the WITH half completed
@@ -467,6 +490,8 @@ usage-aggregation assertions; the cost note ON the trigger surface is browser-co
 via the baseline-toggle coverage in tests/e2e/skill-evals.spec.ts.
 
 #### Scenario: A blocked paired run executes neither half
+
+@e2e exclude covered by EvalRunServicePairedTest::testGateBlockedPairedRunExecutesNeitherHalf (phpunit; a budget hard cap records blocked_budget and neither half executes)
 
 - GIVEN the target organisation's budget has reached its hard cap
 - WHEN a paired run is triggered
@@ -512,6 +537,7 @@ and testCrashBetweenHalvesNeverStripsTheAgentAndWritesNoEvidence; the resulting
 evidence RENDERING is browser-covered in tests/e2e/skill-evals.spec.ts.
 
 #### Scenario: Completing a paired run stamps l5 on the linked skill
+@e2e exclude covered by EvalRunServicePairedTest::testL5WriteBackPatchesOnlyL5AndCarriesEverythingForward (phpunit; one l5 save on the linked skill with dataset, passRate, baselineDelta, mode and lastValidated, every other field carried forward)
 
 - GIVEN a `joint`-mode paired run for a dataset linked to one skill completes
   with `passRate: 0.9` and `baselineDelta: 0.3`
@@ -523,6 +549,7 @@ evidence RENDERING is browser-covered in tests/e2e/skill-evals.spec.ts.
   MUST be unchanged
 
 #### Scenario: A gate-blocked run writes no evidence
+@e2e exclude covered by EvalRunServicePairedTest::testKillSwitchBlockedPairedRunWritesNoEvidence (phpunit; an engaged kill-switch records blocked_killswitch, neither half executes and no skill or agent is saved)
 
 - GIVEN a paired run recorded `blocked_killswitch`
 - WHEN the run persists
@@ -590,6 +617,8 @@ skill's `baselineDelta`, with the delta not conveyed by color alone.
 - WHEN the operator opens it on the dataset detail page
 - THEN with and without pass rates and the per-skill delta MUST be visible,
   with failing cases distinguishable in both halves
+
+@e2e exclude covered by eval-and-maturity-mounted.spec.js::renders both halves of a completed paired run, with the per-skill rates and delta and the failing cases named (vitest; the expanded run is read from its rendered text). Seen failing with the delta column showing the with-skill rate.
 
 ### Requirement: A test case can compare two requests that differ in one attribute (REQ-BIASEVAL-001)
 

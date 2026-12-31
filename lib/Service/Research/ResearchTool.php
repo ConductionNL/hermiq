@@ -101,7 +101,7 @@ final class ResearchTool {
 	 *
 	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
-	public function invoke(string $toolId, NativeToolCall $call): ?array {
+	public function invoke(string $toolId, NativeToolCall $call): array|null {
 		if ($toolId !== self::ID) {
 			return null;
 		}

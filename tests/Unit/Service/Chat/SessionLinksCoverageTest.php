@@ -19,13 +19,12 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Chat\SessionLinks
- */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 final class SessionLinksCoverageTest extends TestCase {
 
 	/**

@@ -61,6 +61,8 @@ use RuntimeException;
  *   token-never-here invariant stays in a single place.
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-never-hold-or-log-the-github-token
+ *
+ * @psalm-api Reached through GitHubTemplatePushServiceInterface, so psalm sees no caller of its public methods.
  */
 class FederatedStorePublisher implements GitHubTemplatePushServiceInterface {
 

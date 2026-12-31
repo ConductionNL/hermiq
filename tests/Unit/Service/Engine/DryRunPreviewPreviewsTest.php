@@ -25,9 +25,6 @@ use OCA\Hermiq\Service\ToolClassificationService;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\DryRunPreview
- */
 #[CoversClass(DryRunPreview::class)]
 class DryRunPreviewPreviewsTest extends TestCase {
 	/**

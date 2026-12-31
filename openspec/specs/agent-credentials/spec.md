@@ -14,15 +14,19 @@ Because the credential surface filters to app-declared providers, a provider her
 not offered to the user at all — so the declaration, not the catalogue entry, is what makes a credential
 reachable.
 
+#### Scenario: A user opens hermiq's credential settings and sees what hermiq uses
+
 @e2e exclude Manifest-declared credential metadata rendered by the shared credential surface — the surface itself is covered by this capability's existing personal and organisation credential-management requirements
 
-#### Scenario: A user opens hermiq's credential settings and sees what hermiq uses
 - GIVEN hermiq's manifest declares `credentials: [{provider: "openai", reason: "Chat/embedding generation for agents using the OpenAI driver."}, ...]`
 - WHEN a user opens the "Agent credentials" section of hermiq's Settings page
 - THEN the personal-scope credential surface MUST show "What Hermiq uses" listing OpenAI, Fireworks AI, and GitHub with their declared reasons
 - AND no secret value is ever displayed anywhere on this surface
 
 #### Scenario: The manifest declares the anthropic-cli credential with a reason
+
+@e2e exclude Manifest-declared credential metadata rendered by the shared credential surface — the surface itself is covered by this capability's existing personal and organisation credential-management requirements
+
 - GIVEN hermiq's `src/manifest.json`
 - WHEN its `credentials[]` array is read
 - THEN it MUST contain an entry whose `provider` is `anthropic-cli`
@@ -43,6 +47,7 @@ Settings page, built from the shared `CnCredentials` component (never a
 hand-rolled credential form).
 
 #### Scenario: A user manages their own personal credential for hermiq
+@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::mounts a personal surface for hermiq, with its declared credentials, in the app settings (vitest: Hermiq's side is the mount; the add wizard, the one-time secret and the broker credential are nextcloud-vue's CnCredentials and OpenRegister's broker, tested there)
 - GIVEN a signed-in user with no personal OpenAI broker credential yet
 - WHEN they open hermiq's Settings → Agent credentials → "Your credentials" and add a new OpenAI credential
 - THEN the system MUST create a personal-scope broker credential owned by that user with `hermiq` in its `allowedApps`
@@ -53,12 +58,14 @@ hand-rolled credential form).
 - WHEN they open hermiq's Settings → Agent credentials → "Organisation credentials" and add a new Fireworks AI credential
 - THEN the system MUST create an organisation-scope broker credential owned by that organisation with `hermiq` in its `allowedApps`
 - AND any member of that organisation MUST be able to see the credential's metadata (name, provider) on this surface, never its secret
+- @e2e exclude the add wizard, the write and the secret handling are nextcloud-vue's CnCredentials and OpenRegister's broker; hermiq's part, opening that manager scoped to the organisation for hermiq, is covered by tests/vitest/key-vault-manage-modal.spec.js 'opens the credential manager for the organisation, for Hermiq, with its declared providers' (vitest)
 
 #### Scenario: A non-admin organisation member cannot administer organisation credentials
 - GIVEN a user who is a member but not an administrator of their active organisation
 - WHEN they attempt to create or delete an organisation-scope credential from hermiq's Settings page
 - THEN the system MUST reject the write (the existing OpenRegister `CredentialController` admin guard, unchanged by this capability)
 - AND the organisation's existing credentials MUST remain unchanged
+- @e2e exclude the refusal is OpenRegister's CredentialController admin guard, unchanged by this capability and tested in OpenRegister; hermiq adds no write path of its own: the only organisation surface is the shared manager, covered by tests/vitest/key-vault-manage-modal.spec.js (vitest)
 
 ### Requirement: Run-time credential resolution precedence
 The system MUST resolve, at agent-run time, which broker credential the
@@ -124,6 +131,7 @@ selected credential is used for.
 - WHEN the run attempts to call the broker with the now-deleted credential id
 - THEN the broker MUST refuse the call (the credential no longer resolves to a valid, owned object)
 - AND the run MUST fail closed with a clear error, never silently substitute a different credential
+- @e2e exclude covered by ProviderFallbackLoopTest::testAnAuthFailureOrARefusalNeverMovesTheTurn (phpunit)
 
 ### Requirement: An agent can carry its own credential per provider (REQ-AGCRED-001)
 
@@ -157,9 +165,10 @@ constrain. The `authScheme` on an inject-only entry is **descriptive only** — 
 how to inject. The catalogue file is runtime-immutable: the entry MUST ship in a reviewed release and MUST
 NOT be creatable or widenable through any API.
 
+#### Scenario: The catalogue registers anthropic-cli without a baseUrl or allowRules
+
 @e2e exclude Declarative provider-catalogue registration in a runtime-immutable backend JSON file with no UI surface — covered by OpenRegister's own PHPUnit coverage of the catalogue loader and `resolveInjectable()`
 
-#### Scenario: The catalogue registers anthropic-cli without a baseUrl or allowRules
 - GIVEN OpenRegister's `lib/Settings/credential-providers.json`
 - WHEN the credential-provider catalogue is loaded
 - THEN it MUST contain a provider whose `identifier` is `anthropic-cli`
@@ -176,6 +185,9 @@ NOT be creatable or widenable through any API.
 - AND the credential object MUST hold only a reference to the secret, never the secret itself
 
 #### Scenario: An unknown provider is still rejected
+
+@e2e exclude Declarative provider-catalogue registration in a runtime-immutable backend JSON file with no UI surface — covered by OpenRegister's own PHPUnit coverage of the catalogue loader and `resolveInjectable()`
+
 - GIVEN a catalogue that registers `anthropic-cli`
 - WHEN a caller attempts to create a credential for a provider identifier the catalogue does not register
 - THEN the system MUST reject the write
@@ -195,8 +207,6 @@ the trusted same-instance calling app, which is a weakening of the zero-knowledg
 host-locked `anthropic` and `anthropic-oauth` proxy providers preserve, and it is accepted only because a
 CLI cannot be reached through a proxy seam at all.
 
-@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
-
 #### Scenario: The broker refuses to proxy an anthropic-cli credential
 - GIVEN a stored `anthropic-cli` credential owned by the acting user and allowing `hermiq`
 - WHEN a caller asks the broker to perform a proxied request with that credential
@@ -205,24 +215,36 @@ CLI cannot be reached through a proxy seam at all.
 - AND no secret MUST appear in the denial response or in any log line
 
 #### Scenario: App-side resolution returns the secret only after both guards pass
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN a stored `anthropic-cli` credential owned by the acting user and allowing `hermiq`
 - WHEN `hermiq` resolves the credential for app-side injection
 - THEN the system MUST enforce the owner guard and the allowed-app guard before returning anything
 - AND MUST return the raw secret only when both guards pass
 
 #### Scenario: A credential belonging to another user is never resolvable
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN an `anthropic-cli` credential owned by a different user
 - WHEN the acting user resolves that credential by its identifier for app-side injection
 - THEN the system MUST deny the resolution on the owner guard
 - AND MUST NOT return the secret
 
 #### Scenario: A credential that does not allow hermiq is never resolvable by hermiq
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN an `anthropic-cli` credential owned by the acting user whose `allowedApps` does not include `hermiq`
 - WHEN `hermiq` resolves that credential for app-side injection
 - THEN the system MUST deny the resolution on the allowed-app guard
 - AND MUST NOT return the secret
 
 #### Scenario: A host-locked proxy provider stays zero-knowledge
+
+@e2e exclude Backend broker enforcement with no UI surface — covered by OpenRegister's PHPUnit coverage of `CredentialBrokerService::request()` and `resolveInjectable()`
+
 - GIVEN a stored `anthropic-oauth` credential owned by the acting user and allowing `hermiq`
 - WHEN `hermiq` resolves that credential for app-side injection
 - THEN the system MUST NOT return a secret, signalling that the credential is a proxy credential
@@ -239,12 +261,14 @@ responsibility of the resolver introduced by the `cli-runner-text-turn-dispatch`
 @e2e exclude Terms-of-service scope constraint declared in backend JSON, enforced by a resolver that does not exist until the successor change — no UI surface in this change
 
 #### Scenario: The provider declaration records the personal-scope constraint
+@e2e exclude covered by tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryRecordsThePersonalScopeConstraint (phpunit)
 - GIVEN the `anthropic-cli` provider entry in the credential-provider catalogue
 - WHEN the entry is reviewed
 - THEN its `$comment` MUST state that a Claude Max or Pro subscription token is personal-scope only per the Anthropic Terms of Service
 - AND MUST state that it is rejected at organisation scope
 
 #### Scenario: An organisation-scope subscription credential is not offered as a shared organisation resource
+@e2e exclude covered by tests/vitest/credential-surfaces.spec.js::declares the subscription credential for no scope that would share it and tests/Unit/Settings/AnthropicCliCredentialDeclarationTest.php::testTheCatalogueEntryRecordsThePersonalScopeConstraint (vitest, phpunit)
 - GIVEN a user viewing the organisation credentials surface for hermiq
 - WHEN they inspect what hermiq declares
 - THEN the `anthropic-cli` credential MUST be presented as a personal credential

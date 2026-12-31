@@ -26,14 +26,14 @@ namespace OCA\Hermiq\Tests\Unit\Lifecycle;
 
 use OCA\Hermiq\Lifecycle\AiFeatureDpoAckGuard;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Edge cases of the DPO-ack lifecycle guard.
- *
- * @covers \OCA\Hermiq\Lifecycle\AiFeatureDpoAckGuard
  */
+#[CoversClass(\OCA\Hermiq\Lifecycle\AiFeatureDpoAckGuard::class)]
 class AiFeatureDpoAckGuardEdgeTest extends TestCase {
 
 	/**
@@ -57,7 +57,7 @@ class AiFeatureDpoAckGuardEdgeTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
 		$this->guard     = new AiFeatureDpoAckGuard(appConfig: $this->appConfig);
 	}//end setUp()
 

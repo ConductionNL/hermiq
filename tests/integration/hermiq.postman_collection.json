@@ -15,7 +15,7 @@
 			},
 			{
 				"key": "password",
-				"value": "{{admin_password}}",
+				"value": "{{admin_app_password}}",
 				"type": "string"
 			}
 		]
@@ -564,6 +564,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{share_user}}\", \"password\": \"{{share_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -1356,6 +1371,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{share_user}}\", \"password\": \"{{share_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -2292,6 +2322,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{kb_user}}\", \"password\": \"{{kb_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -2337,6 +2382,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"key\": \"password\", \"value\": \"{{kb_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -3137,6 +3197,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{backup_user}}\", \"password\": \"{{backup_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -4512,6 +4587,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{share_user}}\", \"password\": \"{{share_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -4817,6 +4907,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{share_user}}\", \"password\": \"{{share_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -5204,6 +5309,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{share_user}}\", \"password\": \"{{share_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -7783,6 +7903,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"newman-ws-outsider\", \"password\": \"Newman-Outsider-2026-ws!\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -8424,7 +8559,22 @@
 							}
 						],
 						"url": "{{base_url}}/ocs/v2.php/cloud/users/newman-ws-outsider?format=json",
-						"description": "Clean up."
+						"description": "Clean up.",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
+						}
 					},
 					"event": [
 						{
@@ -8802,6 +8952,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"newman-cs-member\", \"password\": \"Newman-Member-2026-cs!\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -8957,7 +9122,22 @@
 							}
 						],
 						"url": "{{base_url}}/ocs/v2.php/cloud/users/newman-cs-member?format=json",
-						"description": "Clean up."
+						"description": "Clean up.",
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
+						}
 					},
 					"event": [
 						{
@@ -8998,6 +9178,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"userid\": \"{{acache_user}}\", \"password\": \"{{acache_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -9044,6 +9239,21 @@
 						"body": {
 							"mode": "raw",
 							"raw": "{\"key\": \"password\", \"value\": \"{{acache_password}}\"}"
+						},
+						"auth": {
+							"type": "basic",
+							"basic": [
+								{
+									"key": "username",
+									"value": "{{admin_user}}",
+									"type": "string"
+								},
+								{
+									"key": "password",
+									"value": "{{admin_password}}",
+									"type": "string"
+								}
+							]
 						}
 					},
 					"event": [
@@ -9640,5 +9850,20 @@
 	],
 	"protocolProfileBehavior": {
 		"disableCookies": true
-	}
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Sign in with an app password: Nextcloud's password hash check adds about 300 ms to every Basic-auth request.",
+					"if (!pm.collectionVariables.get('admin_app_password')) { pm.collectionVariables.set('admin_app_password', pm.variables.get('admin_password')); pm.sendRequest({ url: pm.variables.get('base_url') + '/ocs/v2.php/core/getapppassword', method: 'GET', header: { 'OCS-APIRequest': 'true', Accept: 'application/json', Authorization: 'Basic ' + btoa(pm.variables.get('admin_user') + ':' + pm.variables.get('admin_password')) } }, (err, res) => { try { const token = res.json().ocs.data.apppassword; if (!err && token) { pm.collectionVariables.set('admin_app_password', token); } } catch (e) { /* already an app password: keep it */ } }); }",
+					"// A session cookie from an app-password request would make Nextcloud refuse the user provisioning calls, which",
+					"// need the account password. Clear the jar so each request is authenticated by its own credentials only.",
+					"pm.cookies.jar().clear(pm.variables.replaceIn('{{base_url}}'), () => {});"
+				]
+			}
+		}
+	]
 }

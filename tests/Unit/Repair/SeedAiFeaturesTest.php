@@ -271,6 +271,9 @@ class SeedAiFeaturesTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/repair-steps/spec.md
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-a-seed-writes-under-an-elevated-identity
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-a-standalone-unit-run-exercises-the-elevated-branch
 	 */
 	public function testSeedsRunUnderTheSystemIdentity(): void {
 		$objectService = $this->objectService(['agentaifeature' => []]);
@@ -367,6 +370,8 @@ class SeedAiFeaturesTest extends TestCase {
 	 * A repair step must never abort the rest of the repair pass.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-one-failed-write-does-not-stop-the-seeds-that-follow-it
 	 */
 	public function testAFailingWriteIsReportedAndDoesNotAbortTheRest(): void {
 		$objectService = new class extends ObjectService {

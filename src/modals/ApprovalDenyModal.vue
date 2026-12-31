@@ -36,7 +36,7 @@
 			<NcButton :disabled="saving" @click="$emit('close')">
 				{{ t('hermiq', 'Cancel') }}
 			</NcButton>
-			<NcButton type="error" :disabled="saving" @click="confirm">
+			<NcButton variant="error" :disabled="saving" @click="confirm">
 				<template v-if="saving" #icon>
 					<NcLoadingIcon :size="20" />
 				</template>
@@ -115,6 +115,7 @@ export default {
 
 	watch: {
 		/**
+		 * @param {boolean} open
 		 * @spec openspec/changes/archive/2026-09-06-human-approval-gate-ui/tasks.md#task-3-1
 		 */
 		show(open) {

@@ -26,6 +26,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -33,10 +35,9 @@ use RuntimeException;
 
 /**
  * Failure paths of the skill maturity routes.
- *
- * @covers \OCA\Hermiq\Controller\SkillMaturityController
- * @uses   \OCA\Hermiq\Controller\SkillOwnership
  */
+#[CoversClass(\OCA\Hermiq\Controller\SkillMaturityController::class)]
+#[UsesClass(\OCA\Hermiq\Controller\SkillOwnership::class)]
 class SkillMaturityControllerCoverageTest extends TestCase {
 
 	private SkillMaturityServiceInterface&MockObject $maturity;

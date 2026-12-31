@@ -128,19 +128,41 @@ final class AnthropicCacheBreakpoints {
 	 */
 	private function markSystem(mixed $system): mixed {
 		if (is_string($system) === true) {
-			if ($system === '') {
-				return $system;
-			}
-
-			return [['type' => 'text', 'text' => $system, 'cache_control' => $this->cacheControl()]];
+			return $this->markedText(text: $system);
 		}
 
-		if (is_array($system) === true && isset($system[0]) === true && is_array($system[0]) === true) {
+		if ($this->opensWithBlock(system: $system) === true) {
 			$system[0]['cache_control'] = $this->cacheControl();
 		}
 
 		return $system;
 	}//end markSystem()
+
+	/**
+	 * A text as one block carrying a breakpoint; the empty text stays as it is.
+	 *
+	 * @param string $text The text.
+	 *
+	 * @return string|array<int, array<string, mixed>>
+	 */
+	private function markedText(string $text): string|array {
+		if ($text === '') {
+			return $text;
+		}
+
+		return [['type' => 'text', 'text' => $text, 'cache_control' => $this->cacheControl()]];
+	}//end markedText()
+
+	/**
+	 * Whether a system prompt is a list whose first entry is a block.
+	 *
+	 * @param mixed $system The system prompt.
+	 *
+	 * @return bool
+	 */
+	private function opensWithBlock(mixed $system): bool {
+		return is_array($system) === true && isset($system[0]) === true && is_array($system[0]) === true;
+	}//end opensWithBlock()
 
 	/**
 	 * The messages with a breakpoint at the end of the conversation so far: on
@@ -164,13 +186,25 @@ final class AnthropicCacheBreakpoints {
 			return $messages;
 		}
 
-		if ($newest === 0 || is_array($messages[$newest - 1]) === false) {
+		return $this->withPreviousMarked(messages: $messages);
+	}//end markConversation()
+
+	/**
+	 * The messages with a breakpoint on the one before the newest, when that one is a message.
+	 *
+	 * @param array<int, mixed> $messages The messages, oldest first, re-indexed and not empty.
+	 *
+	 * @return array<int, mixed>
+	 */
+	private function withPreviousMarked(array $messages): array {
+		$previous = (count($messages) - 2);
+		if ($previous < 0 || is_array($messages[$previous]) === false) {
 			return $messages;
 		}
 
-		$messages[$newest - 1] = $this->markMessage(message: $messages[$newest - 1]);
+		$messages[$previous] = $this->markMessage(message: $messages[$previous]);
 		return $messages;
-	}//end markConversation()
+	}//end withPreviousMarked()
 
 	/**
 	 * The index of the last tool result block of a user message, if any.
@@ -180,19 +214,41 @@ final class AnthropicCacheBreakpoints {
 	 * @return int|string|null
 	 */
 	private function lastToolResultIndex(mixed $message): int|string|null {
-		if (is_array($message) === false || ($message['role'] ?? '') !== 'user' || is_array($message['content'] ?? null) === false) {
+		if ($this->isUserWithBlocks(message: $message) === false) {
 			return null;
 		}
 
 		$found = null;
 		foreach ($message['content'] as $index => $block) {
-			if (is_array($block) === true && ($block['type'] ?? '') === 'tool_result') {
+			if ($this->isToolResult(block: $block) === true) {
 				$found = $index;
 			}
 		}
 
 		return $found;
 	}//end lastToolResultIndex()
+
+	/**
+	 * Whether a message is a user message whose content is a list of blocks.
+	 *
+	 * @param mixed $message The message.
+	 *
+	 * @return bool
+	 */
+	private function isUserWithBlocks(mixed $message): bool {
+		return is_array($message) === true && ($message['role'] ?? '') === 'user' && is_array($message['content'] ?? null) === true;
+	}//end isUserWithBlocks()
+
+	/**
+	 * Whether a content block is a tool result.
+	 *
+	 * @param mixed $block The content block.
+	 *
+	 * @return bool
+	 */
+	private function isToolResult(mixed $block): bool {
+		return is_array($block) === true && ($block['type'] ?? '') === 'tool_result';
+	}//end isToolResult()
 
 	/**
 	 * A message with a breakpoint on its last content block.
@@ -203,18 +259,26 @@ final class AnthropicCacheBreakpoints {
 	 */
 	private function markMessage(array $message): array {
 		$content = ($message['content'] ?? null);
-		if (is_string($content) === true && $content !== '') {
-			$message['content'] = [['type' => 'text', 'text' => $content, 'cache_control' => $this->cacheControl()]];
+		if (is_string($content) === true) {
+			$message['content'] = $this->markedText(text: $content);
 			return $message;
 		}
 
-		if (is_array($content) === true && $content !== []) {
-			$last = array_key_last($content);
-			if (is_array($content[$last]) === true) {
-				$message['content'][$last]['cache_control'] = $this->cacheControl();
-			}
+		if ($this->endsWithBlock(content: $content) === true) {
+			$message['content'][array_key_last($content)]['cache_control'] = $this->cacheControl();
 		}
 
 		return $message;
 	}//end markMessage()
+
+	/**
+	 * Whether message content is a non-empty list whose last entry is a block.
+	 *
+	 * @param mixed $content The message content.
+	 *
+	 * @return bool
+	 */
+	private function endsWithBlock(mixed $content): bool {
+		return is_array($content) === true && $content !== [] && is_array($content[array_key_last($content)]) === true;
+	}//end endsWithBlock()
 }//end class

@@ -113,11 +113,7 @@ final class WorkspaceReaper {
 		$removed = 0;
 		foreach ((array)scandir($base) as $entry) {
 			$dir = $base . '/' . (string)$entry;
-			if ($entry === '.' || $entry === '..' || is_dir($dir) === false) {
-				continue;
-			}
-
-			if ($ended((array)$this->files->readMeta(dir: $dir)) === true) {
+			if ($this->isWorkspaceDir(entry: $entry, dir: $dir) === true && $ended((array)$this->files->readMeta(dir: $dir)) === true) {
 				$this->files->removeTree(path: $dir);
 				$removed++;
 			}
@@ -125,6 +121,18 @@ final class WorkspaceReaper {
 
 		return $removed;
 	}//end reapWhere()
+
+	/**
+	 * Whether a directory listing entry is a workspace directory (not . or .. or a file).
+	 *
+	 * @param mixed  $entry The listing entry.
+	 * @param string $dir   Its full path.
+	 *
+	 * @return bool
+	 */
+	private function isWorkspaceDir(mixed $entry, string $dir): bool {
+		return $entry !== '.' && $entry !== '..' && is_dir($dir) === true;
+	}//end isWorkspaceDir()
 
 	/**
 	 * How long a workspace may sit idle: 14 days for a conversation-long one, the run retention otherwise.

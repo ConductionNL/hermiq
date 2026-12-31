@@ -25,6 +25,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 use OCA\Hermiq\Service\Talk\TalkBridge;
 use OCA\Hermiq\Service\Talk\TalkProgressiveReply;
 use OCA\Hermiq\Service\Talk\TalkReplyTarget;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -32,11 +34,11 @@ use Psr\Log\LoggerInterface;
 /**
  * Post early, edit throttled, finish exact; never lose the answer.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkProgressiveReply
- * @uses \OCA\Hermiq\Service\Talk\TalkReplyTarget
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-replies-stream-progressively-where-talk-supports-message-editing
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkProgressiveReply::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkReplyTarget::class)]
 final class TalkProgressiveReplyTest extends TestCase {
 
 	/**
@@ -172,6 +174,31 @@ final class TalkProgressiveReplyTest extends TestCase {
 			'After the failed edit no further edit is tried, and the whole answer is posted.'
 		);
 	}//end testAnEditFailureDoesNotEatTheAnswer()
+
+	/**
+	 * When the early post returns no message id, nothing is edited and the whole answer is posted at the end.
+	 *
+	 * @return void
+	 */
+	public function testAnEarlyPostWithoutAMessageIdFallsBackToOneMessage(): void {
+		$bridge = $this->createMock(TalkBridge::class);
+		$bridge->expects($this->once())->method('postToRoomReturningId')->willReturn(null);
+		$bridge->expects($this->never())->method('editMessage');
+		$bridge->method('postToRoom')->willReturnCallback(
+			function (string $roomToken, string $message, ?string $agentId): bool {
+				$this->writes[] = ['message', $message];
+				return true;
+			}
+		);
+
+		$reply = $this->reply(bridge: $bridge);
+		$reply->append(delta: 'One');
+		$this->now += 3;
+		$reply->append(delta: ' two');
+
+		$this->assertTrue($reply->finish(answer: 'One two.'));
+		$this->assertSame([['message', 'One two.']], $this->writes);
+	}//end testAnEarlyPostWithoutAMessageIdFallsBackToOneMessage()
 
 	/**
 	 * Whitespace-only content posts nothing early.

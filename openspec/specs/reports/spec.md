@@ -18,6 +18,7 @@ The system SHALL offer a Reports entry in the navigation that opens `/reports`, 
 - **THEN** `/reports` shows the card "AI oversight" with the description "What the agents did, and what a human still has to answer for."
 - **WHEN** they select that card
 - **THEN** the AI oversight report opens at `/ai-oversight`
+- @e2e covered by tests/e2e/app-chrome.spec.ts "AI oversight is a card on Reports, not a settings entry" and "the AI oversight page is still routable, because another app deep-links it"
 
 ### Requirement: The AI oversight report counts and lists advisory decisions
 
@@ -28,6 +29,7 @@ The AI oversight report SHALL read `Approval` objects in the `hermiq` register w
 - **WHEN** a person opens `/ai-oversight`
 - **THEN** Accepted reads 2, Overridden reads 1 and Rejected reads 0
 - **AND** the oversight log lists the three decisions, newest first
+- @e2e covered by tests/e2e/spec-coverage/ai-oversight-advisory.spec.ts "the log lists the advisory record and not the blocking approval, under the three counts"; what `record()` writes is AiOversightServiceTest::testAcceptedIsWrittenAsApprovedAdvisory, ::testOverriddenKeepsItsOwnStatusAndActualValue and ::testRejectedIsWrittenAsDenied (phpunit)
 
 #### Scenario: A gating approval stays out of the report
 - **GIVEN** a pending approval raised by the approval gate (`sourceType` other than `advisory`)

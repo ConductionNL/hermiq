@@ -373,14 +373,14 @@ bound to a room it was never delivered into.
 - **GIVEN** a schedule with `deliver = talk` and no target room, falling back to Note-to-self
 - **WHEN** the run delivers its output
 - **THEN** the produced conversation MUST carry no `talkRoomToken`
-@e2e exclude Fallback-path shape assertion; asserted by unit test alongside the existing fallback-chain coverage.
+@e2e exclude covered by tests/Unit/Service/DeliveryServiceTest.php::testNoteToSelfDeliveryLeavesTheConversationUnbound (phpunit: the room binding is never written)
 
 #### Scenario: Notification delivery leaves the conversation unbound
 
 - **GIVEN** a schedule delivering by notification
 - **WHEN** the run delivers its output
 - **THEN** the produced conversation MUST carry no `talkRoomToken`
-@e2e exclude Fallback-path shape assertion; asserted by unit test.
+@e2e exclude covered by tests/Unit/Service/DeliveryServiceTest.php::testNotificationDeliveryLeavesTheConversationUnbound (phpunit: the room binding is never written)
 
 ### Requirement: A person chooses where their agents deliver by default (REQ-SPCOV-011)
 

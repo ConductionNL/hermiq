@@ -53,6 +53,7 @@ The system MUST, when the repair step runs, invoke `SettingsService::loadConfigu
 - THEN the system MUST write a progress message to the repair `IOutput`
 - AND the system MUST call `SettingsService::loadConfiguration(force: true)`
 - AND on success, it MUST record the result (including schema/register IDs) in the server-side log at info level
+- @e2e exclude covered by InitializeSettingsMessagesGoldenTest::testEveryBranchWritesItsLinesInOrder (progress and success lines) and InitializeSettingsTest::testForcesImportWhenRegisterVersionDiffersFromApplied (the forced loadConfiguration call) (phpunit)
 
 #### Scenario: OpenRegister is missing
 

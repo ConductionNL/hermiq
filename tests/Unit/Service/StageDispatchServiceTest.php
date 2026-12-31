@@ -33,6 +33,9 @@ use OCA\Hermiq\Service\StageOptions;
 use OCA\Hermiq\Service\StageRequest;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -165,16 +168,14 @@ class ExposedStageDispatchService extends StageDispatchService {
  * PHPUnit parses it as a real annotation wherever it appears in the block, and a
  * trailing backtick makes it "invalid" — which fails all twelve tests here with
  * a message that names none of them.
- *
- * @covers \OCA\Hermiq\Service\StageDispatchService
- * @covers \OCA\Hermiq\Service\StageResultMapper
- *
- * @uses \OCA\Hermiq\Service\Llm\RunTokenService
- * @uses \OCA\Hermiq\Service\StageOptions
- * @uses \OCA\Hermiq\Service\StageRequest
- * @uses \OCA\Hermiq\Service\Llm\RunTokenRequest
- * @uses \OCA\Hermiq\Service\StageTargetArchive
  */
+#[CoversClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[CoversClass(\OCA\Hermiq\Service\StageResultMapper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenService::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\RunTokenRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageTargetArchive::class)]
 class StageDispatchServiceTest extends TestCase {
 
 	/**
@@ -242,9 +243,8 @@ class StageDispatchServiceTest extends TestCase {
 	 * @param string $body A body the runner should never send.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedBodies
 	 */
+	#[DataProvider('malformedBodies')]
 	public function testAMalformedBodyIsNeverAPass(string $body): void {
 		$this->expectException(RuntimeException::class);
 		$this->service->mapResultPublic($body);

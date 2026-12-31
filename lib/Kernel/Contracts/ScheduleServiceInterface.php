@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Kernel\Contracts;
 use DateTimeInterface;
 use OCA\Hermiq\Service\EngineRequiredException;
 use OCA\Hermiq\Service\GuardrailBlockedException;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\OpenRegister\Db\ObjectEntity;
 use RuntimeException;
 use Throwable;
@@ -283,75 +284,11 @@ interface ScheduleServiceInterface {
 	 * scheduled runs use"). `$owner` is the schedule owner for a scheduled run, or
 	 * the agent's own `owner` (acting user) for a flow-triggered run.
 	 *
-	 * @param string $owner The uid to impersonate for this run.
-	 * @param string $agentId The bound agent UUID.
-	 * @param string $prompt The prompt to run.
-	 * @param string $organisation The run's organisation (schedule/agent/flow-subject
-	 *                             organisation — '' resolves the org-less instance
-	 *                             default), used ONLY to resolve the effective
-	 *                             GuardrailPolicy (agent-guardrails): the input
-	 *                             filter on the legacy ChatService branch (the one
-	 *                             path Engine::processMessage() never sees), and the
-	 *                             defense-in-depth output filter applied to BOTH
-	 *                             branches' result before it reaches this method's
-	 *                             single return point.
-	 * @param bool $dryRun Whether this run is a dry-run preview
-	 *                     (run-replay-and-dry-run):
-	 *                     side-effecting tool calls are
-	 *                     neutralised instead of actually
-	 *                     invoked. Requires the in-app Engine
-	 *                     path (`hermiq.engine.enabled=true`)
-	 *                     — throws `EngineRequiredException`
-	 *                     otherwise, since dry-run's entire
-	 *                     mechanism depends on
-	 *                     `FacadeToolInvoker`, which only
-	 *                     exists on that path. False (every
-	 *                     pre-existing caller) is byte-for-byte
-	 *                     unchanged behavior.
-	 * @param bool $forceOwner Sub-agent-delegation: when true, skip
-	 *                         `resolveActingUser()` entirely and
-	 *                         impersonate `$owner` verbatim, even
-	 *                         when the target Agent has its own
-	 *                         `actingUser` set — the ONLY way a
-	 *                         delegated sub-run's attribution
-	 *                         cannot be laundered from the parent's
-	 *                         already-resolved identity to a
-	 *                         different one. `DelegationService` is
-	 *                         the ONLY caller that ever passes
-	 *                         `true`; every pre-existing caller
-	 *                         (scheduled tick, Run-now,
-	 *                         `FlowAgentRunService`,
-	 *                         `WebhookAgentRunService`) omits it
-	 *                         and is byte-for-byte unaffected.
-	 * @param ObjectEntity|null $anchor Sub-agent-delegation: the object this run's
-	 *                                  (and any of ITS OWN delegated sub-runs')
-	 *                                  `AuditTrail` entry rolls up to for
-	 *                                  `BudgetService`'s existing usage
-	 *                                  aggregation — the schedule for a
-	 *                                  scheduled run, the triggering object for a
-	 *                                  flow-triggered run, the Agent object for a
-	 *                                  webhook-triggered run, or null (every
-	 *                                  pre-existing caller before this change)
-	 *                                  when delegation is not in play. Threaded
-	 *                                  onto the `DelegationContext` frame
-	 *                                  `runAgentViaEngine()` pushes, so a NESTED
-	 *                                  delegate call inherits the SAME anchor
-	 *                                  however deep the tree goes.
-	 * @param array|null $skillSetOverride Per-run effective-skill-set override
-	 *                                     (skill uuids) for the run-loop
-	 *                                     skill-exposure seam (skill-evals): a
-	 *                                     paired eval half varies exactly this
-	 *                                     set, IN MEMORY ONLY — the agent's
-	 *                                     stored `skillInstalls` and the skills'
-	 *                                     `installedOn` are never written. Null
-	 *                                     (every non-eval caller) exposes the
-	 *                                     agent's stored installs.
-	 * @param array<string, mixed> $startValues The schedule's start field values
-	 *                                          (agents-instruction-variables), filtered
-	 *                                          like the prompt and stored on the run's
-	 *                                          session; a field without one uses its default.
-	 * @param string|null $continueSessionUuid A standing goal's session: the run continues
-	 *                                         it instead of opening a new one (agents-standing-goal).
+	 * @param OwnerRunRequest $request The run: the uid to impersonate, the bound agent and the prompt,
+	 *                                 plus the optional modes (organisation for the GuardrailPolicy,
+	 *                                 dry run, forced owner, delegation anchor, skill-set override,
+	 *                                 start values, a standing goal's session), each documented on
+	 *                                 the request.
 	 *
 	 * @return string The agent's response text (already output-filtered).
 	 *
@@ -379,26 +316,8 @@ interface ScheduleServiceInterface {
 	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) Same reasoning as above; the
 	 *   flag-off legacy branch is removed wholesale by or-chat-proxy-deprecation,
 	 *   which brings this back under the threshold — splitting now would be churn.
-	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)   `$dryRun`/`$forceOwner` are
-	 *   genuine two-mode authorisation inputs (preview vs. real; parent-forced vs.
-	 *   self-resolved identity), not a responsibility split — mirrors this class's
-	 *   existing `$bypassApprovalGate`/`$dryRun` precedent elsewhere.
-	 * @SuppressWarnings(PHPMD.ExcessiveParameterList) Every parameter after $prompt is an
-	 *   optional named mode with a default; agents-standing-goal's $continueSessionUuid
-	 *   made it ten. Callers name only what they use.
 	 */
-	public function runAgentAsOwner(
-		string $owner,
-		string $agentId,
-		string $prompt,
-		string $organisation = '',
-		bool $dryRun = false,
-		bool $forceOwner = false,
-		?ObjectEntity $anchor = null,
-		?array $skillSetOverride = null,
-		array $startValues = [],
-		?string $continueSessionUuid = null,
-	): string;
+	public function runAgentAsOwner(OwnerRunRequest $request): string;
 
 	/**
 	 * Run one schedule immediately, on demand (the "Run now" action).

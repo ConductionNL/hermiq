@@ -21,17 +21,20 @@ content MUST use the package filename for that card's kind (the agent-template p
 - THEN the system queries GitHub for both `topic:hermiq-agent-template` and `topic:hermiq-skill` and
   renders one card per result, each carrying its `kind`, owner, repo, name, description, version, and
   stars
+@e2e exclude covered by tests/vitest/template-store-search.spec.js 'searches both kinds and merges their cards' (vitest)
 
 #### Scenario: The kind filter restricts results to one kind
 - GIVEN the Marketplace page is open with results of both kinds
 - WHEN the user selects the "Skills" kind filter
 - THEN only `kind: "skill"` cards are shown, and template cards are hidden
+@e2e exclude covered by tests/vitest/template-store-search.spec.js 'searches one kind under a kind filter, and a failed search answers unreachable' (vitest)
 
 #### Scenario: Free-text term narrows the search
 - GIVEN the Marketplace page is open
 - WHEN the user types a search term into the search box
 - THEN the term is appended to the topic query and the result cards update to the narrowed set across
   the active kind(s)
+@e2e exclude covered by tests/vitest/template-store-search.spec.js 'searches both kinds and merges their cards' (vitest)
 
 ### Requirement: The system MUST degrade gracefully when GitHub is rate-limited or unreachable
 The search endpoint MUST return a 200 response with an empty card list and a clear outcome/
@@ -174,11 +177,13 @@ new action surface.
 - WHEN the user inspects the navigation menu and the router
 - THEN there is no "Agent templates" menu item and no `/agent-templates` route
 - AND the unified "Store" page is reachable and shows both agent-template and skill discovery
+- @e2e exclude covered by tests/vitest/store-replaces-agent-templates.spec.js (vitest; menu, route and Store page are manifest-declared)
 
 #### Scenario: An in-app link that used to open the gallery now opens the Store
 - GIVEN an in-app action previously navigated to the `AgentTemplateGallery` route
 - WHEN that action is triggered after this change
 - THEN it navigates to the Marketplace page instead, with no dead route
+- @e2e exclude a route-table property; covered by tests/vitest/store-replaces-agent-templates.spec.js 'has no Agent templates menu item and no /agent-templates route' and 'reaches the Store page from the menu' (vitest)
 
 ### Requirement: The system MUST install a discovered skill through the skill quarantine gate
 Installing a chosen GitHub result of kind `skill` MUST fetch its agentskills.io package file and pass it
@@ -284,6 +289,7 @@ The system MUST let an agent owner publish the agent's package to a new GitHub r
 - GIVEN the owner of an agent with a GitHub credential in the credential broker
 - WHEN they choose "Keep in git", then "Publish to GitHub", with the repository name "complaint-router-agent"
 - THEN the repository holds `agent.json` and the agent page shows the repository link
+- @e2e exclude needs a GitHub credential and a real repository; covered by AgentGitServiceTest::testThePublishCreatesTheRepositoryAndStampsItOnTheAgent (the secret-free package is pushed and the repository is stamped on the agent) (phpunit) and tests/agent-git.spec.js 'the repository link is built from the stamp only' (node)
 
 #### Scenario: A push cannot be redirected to another repository
 - GIVEN an agent stamped with one repository
@@ -299,8 +305,11 @@ The system MUST let the owner pull the package from the stamped repository and r
 - GIVEN an agent kept in git and a commit on `main` that changes its prompt
 - WHEN the owner chooses "Pull from git"
 - THEN a diff shows the old and new prompt, and after confirming the agent has the new prompt and version history lists the pull as a new version that can be rolled back
+- @e2e exclude needs a real repository with a commit; covered by AgentGitServiceTest::testThePullPreviewShowsOnlyTheFieldsThatChanged (the diff) and ::testAConfirmedPullWritesThePackageFieldsAndNothingElse (the new prompt, written through the normal save path that records the version) (phpunit)
 
 #### Scenario: A pulled prompt with an injection is blocked
 - GIVEN a commit whose prompt the content scan rates dangerous
 - WHEN the owner chooses "Pull from git"
 - THEN the pull is refused with the scan reason and the agent is unchanged
+
+@e2e exclude covered by AgentGitServiceTest::testADangerousPromptBlocksThePullAndLeavesTheAgentAlone (phpunit)

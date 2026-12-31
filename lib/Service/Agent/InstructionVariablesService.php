@@ -52,6 +52,8 @@ use RuntimeException;
  * The owner's preview and a session's start field answers.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-placeholders-in-an-agents-instructions-are-filled-in-per-turn-req-agvar-001
+ *
+ * @psalm-api Reached through InstructionVariablesServiceInterface, so psalm sees no caller of its public methods.
  */
 class InstructionVariablesService implements InstructionVariablesServiceInterface {
 	use SanitizesForSaveTrait;
@@ -104,7 +106,7 @@ class InstructionVariablesService implements InstructionVariablesServiceInterfac
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-placeholders-in-an-agents-instructions-are-filled-in-per-turn-req-agvar-001
 	 */
-	public function preview(string $agentId, string $uid, ?string $prompt, ?array $startFields, array $sampleValues): array {
+	public function preview(string $agentId, string $uid, string|null $prompt, array|null $startFields, array $sampleValues): array {
 		$agent = $this->agentAccess->loadAccessibleAgent(agentId: $agentId, userId: $uid);
 		if ($agent === null || $this->agentAccess->canUserModifyAgent(agent: $agent, userId: $uid) === false) {
 			throw new RuntimeException('Agent not found', 404);

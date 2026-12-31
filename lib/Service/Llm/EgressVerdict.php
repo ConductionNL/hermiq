@@ -112,8 +112,8 @@ class EgressVerdict {
 		// host:port match, and `webFetch` is untouched — it calls the guard with its
 		// own arguments and never with this flag.
 		$isGovernanceOrigin = $this->mcpEndpoint->matches(host: $host, port: $port);
-
 		$config = $this->settingsHandler->getWebResearchSettingsOnly();
+
 		$verdict = $this->guard->assertSafe(
 			url: 'https://' . $host . ':' . $port . '/',
 			isAdminConfiguredEndpoint: $isGovernanceOrigin,

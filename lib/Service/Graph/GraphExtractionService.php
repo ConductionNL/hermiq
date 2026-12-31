@@ -152,13 +152,7 @@ class GraphExtractionService implements GraphExtractionServiceInterface {
 			return $empty;
 		}
 
-		$start = strpos($answer, '{');
-		$end = strrpos($answer, '}');
-		if ($start === false || $end === false || $end < $start) {
-			return $empty;
-		}
-
-		$decoded = json_decode(substr($answer, $start, ($end - $start + 1)), true);
+		$decoded = json_decode($this->objectSpan(answer: $answer), true);
 		if (is_array($decoded) === false) {
 			return $empty;
 		}
@@ -169,6 +163,24 @@ class GraphExtractionService implements GraphExtractionServiceInterface {
 		];
 
 	}//end propose()
+
+	/**
+	 * Cut the outermost braces and what they hold out of a model answer.
+	 *
+	 * @param string $answer The raw model answer.
+	 *
+	 * @return string The span, or an empty string (which does not decode) when there is none.
+	 */
+	private function objectSpan(string $answer): string {
+		$start = strpos($answer, '{');
+		$end = strrpos($answer, '}');
+		if ($start === false || $end === false || $end < $start) {
+			return '';
+		}
+
+		return substr($answer, $start, ($end - $start + 1));
+
+	}//end objectSpan()
 
 	/**
 	 * Write one record's proposal through GraphService.

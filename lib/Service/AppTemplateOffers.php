@@ -175,6 +175,18 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 			return null;
 		}
 
+		return $this->namedPackage(appId: $appId, package: $package);
+	}//end acceptable()
+
+	/**
+	 * The parsed package when it carries a name, or null (logged) when it has none.
+	 *
+	 * @param string $appId   The offering app.
+	 * @param string $package The offered package, a JSON object.
+	 *
+	 * @return array<string, mixed>|null The parsed package, or null.
+	 */
+	private function namedPackage(string $appId, string $package): ?array {
 		$parsed = $this->serializer->fromPackage(package: $package);
 		if (trim((string)$parsed['name']) === '') {
 			$this->logger->warning('[hermiq] Refused an agent template from ' . $appId . ': the package has no name.');
@@ -182,7 +194,7 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 		}
 
 		return $parsed;
-	}//end acceptable()
+	}//end namedPackage()
 
 	/**
 	 * The templates earlier collects imported, by "app/name".
@@ -241,18 +253,51 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 	 * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-installed-app-can-offer-an-agent-template-for-itself-req-appag-005
 	 */
 	private function save(array $parsed, OfferSave $target): ObjectEntity {
-		$appId = $target->appId;
-		$offerHash = $target->offerHash;
-		$replaceUuid = $target->replaceUuid;
 		$scan = $this->scan(systemPrompt: (string)$parsed['systemPrompt']);
+		$data = self::templateData(
+			parsed: $parsed,
+			offer: ['appId' => $target->appId, 'offerHash' => $target->offerHash, 'scan' => $scan]
+		);
 
-		$reason = 'Offered by the app ' . $appId . '. Review before use.';
-		$flagged = count($scan['findings'] ?? []);
-		if ($flagged > 0) {
-			$reason .= ' The content scan flagged ' . $flagged . ' pattern(s).';
+		return $this->persist(data: $data, uuid: $target->replaceUuid);
+
+	}//end save()
+
+	/**
+	 * The quarantined template object of an offer: the template's own fields, who
+	 * offered it, and why it waits for review.
+	 *
+	 * @param array<string, mixed> $parsed The parsed template.
+	 * @param array<string, mixed> $offer  The offering app, the offer hash and the content scan.
+	 *
+	 * @return array<string, mixed> The object data.
+	 */
+	private static function templateData(array $parsed, array $offer): array {
+		$data = self::templateFields(parsed: $parsed) + [
+			'source' => 'app',
+			'offeredBy' => $offer['appId'],
+			'offerHash' => $offer['offerHash'],
+			'createdBy' => '',
+			'state' => 'quarantined',
+			'quarantineReason' => self::quarantineReason(appId: $offer['appId'], scan: $offer['scan']),
+			'scanReport' => $offer['scan'],
+		];
+		if ($parsed['suggestedSchedule'] !== []) {
+			$data['suggestedSchedule'] = $parsed['suggestedSchedule'];
 		}
 
-		$data = [
+		return $data;
+	}//end templateData()
+
+	/**
+	 * The template's own fields, as parsed from the offer.
+	 *
+	 * @param array<string, mixed> $parsed The parsed template.
+	 *
+	 * @return array<string, mixed> The fields.
+	 */
+	private static function templateFields(array $parsed): array {
+		return [
 			'name' => (string)$parsed['name'],
 			'description' => (string)$parsed['description'],
 			'category' => (string)$parsed['category'],
@@ -262,18 +307,36 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 			'tools' => $parsed['tools'],
 			'skillRefs' => $parsed['skillRefs'],
 			'version' => (string)$parsed['version'],
-			'source' => 'app',
-			'offeredBy' => $appId,
-			'offerHash' => $offerHash,
-			'createdBy' => '',
-			'state' => 'quarantined',
-			'quarantineReason' => $reason,
-			'scanReport' => $scan,
 		];
-		if ($parsed['suggestedSchedule'] !== []) {
-			$data['suggestedSchedule'] = $parsed['suggestedSchedule'];
+	}//end templateFields()
+
+	/**
+	 * Why an offered template is quarantined, with the content scan's count when it flagged anything.
+	 *
+	 * @param string               $appId The offering app.
+	 * @param array<string, mixed> $scan  The content scan report.
+	 *
+	 * @return string The reason.
+	 */
+	private static function quarantineReason(string $appId, array $scan): string {
+		$reason = 'Offered by the app ' . $appId . '. Review before use.';
+		$flagged = count($scan['findings'] ?? []);
+		if ($flagged > 0) {
+			$reason .= ' The content scan flagged ' . $flagged . ' pattern(s).';
 		}
 
+		return $reason;
+	}//end quarantineReason()
+
+	/**
+	 * Save the template object, replacing the given uuid when there is one; app offers bypass RBAC.
+	 *
+	 * @param array<string, mixed> $data The object data.
+	 * @param string|null          $uuid The template to replace, or null for a new one.
+	 *
+	 * @return ObjectEntity The saved template.
+	 */
+	private function persist(array $data, ?string $uuid): ObjectEntity {
 		return $this->objectService->saveObject(
 			object: $this->sanitizeForSave(data: $data),
 			options: new ObjectSaveOptions(
@@ -281,13 +344,12 @@ class AppTemplateOffers implements AppTemplateOffersInterface {
 						register: AgentTemplateService::REGISTER_SLUG,
 						schema: AgentTemplateService::TEMPLATE_SCHEMA
 					),
-				uuid: $replaceUuid
+				uuid: $uuid
 			),
 			_rbac: false,
 			_multitenancy: false
 		);
-
-	}//end save()
+	}//end persist()
 
 	/**
 	 * Scan an offered system prompt with OpenRegister's content scanner, as every

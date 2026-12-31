@@ -32,6 +32,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,11 +42,10 @@ use RuntimeException;
 /**
  * PublicChatGate: an unreadable feature refuses, a non-positive limit falls back to the
  * default, and a missing cache counts nothing.
- *
- * @covers \OCA\Hermiq\Service\PublicChat\PublicChatGate
- * @uses \OCA\Hermiq\Service\PublicChat\PublicChatRefusedException
- * @uses \OCA\Hermiq\Service\TenantKillSwitch
  */
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicChatGate::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
 class PublicChatGateTest extends TestCase {
 
 	/**

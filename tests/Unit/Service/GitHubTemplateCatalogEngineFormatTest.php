@@ -29,6 +29,8 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -37,19 +39,19 @@ use Psr\Log\NullLogger;
  * reads its own: the skill's `hermiq-skill.json` envelope when `hermiq-skill.md`
  * is absent, and an envelope inside `hermiq-agent-template.json`.
  *
- * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
- * @uses   \OCA\Hermiq\Service\EnginePackageEnvelope
- * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
- * @uses   \OCA\Hermiq\Service\CatalogFetch
- * @uses   \OCA\Hermiq\Service\CatalogCaller
- * @uses   \OCA\Hermiq\Service\CatalogSearch
- * @uses   \OCA\Hermiq\Service\SkillSerializer
- * @uses \OCA\Hermiq\Service\FederatedCatalogRead
- * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  *
  * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-1
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedStoreCatalog::class)]
+#[UsesClass(\OCA\Hermiq\Service\EnginePackageEnvelope::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogFetch::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogCaller::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogRead::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedEngineLocator::class)]
 final class GitHubTemplateCatalogEngineFormatTest extends TestCase {
 	/**
 	 * The engine the last built catalogue reads through.

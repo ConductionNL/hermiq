@@ -125,6 +125,7 @@ through the UI.
 - **WHEN** the grant matrix is opened and saved without any change
 - **THEN** the stored grants are unchanged in meaning
 - **AND** the constrained grant still carries its constraint
+@e2e exclude covered by tests/vitest/agent-form-grants.spec.js 'keeps structured grants when only the name changes' (vitest)
 
 ### Requirement: The legacy grant grammar lives in exactly one place
 
@@ -134,6 +135,8 @@ Parsing and formatting of the legacy grant string grammar — `{app}.{subject}.{
 re-implement the split.
 
 #### Scenario: consumers read coordinates rather than splitting ids
+
+@e2e exclude covered by tests/Unit/Architecture/NoConsumerSplitsAToolIdTest.php::testNoConsumerSplitsAToolOrGrantId and tests/Unit/Service/ToolOversight/ToolCatalogViewWildcardGrantTest.php (phpunit): a code-level rule with no page; the scan fails when lib/ splits a tool or grant id on its dots again
 
 - **GIVEN** a consumer that needs the app, subject or action of a grant
 - **WHEN** it reads that grant

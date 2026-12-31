@@ -55,6 +55,8 @@ use Throwable;
  * follow-up work, not part of this merge.
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity) carried in with this batch's feature work; splitting it
  * is follow-up work, not part of this merge.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class MemoryController extends Controller {
 
@@ -606,23 +608,14 @@ class MemoryController extends Controller {
 			return [];
 		}
 
-		$seen = [];
-		$out = [];
-		foreach ($entries as $entry) {
-			if (is_array($entry) === false || isset($entry['text']) === false) {
-				continue;
-			}
+		$withText = array_filter($entries, static fn ($entry): bool => is_array($entry) === true && isset($entry['text']) === true);
 
-			$text = (string)$entry['text'];
-			if (isset($seen[$text]) === true) {
-				continue;
-			}
-
-			$seen[$text] = true;
-			$out[] = $entry;
+		$unique = [];
+		foreach ($withText as $entry) {
+			$unique[(string)$entry['text']] ??= $entry;
 		}
 
-		return $out;
+		return array_values($unique);
 	}//end dedupeCurrent()
 
 	/**

@@ -17,6 +17,7 @@ The sender's request MUST never be held for a turn.
 - **WHEN** the message is handed off
 - **THEN** the turn MUST execute without waiting for a background-job tick
 - **AND** the queued job, when it later runs, MUST find the claim and do nothing
+@e2e exclude covered by TalkTurnDispatcherInstantTest::testWithoutARunnerTheTurnRunsAfterTheResponse and TalkTurnExecutorTest::testADoubleDeliveryRunsTheTurnOnce (phpunit)
 
 #### Scenario: A redelivered event does not produce a second answer
 - **GIVEN** the same Talk message delivered to the listener twice
@@ -29,12 +30,14 @@ The sender's request MUST never be held for a turn.
 - **WHEN** the turn's claim expires and the queued job runs
 - **THEN** the queued job MUST execute the turn
 - **AND** the room MUST receive exactly one visible answer
+@e2e exclude covered by TalkTurnExecutorTest::testACrashedTurnIsRecoveredOnceItsClaimExpires (phpunit)
 
 #### Scenario: No immediate path degrades to today's behaviour
 - **GIVEN** an instance where neither a triggerable runner nor post-flush execution
   is available
 - **WHEN** an addressed message is handed off
 - **THEN** the turn MUST execute on the queued path and the answer MUST still arrive
+@e2e exclude covered by TalkTurnDispatcherInstantTest::testWithoutAtomicClaimsOrATurnIdTheTurnIsQueued (phpunit)
 
 ### Requirement: Acknowledgement is immediate and resolves with the answer
 The system MUST add the acknowledging ⏳ reaction during the in-process handling of
@@ -89,12 +92,14 @@ MUST keep working for rooms with exactly one enabled agent.
 - **GIVEN** a room with one enabled agent bot
 - **WHEN** a moderator enables a second agent's bot in that room
 - **THEN** both agents MUST be individually addressable in the room
+- @e2e exclude needs Talk with two agent bots and a moderator; covered by TalkAgentBindingRoomAgentsTest::testTheEnabledBotsOfOptedInAgentsAreTheRoomsAgents and TalkBotInstallerEnabledAgentsTest::testTheEnabledPerAgentBotsNameTheRoomsAgents (the room's agents are its enabled bots), and TalkBotInvokeListenerAgentsTest::testOnlyTheAddressedAgentTakesTheTurn and ::testTwoMentionedAgentsTakeTwoTurns (each is addressable on its own) (phpunit)
 
 #### Scenario: Disabling a bot silences that agent only
 - **GIVEN** a room with two enabled agent bots
 - **WHEN** a moderator disables one agent's bot
 - **THEN** that agent MUST take no further turns in the room
 - **AND** the other agent MUST be unaffected
+- @e2e exclude needs Talk with two agent bots and a moderator; Talk stops delivering to a disabled bot, and hermiq reads the room's agents only from its enabled bots: covered by TalkAgentBindingRoomAgentsTest::testTheEnabledBotsOfOptedInAgentsAreTheRoomsAgents (an agent without an enabled bot is not a room agent, the others stay) and TalkBotInvokeListenerAgentsTest::testAnAgentThatLeftTalkStaysSilent (phpunit)
 
 ### Requirement: In a group room, only an addressed agent takes a turn
 The system MUST trigger an agent's turn in a group room only when that specific
@@ -133,11 +138,13 @@ runs as the speaker with speaker-scoped files and credentials.
 - **GIVEN** two addressed messages to the same agent in quick succession
 - **WHEN** both turns execute
 - **THEN** the answers MUST be posted in the order of the originating messages
+- not yet implemented: turns are claimed per message, not serialised per session; ConductionNL/hermiq#2719 builds it with its test
 
 #### Scenario: Each agent keeps its own session in a shared room
 - **GIVEN** a room with agents A and B and turns addressed to each
 - **WHEN** histories are assembled for their next turns
 - **THEN** A's session history MUST NOT contain B's session turns, and vice versa
+@e2e exclude covered by TalkRoomBindingPerAgentTest::testEachAgentFindsItsOwnSession (phpunit)
 
 ### Requirement: Agent-to-agent turns are mention-only, bounded, and human-rooted
 A reply MUST trigger another enabled agent's turn only by explicit @-mention; an agent
@@ -165,6 +172,7 @@ files and credentials, never as an agent or other participant.
 - **WHEN** that turn resolves context files and credentials
 - **THEN** they MUST resolve as that rooting participant
 - **AND** a file readable only by another room participant MUST NOT be resolved
+@e2e exclude covered by TalkAgentChainTest::testAMentionedAgentTakesOneTurnAsTheRootingHuman (phpunit)
 
 #### Scenario: An agent message without a mention is inert
 - **WHEN** an agent posts a reply mentioning no agent

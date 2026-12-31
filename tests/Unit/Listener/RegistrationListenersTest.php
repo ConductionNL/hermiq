@@ -36,7 +36,9 @@ use OCA\Hermiq\Service\Config\HermiqSkillShareableConfigType;
 use OCA\OpenRegister\Service\Config\RegisterShareableConfigTypesEvent;
 use OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -44,13 +46,12 @@ use RuntimeException;
 
 /**
  * Hand-off listeners and Talk text extraction.
- *
- * @covers \OCA\Hermiq\Listener\AiOversightRecordedListener
- * @covers \OCA\Hermiq\Listener\ShareableConfigTypeListener
- * @covers \OCA\Hermiq\Listener\FlowOversightRegistrationListener
- * @covers \OCA\Hermiq\Listener\TalkMessageText
- * @uses   \OCA\Hermiq\Event\AiOversightRecordedEvent
  */
+#[CoversClass(\OCA\Hermiq\Listener\AiOversightRecordedListener::class)]
+#[CoversClass(\OCA\Hermiq\Listener\ShareableConfigTypeListener::class)]
+#[CoversClass(\OCA\Hermiq\Listener\FlowOversightRegistrationListener::class)]
+#[CoversClass(\OCA\Hermiq\Listener\TalkMessageText::class)]
+#[UsesClass(\OCA\Hermiq\Event\AiOversightRecordedEvent::class)]
 final class RegistrationListenersTest extends TestCase {
 
 	/**

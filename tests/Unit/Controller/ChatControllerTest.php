@@ -30,12 +30,14 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\RunStepBus;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\ToolAccessRequestService;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -261,12 +263,12 @@ class ChatControllerTest extends TestCase {
 		);
 
 		$seen = null;
-		$this->engine->expects($this->once())->method('processMessage')->willReturnCallback(
+		$this->engine->expects($this->once())->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (string $conversationId, string $userId, string $userMessage, array $selectedViews, array $selectedTools, array $ragSettings) use (&$seen): array {
 				$seen = $ragSettings;
 				return ['message' => 'Acht weken [1].', 'messageId' => 'msg-1', 'sources' => [], 'timings' => [], 'usage' => []];
 			}
-		);
+		));
 
 		$response = $this->controller()->sendMessage();
 
@@ -327,11 +329,11 @@ class ChatControllerTest extends TestCase {
 			$this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1'])
 		);
 
-		$this->engine->expects($this->once())->method('processMessage')->with(
+		$this->engine->expects($this->once())->method('processMessage')->with(EngineTurnArgs::matches(
 			$this->equalTo('conv-1'),
 			$this->equalTo('alice'),
 			$this->equalTo('hi there')
-		)->willReturn(
+		))->willReturn(
 			[
 				'message' => 'hello alice',
 				'messageId' => 'msg-9',
@@ -523,16 +525,16 @@ class ChatControllerTest extends TestCase {
 			$this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1'])
 		);
 		$seen = null;
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args) use (&$seen): array {
 				$seen = $args;
 				throw new \OCA\Hermiq\Service\Chat\AttachmentRefusedException('This file is not available to you', 400);
 			}
-		);
+		));
 
 		$response = $this->controller()->sendMessage();
 
-		// Positional, in the order of Engine::processMessage(): attachments is the 14th.
+		// Positional, in the order of EngineTurnArgs::positional(): attachments is the 14th.
 		$this->assertSame([['fileId' => 48213]], $seen[13] ?? null);
 		$this->assertSame(400, $response->getStatus());
 		$this->assertSame('This file is not available to you', $response->getData()['message']);
@@ -566,26 +568,26 @@ class ChatControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider answerCacheBypassValues
 	 *
 	 * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
 	 */
+	#[DataProvider('answerCacheBypassValues')]
 	public function testAskingTheModelAgainBypassesTheAnswerCache(mixed $sent, bool $expected): void {
 		$this->stubParams(['conversation' => 'conv-1', 'message' => 'Wanneer?', 'answerCacheBypass' => $sent]);
 		$this->objectService->method('find')->willReturn(
 			$this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1'])
 		);
 		$seen = null;
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args) use (&$seen): array {
 				$seen = $args;
 				return ['message' => 'Op maandag.', 'messageId' => 'msg-1', 'sources' => []];
 			}
-		);
+		));
 
 		$this->controller()->sendMessage();
 
-		// Positional, in the order of Engine::processMessage(): answerCacheBypass is the 16th, after turnChannel.
+		// Positional, in the order of EngineTurnArgs::positional(): answerCacheBypass is the 16th, after turnChannel.
 		$this->assertSame($expected, $seen[15] ?? null);
 
 	}//end testAskingTheModelAgainBypassesTheAnswerCache()
@@ -1133,12 +1135,12 @@ class ChatControllerTest extends TestCase {
 		$this->objectService->method('find')->willReturn(
 			$this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1'])
 		);
-		$this->engine->method('processMessage')->willReturnCallback(
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
 			static function (...$args) use (&$seen): array {
 				$seen[] = [$args[2], $args[3], $args[4], $args[5], $args[6], $args[13]];
 				return [];
 			}
-		);
+		));
 		$controller = $this->controller();
 
 		$this->stubParams(

@@ -48,7 +48,6 @@ import ApprovalInbox from './views/ApprovalInbox.vue'
 import ComplianceDashboard from './views/ComplianceDashboard.vue'
 import FlowRunCompare from './views/FlowRunCompare.vue'
 import GuardrailPolicySettings from './views/GuardrailPolicySettings.vue'
-import McpTools from './views/McpTools.vue'
 import RunCompare from './views/RunCompare.vue'
 import Runs from './views/Runs.vue'
 import TenantOps from './views/TenantOps.vue'
@@ -110,7 +109,6 @@ export default {
 	GuardrailPolicySettings,
 	// MCP tools tab — re-homed from the removed top-level `/mcp-tools` nav
 	// page. Unchanged component.
-	McpTools,
 	// Compliance — RETAINED DELIBERATELY, though currently unreachable.
 	//
 	// manifest-driven-pages converted the `Compliance` page from this bespoke

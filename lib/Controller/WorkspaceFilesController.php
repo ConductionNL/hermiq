@@ -54,6 +54,8 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) carried in with this batch's feature work; splitting it is
  * follow-up work, not part of this merge.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class WorkspaceFilesController extends Controller {
 
@@ -189,7 +191,7 @@ class WorkspaceFilesController extends Controller {
 	 * @SuppressWarnings(PHPMD.StaticAccess) SessionWorkspaceKey is used through its static API (a pure helper
 	 * or named constructor) with no state to inject.
 	 */
-	private function workspaceKey(string $sessionId): ?string {
+	private function workspaceKey(string $sessionId): string|null {
 		$user = $this->userSession->getUser();
 		if ($user === null) {
 			return null;

@@ -24,17 +24,17 @@ use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\CodeSandbox\RunCodeTool
- * @uses   \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings
- * @uses   \OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException
- */
+#[CoversClass(\OCA\Hermiq\Service\CodeSandbox\RunCodeTool::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CodeSandboxToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeSandboxUnavailableException::class)]
 class RunCodeToolTest extends TestCase {
 
 	private CodeSandboxClient&MockObject $client;
@@ -192,6 +192,7 @@ class RunCodeToolTest extends TestCase {
 		$this->assertSame('file_too_large', $call([['path' => 'big.txt']])['error']['code']);
 		$this->assertSame('invalid_argument', $call([['path' => '/']])['error']['code']);
 		$this->assertSame('invalid_argument', $call(['path' => 'a.txt'])['error']['code']);
+		$this->assertSame('invalid_argument', $call(['first' => ['path' => 'Documents']])['error']['code']);
 		$this->assertSame('invalid_argument', $call(array_fill(0, 11, ['path' => 'a.txt']))['error']['code']);
 		$this->assertSame('invalid_argument', $call('a.txt')['error']['code']);
 	}//end testBadFilesAreRefusedBeforeDispatch()

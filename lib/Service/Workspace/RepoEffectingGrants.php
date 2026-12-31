@@ -116,13 +116,24 @@ final class RepoEffectingGrants {
 		}
 
 		foreach ($sets as $set) {
-			$repository = ($set['repository'] ?? null);
-			$branch = ($set['branch'] ?? null);
-			if ($repository === null || $repository['mode'] !== 'pin' || $branch === null || $branch['values'] === []) {
+			if (self::pinsRepositoryAndBranch(set: $set) === false) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end resolves()
+
+	/**
+	 * Whether one constraint set pins the repository and names at least one branch.
+	 *
+	 * @param array<string, array{mode: string, values: array<int, string>}> $set One constraint set.
+	 *
+	 * @return bool
+	 */
+	private static function pinsRepositoryAndBranch(array $set): bool {
+		$repository = ($set['repository'] ?? null);
+		$branch     = ($set['branch'] ?? null);
+		return $repository !== null && $repository['mode'] === 'pin' && $branch !== null && $branch['values'] !== [];
+	}//end pinsRepositoryAndBranch()
 }//end class
