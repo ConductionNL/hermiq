@@ -71,7 +71,7 @@ class SkillMaturityPromotionAloneTest extends TestCase {
 
 		$level = $computed['scorecard'][5];
 		$this->assertFalse($level['passed']);
-		$this->assertSame(['no learnings activity'], $level['reasons']);
+		$this->assertSame(['learnings not consolidated'], $level['reasons']);
 		$this->assertLessThan(6, $computed['maturityLevel']);
 	}//end testPromotionWithoutConsolidationFailsLevelSix()
 

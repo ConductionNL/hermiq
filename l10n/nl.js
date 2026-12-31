@@ -5594,6 +5594,7 @@ OC.L10N.register(
         "incomplete eval evidence (levelEvidence.l5)": "onvolledig eval-bewijs (levelEvidence.l5)",
         "items": "items",
         "large body has no references/ entries (no progressive disclosure)": "grote body heeft geen references/-bestanden (geen progressive disclosure)",
+        "learnings not consolidated": "leerpunten niet geconsolideerd",
         "minutes": "minuten",
         "my-skill": "mijn-skill",
         "name: my-skill, description: …, version: 0.1.0": "name: mijn-skill, description: …, version: 0.1.0",
