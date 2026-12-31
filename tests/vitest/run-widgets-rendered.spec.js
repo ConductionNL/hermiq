@@ -222,6 +222,31 @@ describe('AgentRunHistoryWidget, rendered', () => {
 		)
 	})
 
+	it('shows an empty-state hint instead of an error for an agent whose schedule has not run', async () => {
+		agents.listRuns.mockResolvedValueOnce([])
+		const { w } = await mountWidget(History)
+
+		expect(w.find('.agent-run-history-widget__empty-hint').text()).toBe(
+			'No runs yet.',
+		)
+		expect(w.find('nc-notecard').exists()).toBe(false)
+		expect(w.find('table').exists()).toBe(false)
+	})
+
+	it('shows the refusal message when a replay is blocked and renders no preview', async () => {
+		agents.replayRun.mockRejectedValueOnce({
+			response: { data: { error: 'The kill-switch is engaged for this schedule.' } },
+		})
+		const { w } = await mountWidget(History)
+
+		await click(w, 'Replay')
+
+		expect(toasts).toEqual([
+			['error', 'The kill-switch is engaged for this schedule.'],
+		])
+		expect(w.text()).not.toContain('Replay preview')
+	})
+
 	it('offers Re-run only on a dead-lettered run and runs the schedule from it', async () => {
 		agents.runScheduleNow.mockResolvedValueOnce({ status: 'ok' })
 		const { w } = await mountWidget(History)
