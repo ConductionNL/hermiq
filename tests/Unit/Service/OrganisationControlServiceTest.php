@@ -24,14 +24,14 @@ use OCA\Hermiq\Service\OrganisationControlService;
 use OCA\Hermiq\Service\OrganisationHalts;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for finding and toggling a tenant's control object.
- *
- * @covers \OCA\Hermiq\Service\OrganisationControlService
  */
+#[CoversClass(\OCA\Hermiq\Service\OrganisationControlService::class)]
 class OrganisationControlServiceTest extends TestCase {
 
 	/**

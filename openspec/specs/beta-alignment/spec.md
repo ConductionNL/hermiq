@@ -14,6 +14,7 @@ identical to their `lang="en"` counterpart.
 - **WHEN** `<summary lang="nl">` is compared against `<summary lang="en">`, and
   `<description lang="nl">` against `<description lang="en">`
 - **THEN** neither Dutch field MUST be an exact copy of its English counterpart
+- @e2e exclude covered by InfoXmlDutchCopyTest::testTheDutchStoreTextsAreNotCopiesOfTheEnglish (phpunit)
 
 ### Requirement: A public product page MUST exist at conduction.nl/apps/hermiq in both locales
 Both locale pages MUST exist and describe the same canonical feature list:
@@ -25,12 +26,14 @@ Both locale pages MUST exist and describe the same canonical feature list:
 - **WHEN** the page is built and served at `/apps/hermiq`
 - **THEN** it MUST render a DetailHero, a feature list, and a CTA, without a build
   error
+- @e2e exclude the page lives in the conduction-website repository, whose build is its test; no hermiq test can reach it, and this slice did not verify it
 
 #### Scenario: A visitor requests the Hermiq product page in Dutch
 - **GIVEN** `conduction-website/i18n/nl/docusaurus-plugin-content-pages/apps/hermiq.mdx`
 - **WHEN** the `nl` locale is built and the page is served at `/nl/apps/hermiq`
 - **THEN** it MUST render the same structure with genuinely translated Dutch copy,
   not an English copy or a machine-mirrored string
+- @e2e exclude the page lives in the conduction-website repository, whose build is its test; no hermiq test can reach it, and this slice did not verify it
 
 ### Requirement: Product-page and docs feature claims MUST be traceable to shipped code
 Every feature named on the product page or in `docs/intro.md` MUST correspond to a
@@ -43,6 +46,7 @@ corresponding implementation exists in `lib/`.
 - **WHEN** it is checked against `src/manifest.json` `menu[]`/`pages[]` and the
   corresponding `lib/Controller/` or `lib/Service/` class
 - **THEN** a matching manifest entry and backing class MUST exist
+- @e2e exclude the bullets live in the conduction-website repository; no hermiq test can read them. The docs-site half of this requirement is covered by DocsIntroNoScaffoldLeftoverTest (phpunit)
 
 #### Scenario: An auditor checks the docs site for scaffold-leftover feature descriptions
 - **GIVEN** `hermiq/docs/intro.md`
@@ -51,3 +55,4 @@ corresponding implementation exists in `lib/`.
 - **THEN** it MUST NOT describe generic app-template scaffold components
   (`ExampleWidget`, `ExampleToolProvider`) that are not part of Hermiq's real,
   shipped feature set
+- @e2e exclude covered by DocsIntroNoScaffoldLeftoverTest::testTheIntroDescribesNoScaffoldComponent (phpunit)

@@ -27,13 +27,12 @@ use OCA\Hermiq\Service\AiFeatureService;
 use OCA\Hermiq\Service\FormFillEngine;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\FormFillEngine
- */
+#[CoversClass(\OCA\Hermiq\Service\FormFillEngine::class)]
 class FormFillEngineTest extends TestCase {
 
 	/**

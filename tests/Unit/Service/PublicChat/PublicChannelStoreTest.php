@@ -28,13 +28,12 @@ use OCA\Hermiq\Service\PublicChat\PublicChannelStore;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\PublicChat\PublicChannelStore
- */
+#[CoversClass(\OCA\Hermiq\Service\PublicChat\PublicChannelStore::class)]
 class PublicChannelStoreTest extends TestCase {
 
 	/**

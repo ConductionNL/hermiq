@@ -1,0 +1,15 @@
+{
+  "change": "declarative-pages",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 3008,
+  "feature_branch": "feature/3008/declarative-pages",
+  "created": "2026-12-29",
+  "tasks": [
+    { "id": 1, "title": "1. GuardrailPolicy: declare as settings (or form) page", "status": "todo" },
+    { "id": 2, "title": "2. McpTools: declare as index page, endpoint entitySource, CnDataTable columns", "status": "done" },
+    { "id": 3, "title": "3. Delete the components and CSS that are no longer used", "status": "in-progress" },
+    { "id": 4, "title": "4. Spec delta and tests", "status": "done" }
+  ]
+}

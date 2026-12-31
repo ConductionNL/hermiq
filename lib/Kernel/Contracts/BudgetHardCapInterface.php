@@ -50,4 +50,16 @@ interface BudgetHardCapInterface {
 	 * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
 	 */
 	public function isBlocked(string $organisation, ?string $agentId = null): bool;
+
+	/**
+	 * Deliver the first-in-period soft-threshold warning of every matching budget.
+	 *
+	 * @param string $organisation The schedule's/run's organisation identifier.
+	 * @param string|null $agentId The bound agent UUID, when known.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
+	 */
+	public function checkAndDeliverWarnings(string $organisation, ?string $agentId = null): void;
 }//end interface

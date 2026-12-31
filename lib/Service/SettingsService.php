@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  * Service for managing Hermiq application configuration and settings.
  *
  * @spec openspec/specs/settings-management/spec.md
+ *
+ * @psalm-api Reached through SettingsServiceInterface, so psalm sees no caller of its public methods.
  */
 class SettingsService implements SettingsServiceInterface {
 
@@ -117,13 +119,12 @@ class SettingsService implements SettingsServiceInterface {
 		}
 
 		$user = $this->userSession->getUser();
-		$isAdmin = ($user !== null && $this->groupManager->isAdmin($user->getUID()));
 
 		return array_merge(
 			$settings,
 			[
 				'openregisters' => $this->isOpenRegisterAvailable(),
-				'isAdmin' => $isAdmin,
+				'isAdmin' => ($user !== null && $this->groupManager->isAdmin($user->getUID())),
 				'retrievalTier' => $this->retrievalTier(),
 			]
 		);
@@ -227,11 +228,9 @@ class SettingsService implements SettingsServiceInterface {
 		$configVersion = ($configData['info']['version'] ?? '0.0.0');
 		$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
 
-		$result = $configurationService->importFromApp(
-			appId: AppIdentity::APP_ID,
-			data: $configData,
-			version: $configVersion,
-			force: $force
+		$result = (new OpenRegisterAppImport())->run(
+			importer: $configurationService,
+			import: ['appId' => AppIdentity::APP_ID, 'data' => $configData, 'version' => $configVersion, 'force' => $force]
 		);
 
 		if (empty($result) === true) {

@@ -25,16 +25,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\Agent;
 use OCA\Hermiq\Service\Agent\AgentDraftUnreadableException;
 use OCA\Hermiq\Service\Agent\AgentSwitchedOffException;
 use OCA\Hermiq\Service\Agent\StartValuesRejectedException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Each exception carries the message and code its controller turns into a response.
- *
- * @covers \OCA\Hermiq\Service\Agent\AgentDraftUnreadableException
- * @covers \OCA\Hermiq\Service\Agent\AgentSwitchedOffException
- * @covers \OCA\Hermiq\Service\Agent\StartValuesRejectedException
  */
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentDraftUnreadableException::class)]
+#[CoversClass(\OCA\Hermiq\Service\Agent\AgentSwitchedOffException::class)]
+#[CoversClass(\OCA\Hermiq\Service\Agent\StartValuesRejectedException::class)]
 class AgentExceptionsTest extends TestCase {
 
 	/**

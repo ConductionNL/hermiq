@@ -15,21 +15,21 @@ per-record targets, such as webhook targets, SHALL be declared as one row. A
 connection to Nextcloud on the same instance SHALL NOT be declared.
 
 #### Scenario: the declaration lists the six connections
-@e2e app-connections::the-declaration-lists-the-six-connections
 
 - **GIVEN** hermiq and integriq are installed and integriq has synced
 - **WHEN** an admin opens the Integrations page
 - **THEN** the page SHALL list the six declared connections in declared order
 - **AND** every row SHALL have `app` equal to `hermiq`
+@e2e exclude covered by ConnectionsDeclarationTest::testTheKeysAreUniqueFrozenAndOrdered and ConnectionsDeclarationTest::testTheFileNamesThisApp (phpunit)
 
 #### Scenario: a settings link lands on a section that exists
-@e2e app-connections::a-settings-link-lands-on-a-section-that-exists
 
 - **GIVEN** the AI provider, web search and GitHub marketplace rows carry a `settingsUrl`
 - **WHEN** the admin follows one
 - **THEN** the hermiq admin settings page SHALL open on the tab the link names
 - **AND** that tab SHALL show the linked section: AI provider and credentials on General, web research on Web
   research, trace export on Runs
+@e2e exclude covered by ConnectionsDeclarationTest::testEverySettingsLinkOpensTheTabThatHoldsItsSection (phpunit)
 
 #### Scenario: an unset AI provider does not read Simulated
 @e2e exclude The claim is a property of the declaration and the save report. tests/Unit/Settings/ConnectionsDeclarationTest.php (testNoRowCanReadSimulated) asserts no row carries an adapter block, and tests/Unit/Controller/Settings/LlmSettingsConnectionReportTest.php (testASaveWithoutAProviderReportsUnconfigured) asserts the unconfigured report.
@@ -82,12 +82,12 @@ A report SHALL be sent on a settings save or, throttled, on an outcome hermiq
 already met. It SHALL NOT be sent on a page load (ADR-076).
 
 #### Scenario: saving the web research settings reaches the row
-@e2e app-connections::saving-the-web-research-settings-reaches-the-row
 
 - **GIVEN** the web search row reads Not configured
 - **WHEN** the admin saves a SearXNG endpoint in the web research section
 - **THEN** hermiq SHALL report `web-search` as `configured`, naming the endpoint host
 - **AND** the web search row SHALL read Configured on the next page load
+@e2e exclude covered by WebResearchSettingsConnectionReportTest::testASavedBackendReportsConfiguredWithTheHostOnly (phpunit)
 
 #### Scenario: a Nextcloud Assistant provider reads Limited
 @e2e exclude Nextcloud Assistant needs a TaskProcessing provider app that the browser suite does not install. tests/Unit/Controller/Settings/LlmSettingsConnectionReportTest.php (testANextcloudProviderReportsLimited) asserts the report.
@@ -146,10 +146,10 @@ back to.
 - **THEN** hermiq SHALL report `llm-runner` as `error` with the reason AppAPI gave
 
 #### Scenario: the speech row names the fallback
-@e2e app-connections::the-speech-row-names-the-fallback
 
 - **GIVEN** `speech_base_url` is empty
 - **WHEN** the admin reads the speech row
 - **THEN** it SHALL read Not configured
 - **AND** its message SHALL name `http://127.0.0.1:8000`
+@e2e exclude covered by ConnectionsDeclarationTest::testOnlySpeechIsDecidedByAFilledKey (phpunit)
 

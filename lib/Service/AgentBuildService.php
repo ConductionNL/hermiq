@@ -381,9 +381,9 @@ class AgentBuildService {
 	 *
 	 * @return bool
 	 */
-	private function changedSince(string $agentUuid, ?string $versionId): bool {
+	private function changedSince(string $agentUuid, string|null $versionId): bool {
 		$current = $this->versions->currentVersionId(agentUuid: $agentUuid);
-		if ($versionId === null || $versionId === '' || $current === null) {
+		if ($this->isUnknownVersion(versionId: $versionId, current: $current) === true) {
 			return true;
 		}
 
@@ -397,6 +397,18 @@ class AgentBuildService {
 			return true;
 		}
 	}//end changedSince()
+
+	/**
+	 * Whether the stored or the current version id is missing, so a change cannot be ruled out.
+	 *
+	 * @param string|null $versionId The version the run was built from.
+	 * @param string|null $current   The agent's current version.
+	 *
+	 * @return bool
+	 */
+	private function isUnknownVersion(string|null $versionId, string|null $current): bool {
+		return $versionId === null || $versionId === '' || $current === null;
+	}//end isUnknownVersion()
 
 	/**
 	 * Pin a build on the agent.

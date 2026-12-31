@@ -57,6 +57,8 @@ use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -67,24 +69,23 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
  * Tests for the tool-catalog / tool-grants / tool-invocations endpoints.
  *
  * @spec openspec/changes/agent-tool-governance-and-disclosure/tasks.md#task-5
- *
- * @covers \OCA\Hermiq\Controller\ToolOversightController
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightAgents
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolCatalogView
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolInvocationLog
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolGrantWrites
- * @covers \OCA\Hermiq\Service\ToolOversight\ToolOversightServices
- * @uses   \OCA\Hermiq\Listener\AgentWaiverChangeListener
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\Agent\GrantWaiverAudit
- * @uses   \OCA\Hermiq\Service\ToolAccessDecision
- * @uses   \OCA\Hermiq\Service\ToolInvocationRows
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
- * @uses \OCA\Hermiq\Controller\ToolAccessResolution
- * @uses \OCA\Hermiq\Controller\ToolInvocationExport
- * @uses \OCA\Hermiq\Controller\ToolGrantUpdate
- * @uses \OCA\Hermiq\Service\ToolOversight\ToolCallMarks
  */
+#[CoversClass(\OCA\Hermiq\Controller\ToolOversightController::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightAgents::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolCatalogView::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolInvocationLog::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolGrantWrites::class)]
+#[CoversClass(\OCA\Hermiq\Service\ToolOversight\ToolOversightServices::class)]
+#[UsesClass(\OCA\Hermiq\Listener\AgentWaiverChangeListener::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\GrantWaiverAudit::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolAccessDecision::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolInvocationRows::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ToolAccessResolution::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ToolInvocationExport::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ToolGrantUpdate::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolOversight\ToolCallMarks::class)]
 class ToolOversightControllerTest extends TestCase {
 
 	/**
@@ -466,6 +467,39 @@ class ToolOversightControllerTest extends TestCase {
 		$this->assertSame('entry-1', $rows[0]['callId']);
 		$this->assertSame($mark, $rows[0]['mark']);
 	}//end testTheToolActivityShowsTheMark()
+
+	/**
+	 * The owner may persist a waiver, and the stored list and the read-back both
+	 * keep the `#noapproval` entry verbatim.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-capability-reach/spec.md#scenario-a-waiver-survives-a-persist-and-read-back
+	 */
+	public function testTheOwnersWaiverIsAcceptedAndSurvivesReadBack(): void {
+		$waived = 'hermiq.sendMail' . ToolGrantResolver::WAIVER_FRAGMENT;
+		$this->objectService->method('find')->willReturn($this->agent(['tools' => ['hermiq.listFiles']], 'alice'));
+		$this->request->method('getParam')->with('grants')->willReturn(['hermiq.listFiles', $waived]);
+
+		$saved = [];
+		$this->objectService->expects($this->once())
+			->method('saveObject')
+			->willReturnCallback(
+				function (array $object) use (&$saved): ObjectEntity {
+					$saved[] = $object;
+					$entity = new ObjectEntity();
+					$entity->setObject($object);
+					return $entity;
+				}
+			);
+
+		$response = $this->controller()->updateToolGrants('agent-1');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus(), 'The owner is not obstructed.');
+		$this->assertSame(['hermiq.listFiles', $waived], $saved[0]['tools']);
+		$this->assertContains($waived, ToolGrantSet::fromStored($response->getData()['tools'])->toGrantStrings());
+
+	}//end testTheOwnersWaiverIsAcceptedAndSurvivesReadBack()
 
 	/**
 	 * updateToolGrants persists the new grant array via ObjectService::saveObject
@@ -1428,6 +1462,8 @@ class ToolOversightControllerTest extends TestCase {
 	 * What reaches the save is the grant list the schema declares, whatever the body held.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/structured-tool-grants/spec.md#scenario-the-written-shape-is-the-one-the-schema-declares
 	 */
 	public function testAStructuredBodyReachesTheSaveAsGrantStrings(): void {
 		$this->objectService->method('find')->willReturn($this->agent(['tools' => []], 'alice'));

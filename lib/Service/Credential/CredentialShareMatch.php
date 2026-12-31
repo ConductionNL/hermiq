@@ -72,22 +72,57 @@ final class CredentialShareMatch {
 			return false;
 		}
 
-		$organisation = (string)($data['organisation'] ?? '');
-		if ($organisation !== '' && $organisation !== (string)$actor->organisation) {
+		if (self::sameOrganisation(data: $data, actor: $actor) === false) {
 			return false;
 		}
 
+		return $this->anyEntryGrantsUse(sharedWith: $sharedWith, userId: (string)$actor->userId);
+	}//end grantsUse()
+
+	/**
+	 * Whether any share entry names the user or one of their groups with `use`.
+	 *
+	 * @param array<int|string, mixed> $sharedWith The share entries.
+	 * @param string                   $userId     The acting user.
+	 *
+	 * @return bool True when one entry grants use.
+	 */
+	private function anyEntryGrantsUse(array $sharedWith, string $userId): bool {
 		foreach ($sharedWith as $entry) {
-			if (is_array($entry) === true
-				&& in_array(($entry['permission'] ?? null), self::SHARE_USE, true) === true
-				&& $this->namesUser(entry: $entry, userId: (string)$actor->userId) === true
-			) {
+			if ($this->grantsUseTo(entry: $entry, userId: $userId) === true) {
 				return true;
 			}
 		}
 
 		return false;
-	}//end grantsUse()
+	}//end anyEntryGrantsUse()
+
+	/**
+	 * Whether the credential belongs to the actor's organisation; one without an organisation belongs to every.
+	 *
+	 * @param array<string, mixed> $data  The credential's data.
+	 * @param CredentialActor      $actor The acting user and organisation.
+	 *
+	 * @return bool
+	 */
+	private static function sameOrganisation(array $data, CredentialActor $actor): bool {
+		$organisation = (string)($data['organisation'] ?? '');
+		return $organisation === '' || $organisation === (string)$actor->organisation;
+	}//end sameOrganisation()
+
+	/**
+	 * Whether one share entry carries a use permission and names the user.
+	 *
+	 * @param mixed  $entry  The share entry, as stored.
+	 * @param string $userId The acting user.
+	 *
+	 * @return bool True when the entry grants the user use.
+	 */
+	private function grantsUseTo(mixed $entry, string $userId): bool {
+		return is_array($entry) === true
+			&& in_array(($entry['permission'] ?? null), self::SHARE_USE, true) === true
+			&& $this->namesUser(entry: $entry, userId: $userId) === true;
+	}//end grantsUseTo()
 
 	/**
 	 * Whether a share entry names the user, or a group the user is in.

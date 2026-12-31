@@ -48,6 +48,8 @@ use Throwable;
  * Gate-then-execute translation of ad-hoc text via the configured LLM provider.
  *
  * @spec openspec/specs/message-translation/spec.md
+ *
+ * @psalm-api Reached through MessageTranslationEngineInterface, so psalm sees no caller of its public methods.
  */
 class MessageTranslationEngine implements MessageTranslationEngineInterface {
 
@@ -173,11 +175,7 @@ class MessageTranslationEngine implements MessageTranslationEngineInterface {
 	private function machineTranslation(array $request): ?array {
 		try {
 			$llmConfig = $this->providerFactory->getLlmConfig();
-			$provider = (string)($llmConfig['chatProvider'] ?? '');
-			if (trim($provider) === '') {
-				$provider = LlmSettingsHandler::DEFAULT_CHAT_PROVIDER;
-			}
-
+			$provider = $this->providerName(llmConfig: $llmConfig);
 			$translatedText = trim($this->providerFactory->generateText(
 				prompt: $this->buildPrompt(sourceText: $request['sourceText'], targetLanguage: $request['targetLanguage'], glossary: $request['glossary'])
 			));
@@ -197,6 +195,22 @@ class MessageTranslationEngine implements MessageTranslationEngineInterface {
 	}//end machineTranslation()
 
 	/**
+	 * The configured chat provider, or the default when none is set.
+	 *
+	 * @param array<string, mixed> $llmConfig The LLM configuration.
+	 *
+	 * @return string The provider name.
+	 */
+	private function providerName(array $llmConfig): string {
+		$provider = (string)($llmConfig['chatProvider'] ?? '');
+		if (trim($provider) === '') {
+			return LlmSettingsHandler::DEFAULT_CHAT_PROVIDER;
+		}
+
+		return $provider;
+	}//end providerName()
+
+	/**
 	 * The success envelope of a translation, with its provenance (REQ-006/REQ-007):
 	 * the caller's source language first, a detected one second, `und` last.
 	 *
@@ -206,12 +220,8 @@ class MessageTranslationEngine implements MessageTranslationEngineInterface {
 	 * @return array<string, mixed> The envelope.
 	 */
 	private function translatedResult(array $request, array $translation): array {
-		$sourceLanguage = $request['sourceLanguage'];
-		$detected       = false;
-		if ($sourceLanguage === null || $sourceLanguage === '') {
-			$sourceLanguage = $this->detectLanguage(sourceText: $request['sourceText']);
-			$detected       = true;
-		}
+		$detected       = ($request['sourceLanguage'] ?? '') === '';
+		$sourceLanguage = match ($detected) { true => $this->detectLanguage(sourceText: $request['sourceText']), false => $request['sourceLanguage'] };
 
 		$disclosure = $this->disclosure->forLanguages(sourceLanguage: $sourceLanguage, targetLanguage: $request['targetLanguage']);
 

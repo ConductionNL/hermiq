@@ -28,6 +28,7 @@ use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
 use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
 use OCP\IUser;
 use OCP\IUserSession;
@@ -89,7 +90,7 @@ class ProviderFactoryAnthropicCachingTest extends TestCase {
 	 * @return string
 	 */
 	private function toolTurn(ProviderFactory $factory): string {
-		return $factory->callAnthropicChat(
+		return $factory->callAnthropicChat(run: AnthropicChatArgs::request(
 			credentialId: 'cred',
 			model: 'claude-x',
 			baseUrl: 'https://api.anthropic.com/v1',
@@ -101,7 +102,7 @@ class ProviderFactoryAnthropicCachingTest extends TestCase {
 			],
 			functions: [['name' => 'list_cases', 'description' => 'List cases', 'parameters' => ['type' => 'object', 'properties' => []]]],
 			toolExecutor: static fn (): string => '["case-1"]'
-		);
+		));
 	}//end toolTurn()
 
 	/**
@@ -150,12 +151,12 @@ class ProviderFactoryAnthropicCachingTest extends TestCase {
 			]
 		);
 		foreach (['CONTEXT: document A', 'CONTEXT: document B'] as $retrieved) {
-			$factory->callAnthropicChat(
+			$factory->callAnthropicChat(run: AnthropicChatArgs::request(
 				credentialId: 'cred',
 				model: 'claude-x',
 				baseUrl: 'https://api.anthropic.com/v1',
 				messageHistory: [LLPhantMessage::system('You are the case assistant.'), LLPhantMessage::system($retrieved), LLPhantMessage::user('Question')]
-			);
+			));
 		}
 
 		[$first, $second] = $this->bodies;

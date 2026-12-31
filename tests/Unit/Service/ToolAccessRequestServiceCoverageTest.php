@@ -27,6 +27,8 @@ use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCP\App\IAppManager;
 use OCP\IUserManager;
 use OCP\Notification\IManager as INotificationManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -34,10 +36,10 @@ use RuntimeException;
 
 /**
  * Degraded paths of discovery, requests, approvals and notifications.
- *
- * @covers \OCA\Hermiq\Service\ToolAccessRequestService
- * @uses   \OCA\Hermiq\Service\ToolAccess\AccessMatchQuery
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolAccessRequestService::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolAccess\AccessMatchQuery::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolAccessApprovals::class)]
 final class ToolAccessRequestServiceCoverageTest extends TestCase {
 
 	/**
@@ -56,7 +58,7 @@ final class ToolAccessRequestServiceCoverageTest extends TestCase {
 	 * @return ToolAccessRequestService
 	 */
 	private function service(array $services, ?INotificationManager $notifications = null): ToolAccessRequestService {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($services): mixed {
 				$value = ($services[$id] ?? new RuntimeException('not wired: ' . $id));
@@ -67,12 +69,12 @@ final class ToolAccessRequestServiceCoverageTest extends TestCase {
 				return $value;
 			}
 		);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 
 		return new ToolAccessRequestService(
 			$container,
 			new ToolGrantResolver(),
-			($notifications ?? $this->createMock(originalClassName: INotificationManager::class)),
+			($notifications ?? $this->createMock(type: INotificationManager::class)),
 			$this->logger
 		);
 	}//end service()
@@ -185,7 +187,7 @@ final class ToolAccessRequestServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testDiscoverySkipsBadIdsAndFailsClosedOnUnknownUsers(): void {
-		$users = $this->createMock(originalClassName: IUserManager::class);
+		$users = $this->createMock(type: IUserManager::class);
 		$users->method('get')->willReturn(null);
 		$service = $this->service(services: [
 			'OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade' => $this->facade(catalog: [
@@ -196,7 +198,7 @@ final class ToolAccessRequestServiceCoverageTest extends TestCase {
 				['mcpId' => 'files.read'],
 			]),
 			'OCA\OpenRegister\Service\ObjectService' => $this->objects(find: ['tools' => 'everything']),
-			IAppManager::class => $this->createMock(originalClassName: IAppManager::class),
+			IAppManager::class => $this->createMock(type: IAppManager::class),
 			IUserManager::class => $users,
 		]);
 
@@ -235,7 +237,7 @@ final class ToolAccessRequestServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testARequestSurvivesFailingStorageAndNotification(): void {
-		$notifications = $this->createMock(originalClassName: INotificationManager::class);
+		$notifications = $this->createMock(type: INotificationManager::class);
 		$notifications->method('createNotification')->willThrowException(new RuntimeException('bus down'));
 		$service = $this->service(
 			services: [

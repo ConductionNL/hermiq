@@ -26,6 +26,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -33,10 +35,11 @@ use Psr\Log\NullLogger;
  * An answer served from the cache carries `answerCache: {layer, entryId}`, so a
  * thumbs down can find the entry; an answer the model gave carries none.
  *
- * @covers \OCA\Hermiq\Service\Engine\MessageHistoryHandler
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\MessageHistoryHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\MessagePayload::class)]
 final class MessageAnswerCacheRecordTest extends TestCase {
 
 	/**
@@ -94,7 +97,7 @@ final class MessageAnswerCacheRecordTest extends TestCase {
 			conversationId: 'conv-1',
 			role: 'assistant',
 			content: 'Op maandag.',
-			answerCache: $answerCache
+			extras: ['answerCache' => $answerCache]
 		);
 
 		return $saved;

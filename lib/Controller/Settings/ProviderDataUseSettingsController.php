@@ -44,6 +44,8 @@ use Throwable;
  * Read and declare provider data use.
  *
  * @spec openspec/specs/provider-data-use/spec.md#requirement-a-configured-provider-states-what-it-does-with-data-req-notrain-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ProviderDataUseSettingsController extends Controller {
 

@@ -41,16 +41,17 @@ use OCA\OpenRegister\Service\PropertyWriteCheck;
 use OCP\IGroupManager;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
 /**
  * Who may change which ToolAccessRequest field through the object API.
  *
- * @coversNothing
  *
  * @spec openspec/changes/tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md#requirement-only-the-agents-owner-must-be-able-to-grant-a-request
  */
+#[CoversNothing]
 class ToolAccessRequestPropertyRulesTest extends TestCase {
 
 	/**
@@ -60,6 +61,8 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 	 */
 	private const REAL_CLASSES = [
 		'OCA\\OpenRegister\\Service\\PropertyRbacHandler',
+		'OCA\\OpenRegister\\Service\\PropertyRbacPortMethods',
+		'OCA\\OpenRegister\\Service\\PropertyRbacWriteOnlyMethods',
 		'OCA\\OpenRegister\\Service\\PropertyRbacCaller',
 		'OCA\\OpenRegister\\Service\\PropertyRbacRules',
 		'OCA\\OpenRegister\\Service\\PropertyAccessRequest',
@@ -79,6 +82,9 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		'OCA\\OpenRegister\\Service\\Lifecycle\\StateFieldRules',
 		'OCA\\OpenRegister\\Service\\Rbac\\ExplicitReveal',
 		'OCA\\OpenRegister\\Service\\Rbac\\RevealCollector',
+		'OCA\\OpenRegister\\Service\\Rbac\\ExplicitRevealRules',
+		'OCA\\OpenRegister\\Service\\Rbac\\PropertyReveal',
+		'OCA\\OpenRegister\\Service\\PropertyRevealRecorder',
 		'OCA\\OpenRegister\\Kernel\\Contracts\\Core\\FieldRulesSourceInterface',
 		'OCA\\OpenRegister\\Kernel\\Contracts\\AdministratorCheck',
 		'OCA\\OpenRegister\\Kernel\\Contracts\\PropertyAuthorization',
@@ -119,8 +125,13 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 
 		spl_autoload_register(
 			static function (string $class) use ($root): void {
-				if (in_array($class, self::REAL_CLASSES, true) === true) {
-					include_once $root . '/lib/' . str_replace('\\', '/', substr($class, strlen('OCA\\OpenRegister\\'))) . '.php';
+				$real = in_array($class, self::REAL_CLASSES, true) === true
+					|| str_starts_with($class, 'OCA\\OpenRegister\\Service\\Object\\Permission\\') === true;
+				if ($real === true) {
+					$file = $root . '/lib/' . str_replace('\\', '/', substr($class, strlen('OCA\\OpenRegister\\'))) . '.php';
+					if (is_file($file) === true) {
+						include_once $file;
+					}
 				}
 			},
 			true,
@@ -139,19 +150,19 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 	 * @return array<int, string>
 	 */
 	private function refused(array $incoming, bool $isAdmin = false, bool $isCreate = false): array {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroupIds')->willReturn($isAdmin === true ? ['admin'] : ['staff']);
-		$stateRules = $this->createMock(originalClassName: StateFieldRuleResolver::class);
+		$stateRules = $this->createMock(type: StateFieldRuleResolver::class);
 		$stateRules->method('resolve')->willReturn(new StateFieldRules());
 
 		$handler = new PropertyRbacHandler(
 			caller: new PropertyRbacCaller(userSession: $session, groupManager: $groups),
 			rules: new PropertyRbacRules(
-				conditionMatcher: $this->createMock(originalClassName: ConditionMatcher::class),
+				conditionMatcher: $this->createMock(type: ConditionMatcher::class),
 				stateFieldRules: $stateRules
 			),
 			logger: new NullLogger()
@@ -189,8 +200,7 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 		}
 
 		$schema = $this->getMockBuilder(className: Schema::class)
-			->onlyMethods(methods: ['getProperties'])
-			->addMethods(methods: ['hasPropertyAuthorization', 'getPropertiesWithAuthorization', 'getPropertyAuthorization'])
+			->onlyMethods(methods: ['getProperties', 'hasPropertyAuthorization', 'getPropertiesWithAuthorization', 'getPropertyAuthorization'])
 			->getMock();
 		$schema->method('hasPropertyAuthorization')->willReturn($blocks !== []);
 		$schema->method('getPropertiesWithAuthorization')->willReturn($blocks);

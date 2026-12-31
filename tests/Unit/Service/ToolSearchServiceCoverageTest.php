@@ -23,13 +23,13 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\Engine\VectorSearch;
 use OCA\Hermiq\Service\ToolSearchService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Edges of tool search.
- *
- * @covers \OCA\Hermiq\Service\ToolSearchService
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolSearchService::class)]
 final class ToolSearchServiceCoverageTest extends TestCase {
 
 	/**

@@ -66,10 +66,9 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Repair;
 
 use OCA\Hermiq\Kernel\AppIdentity;
+use OCA\Hermiq\Service\ObjectSaver;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
-use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
@@ -259,11 +258,11 @@ class SeedHydraTriageAgent implements IRepairStep {
 
 			$grants = $this->grants();
 
-			$objectService->saveObject(
+			(new ObjectSaver())->save(
+				objectService: $objectService,
 				object: $this->agentObject(grants: $grants),
-				options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA)),
-				_rbac: false,
-				_multitenancy: false
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
+				options: ['rbac' => false, 'multitenancy' => false]
 			);
 
 			$output->info('Hydra Triage agent seeded with ' . count($grants) . ' grant(s).');
@@ -432,22 +431,26 @@ class SeedHydraTriageAgent implements IRepairStep {
 			return [];
 		}
 
+		return self::uniqueTrimmedStrings(members: $definition['enum']);
+	}//end enumOf()
+
+	/**
+	 * The non-empty string members, trimmed, each once, in order.
+	 *
+	 * @param array<int|string, mixed> $members The enum members.
+	 *
+	 * @return array<int, string> The members.
+	 */
+	private static function uniqueTrimmedStrings(array $members): array {
 		$values = [];
-		foreach ($definition['enum'] as $member) {
-			if (is_string($member) === false) {
-				continue;
+		foreach ($members as $member) {
+			if (is_string($member) === true && trim($member) !== '') {
+				$values[] = trim($member);
 			}
-
-			$member = trim($member);
-			if ($member === '' || in_array($member, $values, true) === true) {
-				continue;
-			}
-
-			$values[] = $member;
 		}
 
-		return $values;
-	}//end enumOf()
+		return array_values(array_unique($values));
+	}//end uniqueTrimmedStrings()
 
 	/**
 	 * Whether an Agent with the seeded name already exists (system context, no RBAC).
@@ -467,7 +470,7 @@ class SeedHydraTriageAgent implements IRepairStep {
 			);
 
 		foreach ($objects as $object) {
-			if (($object instanceof ObjectEntity) === false) {
+			if (is_object($object) === false || method_exists($object, 'getObject') === false) {
 				continue;
 			}
 

@@ -48,6 +48,8 @@ use Throwable;
  * Creates an image from the chat and stores it as the answer.
  *
  * @spec openspec/specs/image-generation/spec.md#requirement-a-created-image-shows-in-the-answer-req-cimg-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ChatImageController extends Controller {
 

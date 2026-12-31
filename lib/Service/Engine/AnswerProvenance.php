@@ -60,7 +60,7 @@ final class AnswerProvenance {
 	 */
 	public function build(?RunTraceCollector $trace, array $sources): array {
 		return [
-			'model' => $this->model(disclosure: $trace?->providerDisclosure()),
+			'model' => $this->model(disclosure: $trace?->providerRecord()->disclosure()),
 			'sources' => $this->sources(sources: $sources),
 			'steps' => $this->steps(steps: ($trace?->toArray() ?? [])),
 		];
@@ -131,14 +131,24 @@ final class AnswerProvenance {
 				'outcome' => (string)($step['outcome'] ?? ''),
 			];
 
-			$artefact = ($step['artefact'] ?? null);
-			if (is_array($artefact) === true && isset($artefact['type'], $artefact['id']) === true) {
-				$entry['artefact'] = ['type' => (string)$artefact['type'], 'id' => (string)$artefact['id']];
-			}
-
-			$kept[] = $entry;
+			$kept[] = ($entry + $this->artefactOf(artefact: ($step['artefact'] ?? null)));
 		}//end foreach
 
 		return $kept;
 	}//end steps()
+
+	/**
+	 * The `artefact` field of a step entry: present only for an artefact with a type and an id.
+	 *
+	 * @param mixed $artefact The stored artefact.
+	 *
+	 * @return array<string, array<string, string>>
+	 */
+	private function artefactOf(mixed $artefact): array {
+		if (is_array($artefact) === true && isset($artefact['type'], $artefact['id']) === true) {
+			return ['artefact' => ['type' => (string)$artefact['type'], 'id' => (string)$artefact['id']]];
+		}
+
+		return [];
+	}//end artefactOf()
 }//end class

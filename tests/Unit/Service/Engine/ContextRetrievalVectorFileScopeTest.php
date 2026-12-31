@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Engine\VectorSearch;
 use OCA\Hermiq\Service\RetrievalScope\FileScopeResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -57,10 +58,10 @@ final class ContextRetrievalVectorFileScopeTest extends TestCase {
 			['entity_type' => 'object', 'entity_id' => 'obj-1', 'chunk_text' => 'Besluit', 'similarity' => 0.6, 'metadata' => ['uuid' => 'obj-1']],
 		];
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($facade);
 
-		$resolver = $this->createMock(originalClassName: FileScopeResolver::class);
+		$resolver = $this->createMock(type: FileScopeResolver::class);
 		$resolver->method('resolve')->willReturn($fileSet);
 
 		$agent = new ObjectEntity();
@@ -77,12 +78,7 @@ final class ContextRetrievalVectorFileScopeTest extends TestCase {
 			]
 		);
 
-		$handler = new ContextRetrievalHandler(
-			objectService: $this->createMock(originalClassName: ObjectService::class),
-			logger: new NullLogger(),
-			fileScope: $resolver,
-			vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: $facadeClass)
-		);
+		$handler = new ContextRetrievalHandler(objectService: $this->createMock(type: ObjectService::class), logger: new NullLogger(), sources: new RetrievalSources(fileScope: $resolver, vectorSearch: new VectorSearch(container: $container, logger: new NullLogger(), facadeClass: $facadeClass)));
 
 		return $handler->retrieveContext(query: 'mandaatregister', agent: $agent);
 	}//end retrieve()

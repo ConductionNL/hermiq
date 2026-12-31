@@ -24,6 +24,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\Hermiq\Service\RetrievalScope\FileScopeResolver;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -68,7 +69,7 @@ class ContextRetrievalFileScopeTest extends TestCase {
 		$agent->setUuid('agent-uuid');
 		$agent->setObject(['name' => 'Jurist', 'views' => ['view-1'], 'ragSearchMode' => 'graph', 'graphEnabled' => true, 'ragFileFilters' => $filters]);
 
-		$handler = new ContextRetrievalHandler($this->createMock(ObjectService::class), new NullLogger(), $graph, null, $resolver);
+		$handler = new ContextRetrievalHandler(objectService: $this->createMock(ObjectService::class), logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph, fileScope: $resolver));
 
 		return $handler->retrieveContext(query: 'mandaatregister', agent: $agent);
 	}//end retrieve()

@@ -27,16 +27,17 @@ use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Llm\ChatDriver;
 use OCA\Hermiq\Service\Llm\ProviderCallFailedException;
 use OCA\Hermiq\Service\Llm\ProviderCooldown;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ProviderFallbackLoop
- * @uses   \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses   \OCA\Hermiq\Service\Engine\TurnProgress
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses   \OCA\Hermiq\Service\Llm\ProviderCallFailedException
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ProviderFallbackLoop::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnProgress::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunProviderRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderCallFailedException::class)]
 class ProviderFallbackLoopCoverageTest extends TestCase {
 
 	/**
@@ -93,7 +94,7 @@ class ProviderFallbackLoopCoverageTest extends TestCase {
 
 		$this->assertSame('from ollama', $text);
 		$this->assertSame(['ollama'], $called);
-		$attempts = $run->trace->providerAttempts();
+		$attempts = $run->trace->providerRecord()->attempts();
 		$this->assertSame(['failed', 'cooling', 'answered'], array_column($attempts, 'outcome'));
 		$this->assertSame(
 			['provider' => 'openai', 'model' => 'gpt-5', 'outcome' => 'cooling', 'reason' => 'cooling', 'durationMs' => 0, 'received' => false],
@@ -119,6 +120,6 @@ class ProviderFallbackLoopCoverageTest extends TestCase {
 		);
 
 		$this->assertSame('from ollama', $text);
-		$this->assertSame([2500, 0], array_column($run->trace->providerAttempts(), 'durationMs'));
+		$this->assertSame([2500, 0], array_column($run->trace->providerRecord()->attempts(), 'durationMs'));
 	}//end testTheInjectedClockTimesTheAttempts()
 }//end class

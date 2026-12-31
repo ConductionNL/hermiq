@@ -36,14 +36,14 @@ use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCA\OpenRegister\Event\ObjectDeletedEvent;
 use OCA\OpenRegister\Event\ObjectUpdatedEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \OCA\Hermiq\Listener\AgentBotLifecycleListener
- * @uses   \OCA\Hermiq\Service\Agent\AgentObjectMatcher
- */
+#[CoversClass(\OCA\Hermiq\Listener\AgentBotLifecycleListener::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentObjectMatcher::class)]
 class AgentBotLifecycleListenerTest extends TestCase {
 
 	private TalkBotInstaller&MockObject $installer;

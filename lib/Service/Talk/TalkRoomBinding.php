@@ -153,23 +153,37 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		}
 
 		try {
-			$keyed = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken, agentId: $agentId));
-			if ($keyed !== null) {
-				return $keyed;
-			}
-
-			$legacy = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken));
-			if ($legacy === null || (string)(($legacy->getObject())['agentId'] ?? '') !== '') {
-				return null;
-			}
-
-			return $this->adopt(conversation: $legacy, agentId: $agentId);
+			return $this->keyedOrAdopted(roomToken: $roomToken, agentId: $agentId);
 		} catch (Throwable $e) {
 			$this->logRoomLookupFailure(roomToken: $roomToken, error: $e);
 			return null;
 		}
 
 	}//end findByRoomAndAgent()
+
+	/**
+	 * The agent's own session in the room, else a legacy session without an agent, now adopted by it.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 * @param string $agentId   The agent uuid.
+	 *
+	 * @return ObjectEntity|null The session, or null when the room holds none this agent may take.
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	private function keyedOrAdopted(string $roomToken, string $agentId): ?ObjectEntity {
+		$keyed = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken, agentId: $agentId));
+		if ($keyed !== null) {
+			return $keyed;
+		}
+
+		$legacy = $this->firstEntity(objects: $this->sessionsBoundTo(roomToken: $roomToken));
+		if ($legacy === null || (string)(($legacy->getObject())['agentId'] ?? '') !== '') {
+			return null;
+		}
+
+		return $this->adopt(conversation: $legacy, agentId: $agentId);
+	}//end keyedOrAdopted()
 
 	/**
 	 * Key a session that carries no agent with the agent now taking its turn.
@@ -281,9 +295,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 	 * @spec openspec/changes/archive/2026-11-28-instant-talk/tasks.md#7-verify
 	 */
 	private function logRoomLookupFailure(string $roomToken, Throwable $error): void {
-		$this->logger->warning(
-			message: '[TalkRoomBinding] Could not resolve the conversation bound to the room',
-			context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $error->getMessage()]
+		$this->warn(
+			message: 'Could not resolve the conversation bound to the room',
+			context: ['roomToken' => $roomToken, 'error' => $error->getMessage()]
 		);
 
 	}//end logRoomLookupFailure()
@@ -352,15 +366,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not bind the conversation to the room (delivery is unaffected)',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'roomToken' => $roomToken,
-					'conversation' => (string)$conversation->getUuid(),
-					'error' => $e->getMessage(),
-				]
+			$this->warn(
+				message: 'Could not bind the conversation to the room (delivery is unaffected)',
+				context: ['roomToken' => $roomToken, 'conversation' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -399,9 +407,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 
 			return $this->bind(conversation: $conversation, roomToken: $roomToken);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not load the conversation to bind (delivery is unaffected)',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversation' => $conversationUuid, 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not load the conversation to bind (delivery is unaffected)',
+				context: ['conversation' => $conversationUuid, 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -451,14 +459,7 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 			$payload = $conversation->getObject();
 			$owner = (string)($payload['userId'] ?? '');
 
-			$roster = [];
-			foreach ($participants as $participant) {
-				if (is_string($participant) === true && $participant !== '' && $participant !== $owner) {
-					$roster[] = $participant;
-				}
-			}
-
-			$roster = array_values(array_unique($roster));
+			$roster = array_values(array_unique(self::rosterOf(participants: $participants, ownerUid: $owner)));
 			$current = array_values((array)($payload['participants'] ?? []));
 			sort($roster);
 			sort($current);
@@ -473,9 +474,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 
 			return $this->saveSession(conversation: $conversation, data: $payload);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not sync the session roster (the turn is unaffected)',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'conversation' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not sync the session roster (the turn is unaffected)',
+				context: ['conversation' => (string)$conversation->getUuid(), 'error' => $e->getMessage()]
 			);
 			return $conversation;
 		}//end try
@@ -514,28 +515,13 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		?string $roomName = null,
 	): ?ObjectEntity {
 		try {
-			$roster = [];
-			foreach ($participants as $participant) {
-				if (is_string($participant) === true && $participant !== '' && $participant !== $ownerUid) {
-					$roster[] = $participant;
-				}
-			}
-
-			$session = [
-				'title' => self::boundTitle(roomName: $roomName),
-				'userId' => $ownerUid,
-				'agentId' => $agentId,
-				'talkRoomToken' => $roomToken,
-				'participants' => $roster,
-			];
-
-			// Sessions are per (room, agent), the room's origin is per room: a
-			// second agent's session in a room Hermiq created keeps it created,
-			// or isCreatedRoom() would read the newest session and flip.
-			$origin = (string)(($this->findByRoomToken(roomToken: $roomToken)?->getObject() ?? [])['talkRoomOrigin'] ?? '');
-			if ($origin !== '') {
-				$session['talkRoomOrigin'] = $origin;
-			}
+			$roster = self::rosterOf(participants: $participants, ownerUid: $ownerUid);
+			$session = $this->boundSession(
+				room: ['token' => $roomToken, 'name' => $roomName],
+				agentId: $agentId,
+				ownerUid: $ownerUid,
+				roster: $roster
+			);
 
 			$created = $this->objectService->saveObject(
 				object: $session,
@@ -563,6 +549,69 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		}//end try
 
 	}//end createBound()
+
+	/**
+	 * The session object of a conversation bound to a Talk room.
+	 *
+	 * @param array{token: string, name: string|null} $room    The room token and name.
+	 * @param string                                  $agentId  The agent.
+	 * @param string                                  $ownerUid The owner's uid.
+	 * @param array<int, mixed>                       $roster   The participant roster.
+	 *
+	 * @return array<string, mixed> The session to store.
+	 *
+	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-a-room-message-becomes-a-turn-on-the-bound-session-and-is-answered-in-the-room
+	 */
+	private function boundSession(array $room, string $agentId, string $ownerUid, array $roster): array {
+		$session = [
+			'title' => self::boundTitle(roomName: $room['name']),
+			'userId' => $ownerUid,
+			'agentId' => $agentId,
+			'talkRoomToken' => $room['token'],
+			'participants' => $roster,
+		];
+
+		$origin = $this->roomOrigin(roomToken: $room['token']);
+		if ($origin !== '') {
+			$session['talkRoomOrigin'] = $origin;
+		}
+
+		return $session;
+	}//end boundSession()
+
+	/**
+	 * The invited participants: non-empty uids other than the owner.
+	 *
+	 * @param array<int, mixed> $participants The invited uids.
+	 * @param string            $ownerUid     The session owner's uid.
+	 *
+	 * @return array<int, string> The roster.
+	 */
+	private static function rosterOf(array $participants, string $ownerUid): array {
+		$roster = [];
+		foreach ($participants as $participant) {
+			if (is_string($participant) === true && $participant !== '' && $participant !== $ownerUid) {
+				$roster[] = $participant;
+			}
+		}
+
+		return $roster;
+	}//end rosterOf()
+
+	/**
+	 * The stored origin of a room ('' when none is recorded).
+	 *
+	 * Sessions are per (room, agent), the room's origin is per room: a second
+	 * agent's session in a room Hermiq created keeps it created, or
+	 * isCreatedRoom() would read the newest session and flip.
+	 *
+	 * @param string $roomToken The Talk room token.
+	 *
+	 * @return string The origin.
+	 */
+	private function roomOrigin(string $roomToken): string {
+		return (string)(($this->findByRoomToken(roomToken: $roomToken)?->getObject() ?? [])['talkRoomOrigin'] ?? '');
+	}//end roomOrigin()
 
 	/**
 	 * Follow a rename of a bound room onto its session's title.
@@ -603,9 +652,9 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 			$this->saveSession(conversation: $conversation, data: $data);
 			return true;
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not follow the room rename onto the session title',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not follow the room rename onto the session title',
+				context: ['roomToken' => $roomToken, 'error' => $e->getMessage()]
 			);
 			return false;
 		}//end try
@@ -639,23 +688,32 @@ class TalkRoomBinding implements TalkRoomBindingInterface {
 		try {
 			// PUT-semantic: carry every existing field forward.
 			$data['talkLinkPosted'] = true;
-			$this->objectService->saveObject(
-				object: $data,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: (string)$session->getUuid()
-				)
-			);
+			$this->saveSession(conversation: $session, data: $data);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkRoomBinding] Could not mark the first answer in the room',
-				context: ['file' => __FILE__, 'line' => __LINE__, 'roomToken' => $roomToken, 'error' => $e->getMessage()]
+			$this->warn(
+				message: 'Could not mark the first answer in the room',
+				context: ['roomToken' => $roomToken, 'error' => $e->getMessage()]
 			);
 			return null;
 		}
 
 		return (string)$session->getUuid();
 	}//end claimFirstAnswerLink()
+
+	/**
+	 * Log a warning with this class's prefix and location.
+	 *
+	 * @param string               $message The message, without the class prefix.
+	 * @param array<string, mixed> $context What the message is about.
+	 *
+	 * @return void
+	 */
+	private function warn(string $message, array $context): void {
+		$this->logger->warning(
+			message: '[TalkRoomBinding] ' . $message,
+			context: array_merge(['file' => __FILE__, 'line' => __LINE__], $context)
+		);
+	}//end warn()
 
 	/**
 	 * The title of a session bound to a room: the room's name, or the default.

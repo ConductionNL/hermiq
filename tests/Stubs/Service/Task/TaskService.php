@@ -72,14 +72,15 @@ class TaskService {
 	/**
 	 * Terminate a task made moot (real signature; stub throws).
 	 *
-	 * @param string $uuid The task uuid.
-	 * @param string $reason What made it moot.
-	 * @param string $source The propagation source recorded as actor.
+	 * @param string      $uuid    The task uuid.
+	 * @param mixed       $trigger The trigger (a TaskTrigger in OpenRegister), or a reason string.
+	 * @param string|null $source  The propagation source recorded as actor.
+	 * @param string|null $reason  What made it moot.
 	 *
 	 * @return Task The terminated task, or the task untouched when already terminal.
 	 */
-	public function terminateAsMoot(string $uuid, string $reason, string $source): Task {
-		unset($uuid, $reason, $source);
+	public function terminateAsMoot(string $uuid, mixed $trigger=null, string|null $source=null, string|null $reason=null): Task {
+		unset($uuid, $trigger, $source, $reason);
 		self::refuse();
 	}//end terminateAsMoot()
 

@@ -27,15 +27,23 @@ conditional (`if`/`then`/`allOf`) block.
 
 #### Scenario: An approval records where it was posted
 
+@e2e exclude covered by TalkApprovalRegisterShapeTest::testAnApprovalRecordsWhereItWasPosted (phpunit)
+
+
 - **WHEN** an `Approval` object is saved with `talkRoomToken` and `talkMessageId` set
 - **THEN** the register MUST accept and persist both values
 
 #### Scenario: The message binding is filterable
 
+@e2e exclude covered by tests/Unit/Settings/TalkApprovalRegisterShapeTest.php::testAnApprovalRecordsWhereItWasPosted (phpunit), which asserts talkMessageId is a top-level string property of the schema, the shape a filter needs
+
 - **WHEN** approvals are queried with a filter on `talkMessageId` equal to a stored value
 - **THEN** the approval carrying that message MUST be returned
 
 #### Scenario: The binding is optional
+
+@e2e exclude covered by TalkApprovalRegisterShapeTest::testTheTalkBindingAndTheProvenanceAreOptional (phpunit)
+
 
 - **WHEN** an `Approval` object is created with neither field
 - **THEN** the object MUST validate, and the approval is simply not reachable from Talk
@@ -50,11 +58,17 @@ one-click reaction from a decision made in the approvals inbox. It MUST NOT be a
 
 #### Scenario: A reaction-borne decision is marked as such
 
+@e2e exclude covered by TalkApprovalRegisterShapeTest::testAReactionBorneDecisionIsMarkedAsSuch (phpunit)
+
+
 - **WHEN** an approval is decided and `decidedVia` is set to `reaction`
 - **THEN** the register MUST accept and persist the value alongside the existing `decidedBy` and
   `decidedAt` fields
 
 #### Scenario: Existing approvals carry no provenance
+
+@e2e exclude covered by TalkApprovalRegisterShapeTest::testTheTalkBindingAndTheProvenanceAreOptional (phpunit)
+
 
 - **WHEN** an `Approval` decided before this change is read
 - **THEN** it MUST validate with `decidedVia` unset
@@ -68,11 +82,17 @@ raise the version advances state without applying the change to the already-exis
 
 #### Scenario: Re-importing does not corrupt the schema
 
+@e2e exclude covered by TalkApprovalRegisterShapeTest::testTheTalkBindingAndTheProvenanceAreOptional (phpunit)
+
+
 - **WHEN** the Hermiq register is imported after this change
 - **THEN** the existing `Approval` properties and `required` list MUST be unchanged
 - **AND** the three new optional properties MUST be present
 
 #### Scenario: Every added property is titled
+
+@e2e exclude covered by TalkApprovalRegisterShapeTest::testEveryAddedPropertyIsTitled (phpunit)
+
 
 - **WHEN** the three added properties are inspected in the register JSON
 - **THEN** each MUST declare a non-empty `title`

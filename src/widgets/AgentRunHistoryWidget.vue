@@ -83,7 +83,7 @@
 							<td>{{ shortVersionLabel(run.agentVersion) }}</td>
 							<td class="agent-run-history-widget__row-actions">
 								<NcButton
-									type="tertiary"
+									variant="tertiary"
 									:aria-label="
 										t('hermiq', 'View this run\'s step timeline')
 									"
@@ -96,7 +96,7 @@
 								</NcButton>
 								<NcButton
 									v-if="run.status === 'dead_letter'"
-									type="tertiary"
+									variant="tertiary"
 									:disabled="running"
 									:aria-label="
 										t(
@@ -108,7 +108,7 @@
 									{{ t('hermiq', 'Re-run') }}
 								</NcButton>
 								<NcButton
-									type="tertiary"
+									variant="tertiary"
 									:disabled="replayingRunId === run.id"
 									:aria-label="
 										t(
@@ -212,7 +212,7 @@
 										</li>
 									</ol>
 									<NcButton
-										type="tertiary"
+										variant="tertiary"
 										@click="downloadTrace(run)">
 										{{ t('hermiq', 'Download trace (JSON)') }}
 									</NcButton>
@@ -227,7 +227,9 @@
 									<strong>{{
 										t('hermiq', 'Replay preview')
 									}}</strong>
-									<NcButton type="tertiary" @click="dismissReplay">
+									<NcButton
+										variant="tertiary"
+										@click="dismissReplay">
 										{{ t('hermiq', 'Dismiss') }}
 									</NcButton>
 								</div>

@@ -30,6 +30,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use DateTimeInterface;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 
@@ -109,6 +110,29 @@ final class AuditTrailVersionHistory {
 
 		return null;
 	}//end indexOf()
+
+	/**
+	 * The newest version entry created at or before a moment, from a newest-first
+	 * list. A run pins this with its start time, so a version accepted while the
+	 * run was in flight is not recorded as the one that ran.
+	 *
+	 * @param array<int, AuditTrail> $entries The version entries, newest-first.
+	 * @param DateTimeInterface      $at      The moment to resolve (a run's start).
+	 *
+	 * @return string|null The AuditTrail entry UUID current at $at, or null.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-runs-pin-the-exact-skill-versions-that-executed
+	 */
+	public function versionIdAt(array $entries, DateTimeInterface $at): ?string {
+		foreach ($entries as $entry) {
+			$created = $entry->getCreated();
+			if ($created !== null && $created->getTimestamp() <= $at->getTimestamp()) {
+				return $entry->getUuid();
+			}
+		}
+
+		return null;
+	}//end versionIdAt()
 
 	/**
 	 * The versioned fields whose value differs between two reconstructed states.

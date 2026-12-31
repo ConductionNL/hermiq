@@ -39,12 +39,14 @@ whether the agent holds it.
 - **WHEN** the agent searches for a client capability
 - **THEN** the tool MUST be listed
 - **AND** the result MUST name the app that provides it
+- @e2e exclude covered by ToolAccessRequestServiceTest::testListAvailableShowsUnheldToolsAndMarksHeldOnes (phpunit)
 
 #### Scenario: Discovery does not distinguish held from unheld by omission
 
 - **GIVEN** an agent with some granted and some ungranted tools
 - **WHEN** it lists available tools
 - **THEN** each entry MUST state whether the agent currently holds it
+- @e2e exclude covered by ToolAccessRequestServiceTest::testListAvailableShowsUnheldToolsAndMarksHeldOnes (phpunit)
 
 ### Requirement: Discovery MUST NOT be a route to invocation
 
@@ -57,6 +59,7 @@ MUST fail exactly as invoking an unknown tool fails; enforcement stays with `Too
 - **WHEN** it attempts to call that tool in the same run
 - **THEN** the call MUST be refused
 - **AND** the refusal MUST be the same as for an unknown tool
+- @e2e exclude needs a model that calls a listed but ungranted tool; covered by ToolLoopTest::testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted (not offered, not granted) and UnofferedToolCallTest::testTheTurnRefusesTheCallAndAnswers (the refusal for any tool not offered) (phpunit)
 
 ### Requirement: Discovery MUST be scoped to what the acting user may see
 
@@ -69,6 +72,7 @@ access cannot be resolved is not disclosed (fail closed).
 - **GIVEN** an app the acting user has no access to
 - **WHEN** the agent lists available tools
 - **THEN** that app's tools MUST NOT appear
+- @e2e exclude covered by ToolAccessRequestServiceTest::testListAvailableHidesToolsFromAppsTheUserCannotSee (phpunit)
 
 ### Requirement: An agent MUST be able to request access, and MUST NOT be able to grant it
 
@@ -81,12 +85,14 @@ and a reason. Raising it MUST create a `pending` request and MUST NOT change the
 - **WHEN** it attempts to call that tool before any decision
 - **THEN** the call MUST be refused
 - **AND** the agent's grants MUST be unchanged
+- @e2e exclude covered by ToolAccessRequestServiceTest::testRequestWritesARequestAndNeverTheAgentsGrants (phpunit)
 
 #### Scenario: The agent reports honestly that it has asked
 
 - **GIVEN** a raised request
 - **WHEN** the agent replies to the user
 - **THEN** it MUST be able to state that access was requested and is pending
+- @e2e exclude covered by ToolAccessRequestServiceTest::testRequestWritesARequestAndNeverTheAgentsGrants (phpunit)
 
 ### Requirement: Only the agent's owner MUST be able to grant a request
 
@@ -101,6 +107,7 @@ only: an administrator can still edit `Agent.tools` directly.
 - **WHEN** a non-owner attempts to grant it
 - **THEN** it MUST be refused
 - **AND** the agent's grants MUST be unchanged
+- @e2e exclude covered by ToolOversightControllerTest::testResolveToolAccessRequestRefusesNonOwnerWithoutWriting (phpunit)
 
 ### Requirement: The owner MUST be notified when a request is raised and when access is granted
 
@@ -112,12 +119,14 @@ the agent and the tool id. An agent without an owner is logged; nobody is notifi
 - **GIVEN** an agent with an owner
 - **WHEN** the agent requests a tool
 - **THEN** the owner MUST receive a notification naming the agent and the tool
+- @e2e exclude covered by ToolAccessRequestServiceTest::testNotifyOwnerOfARaisedRequestNamesTheAgentAndTheTool (phpunit)
 
 #### Scenario: A grant is announced
 
 - **GIVEN** an owner grants a pending request
 - **WHEN** the decision is written
 - **THEN** the owner MUST receive a notification naming the agent and the tool
+- @e2e exclude covered by ToolAccessRequestServiceTest::testNotifyOwnerTellsTheOwnerWhichToolWasGranted (phpunit)
 
 ### Requirement: Requests MUST NOT be duplicated and a refusal MUST persist
 
@@ -130,3 +139,4 @@ MUST NOT be re-raisable by the agent for that tool unless the owner re-opens it.
 - **WHEN** the agent requests the same tool again
 - **THEN** no new request MUST be created
 - **AND** the owner MUST NOT be notified again
+- @e2e exclude covered by ToolAccessRequestServiceTest::testARefusedRequestIsNotReRaisable (phpunit)

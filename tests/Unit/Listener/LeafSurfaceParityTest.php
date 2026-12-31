@@ -125,9 +125,13 @@ class LeafSurfaceParityTest extends TestCase {
 	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-object-leaf/spec.md#scenario-the-agent-widget-is-placeable-on-a-consuming-apps-dashboard
 	 */
 	public function testTheDashboardSurfacesAreDeclaredBecauseTheLeafShipsAWidget(): void {
+		// The descriptor (and its default size) lives in integration-leaf.js; the
+		// component it roots on the dashboard surfaces loads from the lazy parts
+		// chunk (integration-leaf-parts.js) since the first-mount load change.
 		$source = file_get_contents(__DIR__ . '/../../../src/integration-leaf.js');
+		$parts  = file_get_contents(__DIR__ . '/../../../src/integration-leaf-parts.js');
 
-		$this->assertStringContainsString('CnAgentRunsWidget', (string)$source);
+		$this->assertStringContainsString('CnAgentRunsWidget', (string)$parts);
 		$this->assertStringContainsString('defaultSize:', (string)$source);
 
 		$this->assertContains('user-dashboard', RegisterAgentLeafListener::SURFACES);

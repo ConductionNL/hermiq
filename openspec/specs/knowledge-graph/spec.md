@@ -30,8 +30,11 @@ as the acting user.
   `{register, schema, uuid}`
 - **AND** the node MUST NOT contain the object's data beyond its label, type,
   aliases, and provenance fields
+- @e2e exclude covered by GraphServiceTest::testANodeIsAReferenceNeverACopy (phpunit)
 
 #### Scenario: The underlying record changes after extraction
+
+@e2e exclude covered by GraphContextRetrieverTest::testTheRecordIsReadLive (phpunit)
 - **GIVEN** a `GraphEntity` referencing an object that is later edited
 - **WHEN** the graph context mode hydrates that entity into a turn
 - **THEN** the hydrated text MUST reflect the record's current content, not the
@@ -42,6 +45,7 @@ as the acting user.
 - **WHEN** any read path encounters that node
 - **THEN** the system MUST treat the node as not visible (fail closed)
 - **AND** MUST NOT raise an error to the caller
+- @e2e exclude covered by GraphVisibilityTest::testUnresolvableRecordsFailClosed (phpunit)
 
 ### Requirement: An edge is visible only when both endpoints are
 The system MUST derive graph visibility from the underlying records: a node is
@@ -58,8 +62,11 @@ as not visible.
 - **GIVEN** an edge whose two endpoint records the acting user can read
 - **WHEN** the user's agent traverses the graph
 - **THEN** the edge and both endpoints MUST be returned
+- @e2e exclude covered by GraphServiceTest::testBothEndpointsReadableReturnsTheEdge (phpunit)
 
 #### Scenario: One protected endpoint hides the edge
+
+@e2e exclude covered by GraphToolsTest::testAHiddenEntityIsNotFound (phpunit)
 - **GIVEN** an edge between record A (readable by the acting user) and record B (not
   readable by the acting user)
 - **WHEN** the user's agent asks for A's neighbors
@@ -67,6 +74,8 @@ as not visible.
 - **AND** MUST NOT return B's node, label, or `sourceRef`
 
 #### Scenario: A path with a hidden link is not returned
+
+@e2e exclude covered by GraphToolsTest::testPathIsVisibleOrAbsent (phpunit)
 - **GIVEN** a path A→B→C where the acting user cannot see the B→C edge
 - **WHEN** `hermiq.graphPath` is asked for a path from A to C
 - **THEN** the system MUST NOT return the A→B→C path
@@ -81,16 +90,22 @@ AuditTrail, and every persisted entity/relation MUST record its extractor identi
 and version (`extractedBy`) and a `confidence` value.
 
 #### Scenario: Extraction cannot read beyond its user
+
+@e2e exclude covered by GraphExtractionServiceTest::testExtractionCannotReadBeyondItsUser (phpunit)
 - **GIVEN** an extraction job enqueued by a user who cannot read a given object
 - **WHEN** the job runs
 - **THEN** the system MUST NOT create nodes or edges derived from that object
 
 #### Scenario: A graph write is audit-trailed
+
+@e2e exclude covered by GraphExtractionServiceTest::testAnExtractionWritesReferencesWithProvenance (phpunit)
 - **WHEN** an extraction job persists a `GraphEntity` or `GraphRelation`
 - **THEN** the write MUST be performed via `ObjectService`
 - **AND** the persisted object MUST carry `extractedBy` and `confidence`
 
 #### Scenario: Conversation extraction respects the session roster
+
+@e2e exclude covered by GraphExtractionServiceTest::testConversationExtractionRespectsTheRoster (phpunit)
 - **GIVEN** a conversation whose owner and participants roster exclude the enqueueing
   user
 - **WHEN** an extraction job for that conversation would run for that user
@@ -107,6 +122,8 @@ empty, unavailable, or matches no seed, the system MUST degrade to the existing
 keyword retrieval path and log the degradation.
 
 #### Scenario: A graph-mode turn assembles a neighborhood
+
+@e2e exclude covered by GraphContextRetrieverTest::testAGraphTurnAssemblesTheVisibleNeighbourhood (phpunit)
 - **GIVEN** an agent with `graphEnabled` and `ragSearchMode: graph`, and a graph
   containing entities matching the user's query
 - **WHEN** context is retrieved for the turn
@@ -115,6 +132,8 @@ keyword retrieval path and log the degradation.
 - **AND** MUST contain the visible relations between them
 
 #### Scenario: An empty graph degrades to keyword retrieval
+
+@e2e exclude covered by ContextRetrievalHandlerTest::testGraphModeDegradesToKeyword (phpunit)
 - **GIVEN** an agent with `ragSearchMode: graph` and no matching graph entities
 - **WHEN** context is retrieved
 - **THEN** the system MUST fall back to the keyword retrieval path
@@ -128,6 +147,8 @@ only RBAC-surviving nodes, edges, and their `sourceRef` pointers, and MUST NOT i
 underlying record content.
 
 #### Scenario: graphNeighbors returns an RBAC-filtered neighborhood
+
+@e2e exclude covered by GraphToolsTest::testNeighboursAreFilteredAndReferenceOnly (phpunit)
 - **GIVEN** an agent granted `hermiq.graphNeighbors`
 - **WHEN** the model calls it for an entity
 - **THEN** the result MUST contain only nodes and edges visible to the acting user
@@ -135,6 +156,8 @@ underlying record content.
   the existing governed record tools
 
 #### Scenario: An ungranted graph tool is not invocable
+
+@e2e exclude covered by GraphToolsTest::testTheGraphToolsReachAnAgentOnlyThroughItsGrants (phpunit)
 - **GIVEN** an agent whose resolved tool set does not include the graph tools
 - **WHEN** a turn for that agent is assembled
 - **THEN** the graph tools MUST NOT be exposed to or invocable by the model

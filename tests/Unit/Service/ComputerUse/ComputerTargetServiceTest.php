@@ -20,15 +20,15 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\ComputerUse\ComputerTargetService
- * @covers \OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal
- * @uses \OCA\Hermiq\Support\FleetAppId
- */
+#[CoversClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetService::class)]
+#[CoversClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
 final class ComputerTargetServiceTest extends TestCase {
 
 	/**

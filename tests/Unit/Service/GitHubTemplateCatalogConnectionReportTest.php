@@ -35,22 +35,23 @@ use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\ICache;
 use OCP\ICacheFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use RuntimeException;
 
 /**
  * Unit tests for the store search connection report.
- *
- * @covers \OCA\Hermiq\Service\FederatedStoreCatalog
- * @uses   \OCA\Hermiq\Service\GitHubCatalogPayload
- * @uses   \OCA\Hermiq\Service\SkillSerializer
- * @uses   \OCA\Hermiq\Service\CatalogCaller
- * @uses   \OCA\Hermiq\Service\CatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedCatalogRead
- * @uses \OCA\Hermiq\Service\FederatedCatalogSearch
- * @uses \OCA\Hermiq\Service\FederatedEngineLocator
  */
+#[CoversClass(\OCA\Hermiq\Service\FederatedStoreCatalog::class)]
+#[UsesClass(\OCA\Hermiq\Service\GitHubCatalogPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\SkillSerializer::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogCaller::class)]
+#[UsesClass(\OCA\Hermiq\Service\CatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogRead::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedCatalogSearch::class)]
+#[UsesClass(\OCA\Hermiq\Service\FederatedEngineLocator::class)]
 class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 
 	/**
@@ -69,18 +70,18 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	 * @return FederatedStoreCatalog
 	 */
 	private function service(IResponse|RuntimeException $answer, ?ICacheFactory $cache = null): FederatedStoreCatalog {
-		$client = $this->createMock(originalClassName: IClient::class);
+		$client = $this->createMock(type: IClient::class);
 		if ($answer instanceof RuntimeException) {
 			$client->method('get')->willThrowException($answer);
 		} else {
 			$client->method('get')->willReturn($answer);
 		}
 
-		$clientService = $this->createMock(originalClassName: IClientService::class);
+		$clientService = $this->createMock(type: IClientService::class);
 		$clientService->method('newClient')->willReturn($client);
 
 		if ($cache === null) {
-			$cache = $this->createMock(originalClassName: ICacheFactory::class);
+			$cache = $this->createMock(type: ICacheFactory::class);
 			$cache->method('isAvailable')->willReturn(false);
 		}
 
@@ -112,7 +113,7 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 	 * @return IResponse
 	 */
 	private function response(int $status, string $body = '{"items":[]}'): IResponse {
-		$response = $this->createMock(originalClassName: IResponse::class);
+		$response = $this->createMock(type: IResponse::class);
 		$response->method('getStatusCode')->willReturn($status);
 		$response->method('getBody')->willReturn($body);
 		return $response;
@@ -182,9 +183,9 @@ class GitHubTemplateCatalogConnectionReportTest extends TestCase {
 			'brokerUsed' => false,
 			'rateLimited' => false,
 		];
-		$cache = $this->createMock(originalClassName: ICache::class);
+		$cache = $this->createMock(type: ICache::class);
 		$cache->method('get')->willReturn($cached);
-		$factory = $this->createMock(originalClassName: ICacheFactory::class);
+		$factory = $this->createMock(type: ICacheFactory::class);
 		$factory->method('isAvailable')->willReturn(true);
 		$factory->method('createDistributed')->willReturn($cache);
 

@@ -14,11 +14,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Mcp;
 
 use OCA\Hermiq\Mcp\CodeSandboxToolDescriptors;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
- */
+#[CoversClass(\OCA\Hermiq\Mcp\CodeSandboxToolDescriptors::class)]
 class CodeSandboxToolDescriptorsTest extends TestCase {
 
 	/**

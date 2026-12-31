@@ -22,14 +22,14 @@ use OCA\Hermiq\Kernel\Contracts\AgentAvailabilityServiceInterface;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Unexpected failure of switching an agent on or off.
- *
- * @covers \OCA\Hermiq\Controller\AgentAvailabilityController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentAvailabilityController::class)]
 class AgentAvailabilityControllerCoverageTest extends TestCase {
 
 	/**

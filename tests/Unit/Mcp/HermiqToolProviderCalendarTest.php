@@ -31,6 +31,7 @@ namespace OCA\Hermiq\Tests\Unit\Mcp;
 use DateTimeImmutable;
 use DateTimeInterface;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\Hermiq\Service\MemoryService;
@@ -145,10 +146,12 @@ final class HermiqToolProviderCalendarTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$calendars,
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $calendars,
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),

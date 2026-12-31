@@ -25,8 +25,12 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\SessionController;
 use OCA\Hermiq\Kernel\Contracts\MemoryServiceInterface;
 use OCA\Hermiq\Service\AgentAccessService;
+use OCA\Hermiq\Service\Chat\SessionArchive;
+use OCA\Hermiq\Service\Chat\SessionBulk;
 use OCA\Hermiq\Service\Chat\SessionCollaborators;
 use OCA\Hermiq\Service\Chat\SessionPendingApprovals;
+use OCA\Hermiq\Service\Chat\SessionProjects;
+use OCA\Hermiq\Service\Chat\SessionSerializer;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\MemoryService;
@@ -48,6 +52,8 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
  */
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSharedViews::class)]
 #[CoversClass(SessionController::class)]
 #[UsesClass(SessionCollaborators::class)]
 #[UsesClass(SessionSubject::class)]
@@ -55,6 +61,11 @@ use Psr\Log\LoggerInterface;
 #[UsesClass(ConversationParticipation::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionLinks::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\SessionShareService::class)]
+#[UsesClass(SessionArchive::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Chat\SessionResponses::class)]
+#[UsesClass(SessionBulk::class)]
+#[UsesClass(SessionProjects::class)]
+#[UsesClass(SessionSerializer::class)]
 class SessionControllerProjectTest extends TestCase {
 
 	/**
@@ -213,11 +224,11 @@ class SessionControllerProjectTest extends TestCase {
 	 * @return void
 	 */
 	public function testRequestedProject(): void {
-		self::assertNull(SessionController::requestedProject(data: []));
-		self::assertNull(SessionController::requestedProject(data: ['projectKey' => ' ', 'projectName' => '']));
-		self::assertSame(['projectKey' => 'p-1', 'projectName' => ''], SessionController::requestedProject(data: ['projectKey' => 'p-1']));
-		self::assertFalse(SessionController::requestedProject(data: ['projectName' => '!!!']));
-		self::assertFalse(SessionController::requestedProject(data: ['projectKey' => 'UPPER']));
+		self::assertNull((new SessionProjects())->requestedProject(data: []));
+		self::assertNull((new SessionProjects())->requestedProject(data: ['projectKey' => ' ', 'projectName' => '']));
+		self::assertSame(['projectKey' => 'p-1', 'projectName' => ''], (new SessionProjects())->requestedProject(data: ['projectKey' => 'p-1']));
+		self::assertFalse((new SessionProjects())->requestedProject(data: ['projectName' => '!!!']));
+		self::assertFalse((new SessionProjects())->requestedProject(data: ['projectKey' => 'UPPER']));
 	}//end testRequestedProject()
 
 
@@ -227,10 +238,10 @@ class SessionControllerProjectTest extends TestCase {
 	 * @return void
 	 */
 	public function testProjectKeyFromName(): void {
-		self::assertSame('omgevingsvisie-2040', SessionController::projectKeyFromName(name: 'Omgevingsvisie 2040'));
-		self::assertSame('plan-fase-2', SessionController::projectKeyFromName(name: '  Plan — fase 2! '));
-		self::assertSame('', SessionController::projectKeyFromName(name: '???'));
-		self::assertSame(str_repeat('a', 64), SessionController::projectKeyFromName(name: str_repeat('a', 80)));
-		self::assertSame(str_repeat('a', 63), SessionController::projectKeyFromName(name: str_repeat('a', 63) . ' bbb'));
+		self::assertSame('omgevingsvisie-2040', (new SessionProjects())->projectKeyFromName(name: 'Omgevingsvisie 2040'));
+		self::assertSame('plan-fase-2', (new SessionProjects())->projectKeyFromName(name: '  Plan — fase 2! '));
+		self::assertSame('', (new SessionProjects())->projectKeyFromName(name: '???'));
+		self::assertSame(str_repeat('a', 64), (new SessionProjects())->projectKeyFromName(name: str_repeat('a', 80)));
+		self::assertSame(str_repeat('a', 63), (new SessionProjects())->projectKeyFromName(name: str_repeat('a', 63) . ' bbb'));
 	}//end testProjectKeyFromName()
 }//end class

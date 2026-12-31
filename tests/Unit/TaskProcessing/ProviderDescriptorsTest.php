@@ -26,19 +26,19 @@ use OCA\Hermiq\TaskProcessing\Text2TextReformulationProvider;
 use OCA\Hermiq\TaskProcessing\Text2TextTranslateProvider;
 use OCA\Hermiq\TaskProcessing\TextToSpeechProvider;
 use OCP\TaskProcessing\Exception\ProcessingException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
 
 /**
  * Provider descriptors.
- *
- * @covers \OCA\Hermiq\TaskProcessing\AbstractTextProvider
- * @covers \OCA\Hermiq\TaskProcessing\AudioToTextProvider
- * @covers \OCA\Hermiq\TaskProcessing\TextToSpeechProvider
- * @covers \OCA\Hermiq\TaskProcessing\Text2TextReformulationProvider
- * @covers \OCA\Hermiq\TaskProcessing\Text2TextTranslateProvider
  */
+#[CoversClass(\OCA\Hermiq\TaskProcessing\AbstractTextProvider::class)]
+#[CoversClass(\OCA\Hermiq\TaskProcessing\AudioToTextProvider::class)]
+#[CoversClass(\OCA\Hermiq\TaskProcessing\TextToSpeechProvider::class)]
+#[CoversClass(\OCA\Hermiq\TaskProcessing\Text2TextReformulationProvider::class)]
+#[CoversClass(\OCA\Hermiq\TaskProcessing\Text2TextTranslateProvider::class)]
 final class ProviderDescriptorsTest extends TestCase {
 
 	/**

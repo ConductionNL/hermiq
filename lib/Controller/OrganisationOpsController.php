@@ -52,6 +52,8 @@ use Throwable;
  * Tenant-scoped quota + AI Act audit-export + agent-lifecycle-governance endpoints.
  *
  * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#2-controller-routes
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class OrganisationOpsController extends Controller {
 	/**
@@ -371,17 +373,24 @@ class OrganisationOpsController extends Controller {
 			return $uid;
 		}
 
-		$months = (int)$this->request->getParam('retentionMonths', 0);
+		return $this->retentionSet(months: (int)$this->request->getParam('retentionMonths', 0));
+	}//end updateRetention()
 
+	/**
+	 * Store the retention period: 422 for an invalid one, 500 when storing fails.
+	 *
+	 * @param int $months The requested retention in months.
+	 *
+	 * @return JSONResponse
+	 */
+	private function retentionSet(int $months): JSONResponse {
 		try {
-			$updated = $this->tenantOpsService->setRetentionMonths(months: $months);
-			return new JSONResponse(['retentionMonths' => $updated]);
+			return new JSONResponse(['retentionMonths' => $this->tenantOpsService->setRetentionMonths(months: $months)]);
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_UNPROCESSABLE_ENTITY);
 		} catch (Throwable $e) {
 			$this->logger->error('Hermiq retention update failed: ' . $e->getMessage(), ['exception' => $e]);
 			return new JSONResponse(['error' => 'Could not update retention'], Http::STATUS_INTERNAL_SERVER_ERROR);
 		}
-
-	}//end updateRetention()
+	}//end retentionSet()
 }//end class

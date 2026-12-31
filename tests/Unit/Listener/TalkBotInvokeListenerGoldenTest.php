@@ -244,4 +244,21 @@ class TalkBotInvokeListenerGoldenTest extends TestCase {
 			$this->invoke(['content' => 'hi @Ada'], ['existing' => false, 'createFails' => true])
 		);
 	}//end testANewRoomIsBoundOnFirstContact()
+
+	/**
+	 * A room already bound is filed again on the next message, and its roster synced first, so a user added later gets the Hermiq tag too.
+	 *
+	 * @return void
+	 */
+	public function testAnExistingRoomIsFiledAgainForALateJoiner(): void {
+		$log = $this->invoke(['content' => 'hi @Ada'], ['existing' => true]);
+
+		$this->assertContains('group room-9', $log);
+		$this->assertLessThan(
+			array_search('dispatch conv-1 alice hi @Ada room-9', $log, true),
+			array_search('group room-9', $log, true),
+			'the room is filed before the turn is handed off'
+		);
+		$this->assertNotContains('create room-9 ag-1 alice alice,bob', $log, 'an existing room is not bound again');
+	}//end testAnExistingRoomIsFiledAgainForALateJoiner()
 }//end class

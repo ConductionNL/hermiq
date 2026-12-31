@@ -48,6 +48,8 @@ use OCP\IAppConfig;
  * Reads and governs AiFeature objects via OpenRegister.
  *
  * @spec openspec/changes/archive/2026-09-06-ai-feature-governance-register/tasks.md#3-controller-action-auth-adr-023-mirror-approvalcontroller
+ *
+ * @psalm-api Reached through AiFeatureServiceInterface, so psalm sees no caller of its public methods.
  */
 class AiFeatureService implements AiFeatureServiceInterface {
 

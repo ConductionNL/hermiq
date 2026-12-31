@@ -29,6 +29,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
@@ -132,9 +133,9 @@ class TurnChannelTest extends TestCase {
 		$history = $this->createMock(MessageHistoryHandler::class);
 		$history->method('storeMessage')->willReturnCallback(
 			static function (...$args) use (&$captured): void {
-				// By position, in the order of storeMessage(): channel is the 12th, after
-				// provenance, the retrieval scope and the translation.
-				$captured = ($args[11] ?? null);
+				// By position, in the order of storeMessage(): channel is the 6th (after the author),
+				// the body, with the optional parts grouped last.
+				$captured = ($args[5] ?? null);
 				throw new RuntimeException('stop after the user turn is stored');
 			}
 		);
@@ -154,7 +155,7 @@ class TurnChannelTest extends TestCase {
 		);
 
 		try {
-			$engine->processMessage(conversationId: 'sess-1', userId: 'anne', userMessage: 'Hallo', turnChannel: $turnChannel);
+			$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'anne', userMessage: 'Hallo', turnChannel: $turnChannel));
 		} catch (Throwable) {
 			// The sentinel stops the run once the user turn is stored.
 		}

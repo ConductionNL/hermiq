@@ -41,6 +41,8 @@ use RuntimeException;
  * Stores chat attachments in the person's Files.
  *
  * @spec openspec/specs/chat-attachments/spec.md#requirement-the-companions-attach-control-has-a-route-to-call-req-catt-001
+ *
+ * @psalm-api Reached through AttachmentStoreInterface, so psalm sees no caller of its public methods.
  */
 class AttachmentStore implements AttachmentStoreInterface {
 

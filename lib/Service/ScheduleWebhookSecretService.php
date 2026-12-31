@@ -79,6 +79,8 @@ use Throwable;
  * webhook signing secret custodied in `ICredentialsManager`.
  *
  * @spec openspec/changes/archive/2026-07-13-delivery-channels/tasks.md#task-2-webhooksecretservice-icredentialsmanager-backed-mintrotaterevoke
+ *
+ * @psalm-api Reached through ScheduleWebhookSecretServiceInterface, so psalm sees no caller of its public methods.
  */
 class ScheduleWebhookSecretService implements ScheduleWebhookSecretServiceInterface {
 

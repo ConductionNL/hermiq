@@ -27,12 +27,11 @@ use OCA\Hermiq\Service\Eval\BiasCheckEvidence;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Eval\BiasCheckEvidence
- */
+#[CoversClass(\OCA\Hermiq\Service\Eval\BiasCheckEvidence::class)]
 class BiasCheckEvidenceTest extends TestCase {
 
 	/**
@@ -100,7 +99,7 @@ class BiasCheckEvidenceTest extends TestCase {
 			}
 		};
 
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturn((new DateTimeImmutable('2026-10-15T12:00:00Z'))->getTimestamp());
 
 		return new BiasCheckEvidence(objectService: $objects, time: $time);
@@ -160,6 +159,8 @@ class BiasCheckEvidenceTest extends TestCase {
 
 	/**
 	 * The factsheet reads the latest completed bias run: "95% on 2026-09-01".
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-compliance-officer-reads-the-factsheet
 	 *
 	 * @return void
 	 */

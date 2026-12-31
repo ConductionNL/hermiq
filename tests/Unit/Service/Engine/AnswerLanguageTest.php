@@ -27,14 +27,15 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Files\IRootFolder;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\AnswerLanguage
- * @covers \OCA\Hermiq\Service\Engine\ContextAssembler
- * @uses   \OCA\Hermiq\Service\PersonalPreferences
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\AnswerLanguage::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\ContextAssembler::class)]
+#[UsesClass(\OCA\Hermiq\Service\PersonalPreferences::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextFileReader::class)]
 class AnswerLanguageTest extends TestCase {
 
 	/**

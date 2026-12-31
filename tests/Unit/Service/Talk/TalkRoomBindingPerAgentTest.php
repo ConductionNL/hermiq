@@ -23,6 +23,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 use OCA\Hermiq\Service\Talk\TalkRoomBinding;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -31,10 +32,10 @@ use RuntimeException;
 /**
  * Each agent in a room has its own session; a session without an agent is adopted.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkRoomBinding
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkRoomBinding::class)]
 final class TalkRoomBindingPerAgentTest extends TestCase {
 
 	/**

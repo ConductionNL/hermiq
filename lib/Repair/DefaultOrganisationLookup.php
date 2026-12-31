@@ -70,6 +70,17 @@ class DefaultOrganisationLookup {
 			return null;
 		}
 
+		return ($this->configuredDefault(organisations: $organisations) ?? $this->ensuredDefault(organisations: $organisations));
+	}//end uuid()
+
+	/**
+	 * The default organisation's UUID as configured, or null when none is set yet.
+	 *
+	 * @param OrganisationService $organisations OpenRegister's organisation service.
+	 *
+	 * @return string|null
+	 */
+	private function configuredDefault(OrganisationService $organisations): ?string {
 		try {
 			$uuid = $organisations->getDefaultOrganisationUuid();
 			if (is_string($uuid) === true && $uuid !== '') {
@@ -79,6 +90,17 @@ class DefaultOrganisationLookup {
 			$this->logger->debug('[hermiq] Default organisation not yet configured: ' . $e->getMessage());
 		}
 
+		return null;
+	}//end configuredDefault()
+
+	/**
+	 * The default organisation's UUID after making sure one exists, or null when that fails.
+	 *
+	 * @param OrganisationService $organisations OpenRegister's organisation service.
+	 *
+	 * @return string|null
+	 */
+	private function ensuredDefault(OrganisationService $organisations): ?string {
 		try {
 			$uuid = $organisations->ensureDefaultOrganisation()->getUuid();
 			if (is_string($uuid) === true && $uuid !== '') {
@@ -89,5 +111,5 @@ class DefaultOrganisationLookup {
 		}
 
 		return null;
-	}//end uuid()
+	}//end ensuredDefault()
 }//end class

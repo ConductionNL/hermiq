@@ -195,7 +195,21 @@ class ModelContextWindows {
 			return null;
 		}
 
-		if (is_int($window) === false && (is_string($window) === false || ctype_digit($window) === false)) {
+		return self::tokensInRange(key: $key, window: $window);
+	}//end validWindow()
+
+	/**
+	 * A given window as a whole number of tokens within 1..MAX_WINDOW.
+	 *
+	 * @param string $key    The provider/model key, for the message.
+	 * @param mixed  $window The window as given (not empty).
+	 *
+	 * @return int The window.
+	 *
+	 * @throws InvalidArgumentException When it is not a whole number in range.
+	 */
+	private static function tokensInRange(string $key, mixed $window): int {
+		if (self::isWholeNumber(value: $window) === false) {
 			throw new InvalidArgumentException("The context window for '{$key}' must be a whole number of tokens.");
 		}
 
@@ -207,5 +221,20 @@ class ModelContextWindows {
 		}
 
 		return $tokens;
-	}//end validWindow()
+	}//end tokensInRange()
+
+	/**
+	 * Whether a value is a whole number: an int, or a string of digits only.
+	 *
+	 * @param mixed $value The value as sent.
+	 *
+	 * @return bool
+	 */
+	private static function isWholeNumber(mixed $value): bool {
+		if (is_int($value) === true) {
+			return true;
+		}
+
+		return is_string($value) === true && ctype_digit($value) === true;
+	}//end isWholeNumber()
 }//end class

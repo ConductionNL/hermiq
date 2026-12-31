@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Delegation;
 
 use OCA\Hermiq\Service\Delegation\PollClock;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The real poll clock.
- *
- * @covers \OCA\Hermiq\Service\Delegation\PollClock
  */
+#[CoversClass(\OCA\Hermiq\Service\Delegation\PollClock::class)]
 final class PollClockTest extends TestCase {
 
 	/**

@@ -41,6 +41,8 @@ use OCP\IUserSession;
  * Research runs of the signed-in person.
  *
  * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ResearchController extends Controller {
 	/**

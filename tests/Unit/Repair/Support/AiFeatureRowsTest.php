@@ -28,16 +28,17 @@ namespace OCA\Hermiq\Tests\Unit\Repair\Support;
 use OCA\Hermiq\Repair\Support\AiFeatureRows;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Pins the query (register, schema, slug filter, system context) and the
  * entity-and-slug re-check of every returned row.
  *
- * @covers \OCA\Hermiq\Repair\Support\AiFeatureRows
  *
  * @spec openspec/changes/ai-feature-governance-register/tasks.md#task-5-1
  */
+#[CoversClass(\OCA\Hermiq\Repair\Support\AiFeatureRows::class)]
 class AiFeatureRowsTest extends TestCase {
 
 	/**

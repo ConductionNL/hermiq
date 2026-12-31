@@ -265,7 +265,7 @@ class TraceExportSettings {
 	 * @throws InvalidArgumentException When something export needs is missing.
 	 */
 	private function assertReadyToEnable(array $settings): void {
-		if ($settings['endpoint'] === '' || $settings['credentialId'] === '') {
+		if ($this->lacksConnection(settings: $settings) === true) {
 			throw new InvalidArgumentException('Trace export needs an endpoint and a credential before it can be switched on.');
 		}
 
@@ -278,6 +278,17 @@ class TraceExportSettings {
 		}
 
 	}//end assertReadyToEnable()
+
+	/**
+	 * Whether the endpoint or the credential is empty.
+	 *
+	 * @param array $settings The normalised settings.
+	 *
+	 * @return bool
+	 */
+	private function lacksConnection(array $settings): bool {
+		return $settings['endpoint'] === '' || $settings['credentialId'] === '';
+	}//end lacksConnection()
 
 	/**
 	 * The known sources in a value, in their canonical order.

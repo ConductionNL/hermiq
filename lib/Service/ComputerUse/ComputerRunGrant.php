@@ -79,8 +79,18 @@ final class ComputerRunGrant {
 			return false;
 		}
 
-		$ends = self::moment(value: (string)($data['expiresAt'] ?? ''));
-		return $ends !== null && $ends > $now;
+		$expiresAt = (string)($data['expiresAt'] ?? '');
+		if ($expiresAt === '') {
+			return false;
+		}
+
+		try {
+			$ends = new DateTimeImmutable($expiresAt);
+		} catch (Throwable $e) {
+			return false;
+		}
+
+		return $ends > $now;
 	}//end isLive()
 
 	/**
@@ -101,13 +111,15 @@ final class ComputerRunGrant {
 		$runId  = (string)($data['runId'] ?? '');
 		$target = (string)($data['toolArguments']['target'] ?? '');
 		$agent  = (string)($data['agentId'] ?? '');
-		if (self::isApprovedAction(data: $data) === false
-			|| in_array('', [$runId, $target, $agent, $deciderUid], true) === true
-		) {
+		$approvedAction = ($data['status'] ?? '') === 'approved'
+			&& ($data['sourceType'] ?? '') === 'toolcall'
+			&& in_array((string)($data['toolId'] ?? ''), ComputerToolDescriptors::ACTION_IDS, true) === true;
+		if ($approvedAction === false || in_array('', [$runId, $target, $agent, $deciderUid], true) === true) {
 			return null;
 		}
 
 		$utc = $now->setTimezone(new DateTimeZone('UTC'));
+
 		return [
 			'status' => 'approved',
 			'sourceType' => self::SOURCE_TYPE,
@@ -125,38 +137,4 @@ final class ComputerRunGrant {
 			'expiresAt' => $utc->modify('+' . self::MINUTES . ' minutes')->format('c'),
 		];
 	}//end recordFor()
-
-	/**
-	 * Whether an Approval is an approved `toolcall` approval of a computer action.
-	 *
-	 * @param array<string, mixed> $data The Approval's data.
-	 *
-	 * @return bool
-	 *
-	 * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-every-computer-action-passes-the-approval-gate-req-computer-003
-	 */
-	private static function isApprovedAction(array $data): bool {
-		return ($data['status'] ?? '') === 'approved'
-			&& ($data['sourceType'] ?? '') === 'toolcall'
-			&& in_array((string)($data['toolId'] ?? ''), ComputerToolDescriptors::ACTION_IDS, true) === true;
-	}//end isApprovedAction()
-
-	/**
-	 * A stored moment, or null when it does not read.
-	 *
-	 * @param string $value An ISO 8601 moment.
-	 *
-	 * @return DateTimeImmutable|null
-	 */
-	private static function moment(string $value): ?DateTimeImmutable {
-		if ($value === '') {
-			return null;
-		}
-
-		try {
-			return new DateTimeImmutable($value);
-		} catch (Throwable $e) {
-			return null;
-		}
-	}//end moment()
 }//end class

@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -127,23 +127,29 @@ describe('sources helpers', () => {
 	})
 })
 
-describe('KnowledgeBaseSources', () => {
-	const mountWidget = () =>
-		mount(KnowledgeBaseSources, {
-			global: {
-				mocks: {
-					$route: { params: { id: 'kb-1' } },
-					t: (app, text, vars) =>
-						text.replace(/\{(\w+)\}/g, (m, k) => vars?.[k] ?? m),
-					n: (app, s) => s,
-				},
-				stubs: {
-					NcButton: { template: '<button><slot /></button>' },
-					NcLoadingIcon: true,
-					NcNoteCard: { template: '<div class="note"><slot /></div>' },
-				},
+function mountWidget() {
+	return mount(KnowledgeBaseSources, {
+		global: {
+			mocks: {
+				$route: { params: { id: 'kb-1' } },
+				t: (app, text, vars) =>
+					text.replace(/\{(\w+)\}/g, (m, k) => vars?.[k] ?? m),
+				n: (app, s) => s,
 			},
-		})
+			stubs: {
+				NcButton: { template: '<button><slot /></button>' },
+				NcLoadingIcon: true,
+				NcNoteCard: { template: '<div class="note"><slot /></div>' },
+			},
+		},
+	})
+}
+
+describe('KnowledgeBaseSources', () => {
+	beforeEach(() => {
+		axiosGet.mockReset()
+		axiosPost.mockReset()
+	})
 
 	it('says search is not available and warns about a source only the owner can read', async () => {
 		axiosGet.mockResolvedValue({
@@ -202,5 +208,47 @@ describe('KnowledgeBaseSources', () => {
 			name: 'Inkoopbeleid',
 			sources: [{ type: 'file', fileId: 8, path: 'b.pdf' }],
 		})
+	})
+})
+
+describe('KnowledgeBaseSources failed writes', () => {
+	beforeEach(() => {
+		axiosGet.mockReset()
+		axiosPost.mockReset()
+	})
+
+	it('shows the reason of a refused upload after the widget reloads', async () => {
+		axiosGet.mockResolvedValue({ data: { results: [], searchAvailable: true } })
+		axiosPost.mockRejectedValue({
+			response: { data: { error: 'File too large.' } },
+		})
+		const wrapper = mountWidget()
+		await flushPromises()
+
+		await wrapper.vm.onUpload({
+			target: { files: [new File(['a'], 'a.pdf')] },
+		})
+		await flushPromises()
+
+		expect(wrapper.find('.note').text()).toContain('File too large.')
+		expect(axiosGet).toHaveBeenCalledTimes(2)
+	})
+
+	it('shows the reason a source change failed, and reloads the list', async () => {
+		axiosGet.mockResolvedValue({
+			data: {
+				results: [{ type: 'file', fileId: 7, path: 'a.pdf' }],
+				searchAvailable: true,
+			},
+		})
+		saveObject.mockRejectedValueOnce(new Error('Not allowed to change this.'))
+		const wrapper = mountWidget()
+		await flushPromises()
+
+		await wrapper.vm.remove(0)
+		await flushPromises()
+
+		expect(wrapper.find('.note').text()).toContain('Not allowed to change this.')
+		expect(axiosGet).toHaveBeenCalledTimes(2)
 	})
 })

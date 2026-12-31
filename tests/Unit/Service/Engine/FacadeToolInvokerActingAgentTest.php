@@ -24,19 +24,26 @@ use OCA\Hermiq\Service\Engine\FacadeCall;
 use OCA\Hermiq\Service\Engine\FacadeToolInvoker;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\Audit\ActingAgentContext;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses \OCA\Hermiq\Service\Engine\TurnGuard
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
 class FacadeToolInvokerActingAgentTest extends TestCase {
 
 	/**

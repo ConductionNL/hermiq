@@ -65,12 +65,12 @@ final class ReferenceModelSettingsTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->policies = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$this->policies = $this->createMock(type: EffectiveModelPolicy::class);
 		$this->policies->method('isAllowed')->willReturnCallback(
 			static fn (string $organisation, string $provider, string $model): bool => $organisation === 'org-1'
 				&& in_array($provider, ['anthropic', 'ollama'], true)
 		);
-		$this->organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$this->organisations = $this->createMock(type: OrganisationMapper::class);
 		$this->settings = new ReferenceModelSettings(policies: $this->policies, organisations: $this->organisations);
 	}//end setUp()
 

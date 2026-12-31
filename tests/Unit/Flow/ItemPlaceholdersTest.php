@@ -22,13 +22,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Flow;
 
 use OCA\Hermiq\Flow\ItemPlaceholders;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Placeholder rendering against a flow item.
- *
- * @covers \OCA\Hermiq\Flow\ItemPlaceholders
  */
+#[CoversClass(\OCA\Hermiq\Flow\ItemPlaceholders::class)]
 final class ItemPlaceholdersTest extends TestCase {
 
 	/**

@@ -32,6 +32,7 @@ naming an identity is an authoring-time privilege escalation regardless of inten
 - **THEN** the step runs as the context's identity
 - **AND** the config-supplied value has no effect on what the step may do or on
   what the result is attributed to
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAConfigSuppliedOwnerCannotOverrideTheCallersIdentity (phpunit)
 
 ### Requirement: A declared acting identity MUST NOT be replaced by another
 
@@ -54,6 +55,7 @@ acceptable.
 - **THEN** the run is refused, naming the agent and the unresolvable identity
 - **AND** no agent turn is started
 - **AND** the schedule owner is not substituted
+- @e2e exclude covered by ScheduleServiceTest::testADeclaredButUnresolvableActingUserRefusesTheRun (phpunit)
 
 #### Scenario: An UNDECLARED acting identity still falls back
 - **GIVEN** an agent that declares no `actingUser` at all
@@ -61,6 +63,7 @@ acceptable.
 - **THEN** the run proceeds as the schedule's own identity
 - **AND** this is not treated as a refusal — expressing no preference is not the
   same as naming an identity that has gone
+- @e2e exclude covered by ScheduleFlowBridgeTest::testAnUnreadableOrIdentitylessAgentRunsAsTheOwner (phpunit)
 
 ### Requirement: The agent edit page sets whose rights the agent works with (REQ-AGID-001)
 
@@ -73,12 +76,14 @@ agent SHALL show the stored choice.
 Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An administrator gives an agent its own service account
+
 - **GIVEN** an administrator editing the agent "Woo-triage" and an enabled user `woo-triage`
 - **WHEN** they choose "Als eigen serviceaccount", pick `woo-triage` and save
 - **THEN** the agent's `actingUser` is `woo-triage`
 - **AND** reopening the agent shows "Als eigen serviceaccount: woo-triage" selected
 
 #### Scenario: Going back to the person who uses it
+
 - **GIVEN** an agent whose `actingUser` is `woo-triage`
 - **WHEN** its owner chooses "Namens de persoon die hem gebruikt" and saves
 - **THEN** the agent's `actingUser` is empty
@@ -103,16 +108,17 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 - **THEN** the write is refused with an error naming `agent.set-acting-user`
 - **AND** the stored `actingUser` is unchanged
 
-@e2e exclude needs a second, non-admin Nextcloud user; covered by a unit test of AgentActingUserGuardListener.
+@e2e exclude needs a second, non-admin Nextcloud user; covered by AgentActingUserGuardListenerTest::testAWriterWithoutTheActionIsRefused (phpunit).
 
 #### Scenario: A disabled account cannot be named
 - **GIVEN** an administrator and a disabled user `oud-account`
 - **WHEN** they save an agent with `actingUser` set to `oud-account`
 - **THEN** the write is refused with an error saying the account does not exist or is disabled
 
-@e2e exclude needs a disabled Nextcloud user; covered by a unit test of AgentActingUserGuardListener.
+@e2e exclude needs a disabled Nextcloud user; covered by AgentActingUserGuardListenerTest::testADisabledOrUnknownAccountIsRefused (phpunit).
 
 #### Scenario: The option is disabled for a viewer without the action
+
 - **GIVEN** a person without `agent.set-acting-user` editing an agent they own
 - **WHEN** the edit page opens
 - **THEN** the service account option is disabled and says an administrator sets it
@@ -128,6 +134,7 @@ account is changed or the agent goes back to the person who uses it, so the refu
 Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A departed service account shows a warning
+
 - **GIVEN** an agent whose `actingUser` names the disabled user `oud-account`
 - **WHEN** an administrator opens the agent's edit page
 - **THEN** "Als eigen serviceaccount: oud-account" is selected with a warning that runs are refused

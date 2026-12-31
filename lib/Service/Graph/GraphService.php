@@ -352,16 +352,7 @@ class GraphService {
 	 */
 	private function pointer(string $sourceType, array $ref): ?array {
 		$keys = (self::SOURCE_KEYS[$sourceType] ?? []);
-		$out = [];
-		foreach ($keys as $key => $type) {
-			$value = ($ref[$key] ?? null);
-			if (is_scalar($value) === true && $value !== '') {
-				$out[$key] = (string)$value;
-				if ($type === 'int') {
-					$out[$key] = (int)$value;
-				}
-			}
-		}
+		$out = $this->typedKeys(keys: $keys, ref: $ref);
 
 		if ($keys === [] || empty($out[self::SOURCE_REQUIRED[$sourceType]]) === true) {
 			return null;
@@ -370,6 +361,46 @@ class GraphService {
 		return $out;
 
 	}//end pointer()
+
+	/**
+	 * The reference's values that are present, each as its declared type.
+	 *
+	 * @param array<string, string> $keys The declared keys and their types.
+	 * @param array<string, mixed>  $ref  The proposed reference.
+	 *
+	 * @return array<string, int|string> The typed values.
+	 */
+	private function typedKeys(array $keys, array $ref): array {
+		$out = [];
+		foreach ($keys as $key => $type) {
+			$value = self::typedKey(value: ($ref[$key] ?? null), type: $type);
+			if ($value !== null) {
+				$out[$key] = $value;
+			}
+		}
+
+		return $out;
+	}//end typedKeys()
+
+	/**
+	 * One pointer key's value as its type; null when it is empty or not a scalar.
+	 *
+	 * @param mixed  $value The proposed value.
+	 * @param string $type  `int`, or anything else for a string.
+	 *
+	 * @return int|string|null
+	 */
+	private static function typedKey(mixed $value, string $type): int|string|null {
+		if (is_scalar($value) === false || $value === '') {
+			return null;
+		}
+
+		if ($type === 'int') {
+			return (int)$value;
+		}
+
+		return (string)$value;
+	}//end typedKey()
 
 	/**
 	 * A confidence between 0 and 1; 1 when none was given.

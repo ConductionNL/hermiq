@@ -37,15 +37,16 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\AnswerCache\AnswerCacheService
- * @uses \OCA\Hermiq\Service\Engine\ResponseTurnRun
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- */
+#[CoversClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AnswerCache\AnswerCacheSetting::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
 class AnswerCacheSimilarityTest extends TestCase {
 
 	/** 2026-11-14T12:00:00Z */
@@ -111,6 +112,19 @@ class AnswerCacheSimilarityTest extends TestCase {
 
 		$this->assertSame('entry-4', $hit['entryId']);
 		$this->assertSame(0.98, $hit['similarity']);
+	}
+
+	public function testALaterLessSimilarRowDoesNotReplaceACloserMatch(): void {
+		$this->similar->method('nearest')->willReturn([
+			['entity_id' => 'entry-2', 'entity_type' => 'object', 'similarity' => 0.99],
+			['entity_id' => 'entry-3', 'entity_type' => 'object', 'similarity' => 0.97],
+		]);
+		$this->objects->method('find')->willReturnCallback(fn (string $id): ObjectEntity => $this->entry(uuid: $id));
+
+		$hit = $this->service->lookup($this->turn(similarity: 'organisation'));
+
+		$this->assertSame('entry-2', $hit['entryId']);
+		$this->assertSame(0.99, $hit['similarity']);
 	}
 
 	public function testUserScopeServesOnlyTheSamePersonsQuestions(): void {

@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
+use OCA\Hermiq\Service\Talk\TalkTurn;
 use OCA\Hermiq\Service\Talk\TalkTurnClaims;
 use OCA\Hermiq\Service\Talk\TalkTurnId;
 use OCA\Hermiq\Tests\Unit\Support\InMemoryMemcache;
@@ -29,6 +30,8 @@ use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
 use OCP\IMemcache;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -36,11 +39,12 @@ use RuntimeException;
 /**
  * Claims are insert-only, TTL'd, and remember finished turns.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnId
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnId::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkTurnClaimsTest extends TestCase {
 
 	/**
@@ -159,9 +163,12 @@ final class TalkTurnClaimsTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnApcuCacheIsNotAtomic(): void {
-		// A mock class of its own, so the alias never reaches another test's memcache.
-		$apcu = $this->getMockBuilder(className: IMemcache::class)->setMockClassName(name: 'HermiqApcuStandIn')->getMock();
-		if (class_exists(class: 'OC\\Memcache\\APCu') === false) {
+		// Under CI the server's real APCu class is loaded: mock that one. Elsewhere a mock class of
+		// its own takes the name, so the alias never reaches another test's memcache.
+		if (class_exists(class: 'OC\\Memcache\\APCu') === true) {
+			$apcu = $this->getMockBuilder(className: 'OC\\Memcache\\APCu')->disableOriginalConstructor()->getMock();
+		} else {
+			$apcu = $this->getMockBuilder(className: IMemcache::class)->setMockClassName(name: 'HermiqApcuStandIn')->getMock();
 			class_alias('HermiqApcuStandIn', 'OC\\Memcache\\APCu');
 		}
 
@@ -236,4 +243,91 @@ final class TalkTurnClaimsTest extends TestCase {
 		$claims->markDone(turnId: 'turn-1');
 		$this->assertFalse($this->claims(cache: null)->isAtomic());
 	}//end testReleasingWithoutACacheIsANoop()
+
+	/**
+	 * Each hand-off names the turn handed off before it in the same (room,
+	 * agent) session, and nothing across sessions.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testEachHandOffNamesThePrecedingTurnOfItsSession(): void {
+		$claims = $this->claims(cache: new InMemoryMemcache());
+
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1')));
+		$this->assertSame('t1', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't2')));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-b', turnId: 't3')), 'Another agent is another session.');
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-2', agentId: 'agent-a', turnId: 't4')), 'Another room is another session.');
+		$this->assertSame('t2', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5')));
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't5')), 'A redelivered turn does not wait for itself.');
+		$this->assertSame('', $this->claims(cache: null)->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't6')), 'Without a memcache nothing is ordered.');
+	}//end testEachHandOffNamesThePrecedingTurnOfItsSession()
+
+	/**
+	 * One turn holds a session at a time, and releasing it frees it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testOneTurnHoldsASessionAtATime(): void {
+		$claims = $this->claims(cache: new InMemoryMemcache());
+
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$this->assertFalse($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-b'), 'Another agent in the room is not held up.');
+		$claims->releaseSession(roomToken: 'room-1', agentId: 'agent-a');
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+
+		$this->assertTrue($claims->claim(turnId: 't1'));
+		$this->assertFalse($claims->isDone(turnId: 't1'));
+		$claims->markDone(turnId: 't1');
+		$this->assertTrue($claims->isDone(turnId: 't1'));
+
+		$none = $this->claims(cache: null);
+		$this->assertTrue($none->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$this->assertTrue($none->claimSession(roomToken: 'room-1', agentId: 'agent-a'), 'Without a memcache sessions are not held.');
+		$this->assertTrue($none->isDone(turnId: 't1'), 'Without a memcache nothing waits on a turn.');
+	}//end testOneTurnHoldsASessionAtATime()
+
+	/**
+	 * A failing cache never blocks a turn on its session: the session is
+	 * granted and the predecessor counts as done.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#requirement-sessions-are-per-room-per-agent-and-ordered
+	 */
+	public function testAFailingCacheNeverBlocksASession(): void {
+		$cache = $this->createMock(IMemcache::class);
+		foreach (['get', 'set', 'add', 'remove'] as $method) {
+			$cache->method($method)->willThrowException(new RuntimeException('redis down'));
+		}
+
+		$claims = $this->claims(cache: $cache);
+
+		$this->assertSame('', $claims->precedingTurn(turn: $this->turn(roomToken: 'room-1', agentId: 'agent-a', turnId: 't1')));
+		$this->assertTrue($claims->isDone(turnId: 't0'));
+		$this->assertTrue($claims->claimSession(roomToken: 'room-1', agentId: 'agent-a'));
+		$claims->releaseSession(roomToken: 'room-1', agentId: 'agent-a');
+	}//end testAFailingCacheNeverBlocksASession()
+
+	/**
+	 * A turn for the given session and id.
+	 *
+	 * @param string $roomToken The room.
+	 * @param string $agentId   The agent.
+	 * @param string $turnId    The turn id.
+	 *
+	 * @return TalkTurn
+	 */
+	private function turn(string $roomToken, string $agentId, string $turnId): TalkTurn {
+		$turn = new TalkTurn(conversationUuid: 'conv-1', speakerUid: 'alice');
+		$turn->roomToken = $roomToken;
+		$turn->agentId   = $agentId;
+		$turn->turnId    = $turnId;
+
+		return $turn;
+	}//end turn()
 }//end class

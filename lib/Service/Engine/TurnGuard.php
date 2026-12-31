@@ -81,12 +81,12 @@ class TurnGuard {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-a-run-in-progress-stops-when-its-agent-is-switched-off-req-agoff-003
 	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-agent-stops-after-the-tool-calls-its-owner-allows-req-agoff-005
 	 */
-	public function admit(): ?string {
+	public function admit(): string|null {
 		if ($this->stopReason !== null) {
 			throw new TurnStoppedException($this->stopReason);
 		}
 
-		if ($this->agentStillOn !== null && ($this->agentStillOn)() === false) {
+		if ($this->switchedOff() === true) {
 			$this->stopReason = self::SWITCHED_OFF;
 			return $this->stopReason;
 		}
@@ -99,6 +99,17 @@ class TurnGuard {
 		$this->calls++;
 		return null;
 	}//end admit()
+
+	/**
+	 * Whether the agent was switched off since the turn began.
+	 *
+	 * @return bool
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-a-run-in-progress-stops-when-its-agent-is-switched-off-req-agoff-003
+	 */
+	protected function switchedOff(): bool {
+		return $this->agentStillOn !== null && ($this->agentStillOn)() === false;
+	}//end switchedOff()
 
 	/**
 	 * End the turn on purpose: the next tool call is refused and the turn closes.

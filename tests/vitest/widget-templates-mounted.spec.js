@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -373,5 +373,67 @@ describe('AgentSkillsWidget, rendered', () => {
 			['success', 'Skill attached.'],
 			['success', 'Skill detached.'],
 		])
+	})
+})
+
+/**
+ * @spec openspec/specs/agent-management-ui/spec.md#requirement-agent-detail-manages-skills-in-place-mvp
+ */
+describe('Agent detail manages skills in place', () => {
+	const catalogue = [
+		{ uuid: 's1', name: 'Summarise' },
+		{ uuid: 's2', name: 'Translate' },
+	]
+	const names = (w) =>
+		w.findAll('.agent-skills-widget__name').map((el) => el.text())
+
+	// Drop mock values queued by earlier tests so each call returns what is set here.
+	beforeEach(() => {
+		agentStore.fetchObject.mockReset()
+		skillsApi.listSkills.mockReset()
+		skillsApi.installSkill.mockReset()
+		skillsApi.uninstallSkill.mockReset()
+	})
+
+	it('Attach a skill from the detail page: the skill is installed and then listed', async () => {
+		agentStore.fetchObject
+			.mockResolvedValueOnce({ id: 'x1', skillInstalls: ['s1'] })
+			.mockResolvedValueOnce({ id: 'x1', skillInstalls: ['s1', 's2'] })
+		skillsApi.listSkills.mockResolvedValue(catalogue)
+		skillsApi.installSkill.mockResolvedValueOnce({})
+		const w = await mountIt(AgentSkillsWidget)
+		expect(names(w)).toEqual(['Summarise'])
+		// Only the skill not yet installed is offered by the picker.
+		expect(w.vm.attachableSkillOptions).toEqual([
+			{ label: 'Translate', value: 's2' },
+		])
+
+		await w
+			.findComponent({ name: 'NcSelect' })
+			.vm.pick({ label: 'Translate', value: 's2' })
+		await button(w, 'Attach').vm.$emit('click')
+		await flushPromises()
+
+		expect(skillsApi.installSkill).toHaveBeenCalledWith('s2', 'x1')
+		expect(names(w)).toEqual(['Summarise', 'Translate'])
+	})
+
+	it('Detach a skill from the detail page: the skill is removed and no longer listed', async () => {
+		agentStore.fetchObject
+			.mockResolvedValueOnce({ id: 'x1', skillInstalls: ['s1', 's2'] })
+			.mockResolvedValueOnce({ id: 'x1', skillInstalls: ['s2'] })
+		skillsApi.listSkills.mockResolvedValue(catalogue)
+		skillsApi.uninstallSkill.mockResolvedValueOnce({})
+		const w = await mountIt(AgentSkillsWidget)
+		expect(names(w)).toEqual(['Summarise', 'Translate'])
+
+		await w
+			.findAllComponents({ name: 'NcButton' })
+			.find((b) => b.attributes('data-aria-label') === 'Detach skill')
+			.vm.$emit('click')
+		await flushPromises()
+
+		expect(skillsApi.uninstallSkill).toHaveBeenCalledWith('s1', 'x1')
+		expect(names(w)).toEqual(['Translate'])
 	})
 })

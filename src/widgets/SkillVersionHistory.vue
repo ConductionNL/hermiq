@@ -50,7 +50,7 @@
 						:label="t('hermiq', 'Broker credential ID')"
 						:placeholder="t('hermiq', 'github credential UUID')" />
 					<NcButton
-						type="secondary"
+						variant="secondary"
 						:disabled="busy || republishCredentialId.trim() === ''"
 						:aria-label="
 							t(
@@ -110,7 +110,7 @@
 					<div class="skill-version-history__row-actions">
 						<NcButton
 							v-if="index !== 0"
-							type="tertiary"
+							variant="tertiary"
 							:disabled="busy"
 							:aria-label="
 								t(
@@ -123,7 +123,7 @@
 						</NcButton>
 						<NcButton
 							v-if="index !== 0"
-							type="tertiary"
+							variant="tertiary"
 							:disabled="busy"
 							:aria-label="t('hermiq', 'Roll back to this version')"
 							@click="doRollback(version.id)">
@@ -192,6 +192,7 @@ import {
 	useSkillStore,
 } from '../store/store.js'
 import { BUSY_FIELDS, busyAction, LOADING_FIELDS } from '../utils/busyAction.js'
+import { publishedCopyBehind } from '../utils/skillRefs.js'
 
 export default {
 	name: 'SkillVersionHistory',
@@ -237,18 +238,7 @@ export default {
 		 * @return {boolean}
 		 */
 		publishedCopyBehind() {
-			const publishedAt = this.skill?.publishedAt
-			const acceptedAt = this.skill?.lastAcceptedVersionAt
-			if (!this.skill?.githubRepo || !publishedAt || !acceptedAt) {
-				return false
-			}
-			const published = new Date(publishedAt).getTime()
-			const accepted = new Date(acceptedAt).getTime()
-			return (
-				Number.isFinite(published)
-				&& Number.isFinite(accepted)
-				&& accepted > published
-			)
+			return publishedCopyBehind(this.skill)
 		},
 
 		/**

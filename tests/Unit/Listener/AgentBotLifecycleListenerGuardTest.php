@@ -33,6 +33,8 @@ use OCA\OpenRegister\Db\Schema;
 use OCA\OpenRegister\Db\SchemaMapper;
 use OCA\OpenRegister\Event\ObjectCreatedEvent;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -40,11 +42,11 @@ use Psr\Log\LoggerInterface;
 /**
  * Tests the events the bot lifecycle must ignore.
  *
- * @covers \OCA\Hermiq\Listener\AgentBotLifecycleListener
- * @uses   \OCA\Hermiq\Service\Agent\AgentObjectMatcher
  *
  * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-an-agents-bot-follows-the-agents-lifecycle
  */
+#[CoversClass(\OCA\Hermiq\Listener\AgentBotLifecycleListener::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentObjectMatcher::class)]
 class AgentBotLifecycleListenerGuardTest extends TestCase {
 
 	/**

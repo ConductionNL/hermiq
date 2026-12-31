@@ -42,9 +42,6 @@ namespace OCA\Hermiq\Service\Talk;
 
 use OCA\Hermiq\Kernel\Contracts\TalkSessionRoomInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUserManager;
 use Psr\Container\ContainerInterface;
@@ -92,20 +89,6 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 	private const UNTITLED = 'Hermiq session';
 
 	/**
-	 * OpenRegister register slug holding Hermiq objects.
-	 *
-	 * @var string
-	 */
-	private const REGISTER_SLUG = 'hermiq';
-
-	/**
-	 * Schema slug for session objects.
-	 *
-	 * @var string
-	 */
-	private const CONVERSATION_SCHEMA = 'agentsession';
-
-	/**
 	 * Constructor.
 	 *
 	 * @param ContainerInterface $container Resolves spreed services lazily.
@@ -141,31 +124,12 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
 	 */
 	public function createForSession(string $title, string $ownerUid, string $agentId): ?string {
-		if ($this->bridge->isAvailable() === false || $ownerUid === '' || $agentId === '') {
-			return null;
-		}
-
-		// 🔴 The agent's half of the two-sided opt-in. Without this a session
-		// for an agent that never opted into Talk still gets a room — and that
-		// room is useless by construction, because a Talk-disabled agent has no
-		// bot to enable in it. Found by e2e; every unit fixture and every live
-		// probe had used an opted-in agent, so nothing else could have caught it.
-		if ($this->agentBinding->isAgentTalkEnabled(agentId: $agentId) === false) {
+		if ($this->mayHaveRoom(ownerUid: $ownerUid, agentId: $agentId) === false) {
 			return null;
 		}
 
 		try {
-			$owner = $this->userManager->get($ownerUid);
-			if ($owner === null) {
-				return null;
-			}
-
-			$room = $this->container->get(self::TALK_ROOM_SERVICE)->createConversation(
-				self::ROOM_TYPE_GROUP,
-				$this->roomName(title: $title),
-				$owner
-			);
-			$token = (string)$room->getToken();
+			$token = $this->openRoom(title: $title, ownerUid: $ownerUid);
 			if ($token === '') {
 				return null;
 			}
@@ -194,6 +158,49 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 		}//end try
 
 	}//end createForSession()
+
+	/**
+	 * Whether a session of this owner and agent gets a room at all.
+	 *
+	 * @param string $ownerUid The session owner.
+	 * @param string $agentId  The agent.
+	 *
+	 * @return bool
+	 */
+	private function mayHaveRoom(string $ownerUid, string $agentId): bool {
+		if ($this->bridge->isAvailable() === false || $ownerUid === '' || $agentId === '') {
+			return false;
+		}
+
+		// 🔴 The agent's half of the two-sided opt-in. Without this a session
+		// for an agent that never opted into Talk still gets a room — and that
+		// room is useless by construction, because a Talk-disabled agent has no
+		// bot to enable in it. Found by e2e; every unit fixture and every live
+		// probe had used an opted-in agent, so nothing else could have caught it.
+		return $this->agentBinding->isAgentTalkEnabled(agentId: $agentId);
+	}//end mayHaveRoom()
+
+	/**
+	 * Create the group conversation for a session, owned by its owner.
+	 *
+	 * @param string $title    The session title.
+	 * @param string $ownerUid The room's owner.
+	 *
+	 * @return string The room token ('' when the owner is unknown or Talk gave none).
+	 */
+	private function openRoom(string $title, string $ownerUid): string {
+		$owner = $this->userManager->get($ownerUid);
+		if ($owner === null) {
+			return '';
+		}
+
+		$room = $this->container->get(self::TALK_ROOM_SERVICE)->createConversation(
+			self::ROOM_TYPE_GROUP,
+			$this->roomName(title: $title),
+			$owner
+		);
+		return (string)$room->getToken();
+	}//end openRoom()
 
 	/**
 	 * Create a room for a freshly created session and record it on the session.
@@ -236,67 +243,21 @@ class TalkSessionRoom implements TalkSessionRoomInterface {
 				return $conversation;
 			}
 
-			$payload = $conversation->getObject();
-			$payload['talkRoomToken'] = $token;
-			$payload['talkRoomOrigin'] = TalkRoomBinding::ORIGIN_CREATED;
-
-			return $this->objectService->saveObject(
-				object: $payload,
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: (string)$conversation->getUuid()
-				)
-			);
+			return $this->recorder()->record(conversation: $conversation, token: $token);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[TalkSessionRoom] Could not record the room on the session',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'uuid' => (string)$conversation->getUuid(),
-					'error' => $e->getMessage(),
-				]
-			);
-
-			// 🔴 Re-read rather than returning the copy we came in with.
-			//
-			// The write and the OBJECT-EVENT DISPATCH that follows it share this
-			// try block, and the dispatch runs other apps' listeners. One of
-			// those throwing means the row was already written — observed live,
-			// where an unrelated app's listener raised on its own field and
-			// this method reported failure for a save that had succeeded. The
-			// caller would then hand the client a session with no room while
-			// the stored session had one, and nothing would ever reconcile them.
-			return $this->reread(conversation: $conversation);
+			return $this->recorder()->afterFailure(conversation: $conversation, error: $e);
 		}//end try
 
 	}//end attachToSession()
 
 	/**
-	 * Re-read a session, falling back to the copy in hand.
+	 * The recorder that writes a created room back onto its session.
 	 *
-	 * @param ObjectEntity $conversation The session as last known.
-	 *
-	 * @return ObjectEntity The stored session, or the copy when it cannot be read.
-	 *
-	 * @spec openspec/specs/talk-agent-sessions/spec.md#requirement-creating-a-chat-session-creates-and-owns-its-talk-room
+	 * @return TalkRoomRecorder
 	 */
-	private function reread(ObjectEntity $conversation): ObjectEntity {
-		try {
-			$fresh = $this->objectService->find(
-				id: (string)$conversation->getUuid(),
-				options: new ObjectFindOptions(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA)
-			);
-
-			if ($fresh instanceof ObjectEntity) {
-				return $fresh;
-			}
-		} catch (Throwable $e) {
-			// Fall through — the copy in hand is still a usable session.
-		}
-
-		return $conversation;
-	}//end reread()
+	private function recorder(): TalkRoomRecorder {
+		return new TalkRoomRecorder(objectService: $this->objectService, logger: $this->logger);
+	}//end recorder()
 
 	/**
 	 * Rename the session's room, but only if the session OWNS it.

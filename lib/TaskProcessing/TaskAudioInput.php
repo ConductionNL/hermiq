@@ -53,11 +53,7 @@ final class TaskAudioInput {
 	 * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-6-the-taskprocessing-provider-behind-a-class-check
 	 */
 	public static function bytes(array $input, string $purpose): string {
-		$audio = ($input['input'] ?? null);
-		if ($audio instanceof File === true || $audio instanceof ISimpleFile === true) {
-			$audio = $audio->getContent();
-		}
-
+		$audio = self::contentOf(audio: ($input['input'] ?? null));
 		if (is_resource($audio) === true) {
 			$audio = stream_get_contents($audio);
 		}
@@ -68,4 +64,19 @@ final class TaskAudioInput {
 
 		return $audio;
 	}//end bytes()
+
+	/**
+	 * A file input's content, or the input itself when it is not a file.
+	 *
+	 * @param mixed $audio The task's audio input.
+	 *
+	 * @return mixed
+	 */
+	private static function contentOf(mixed $audio): mixed {
+		if ($audio instanceof File === true || $audio instanceof ISimpleFile === true) {
+			return $audio->getContent();
+		}
+
+		return $audio;
+	}//end contentOf()
 }//end class

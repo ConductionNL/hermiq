@@ -25,15 +25,15 @@ use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\RunDoneNotifier
- * @uses   \OCA\Hermiq\Service\PersonalPreferences
- */
+#[CoversClass(\OCA\Hermiq\Service\RunDoneNotifier::class)]
+#[UsesClass(\OCA\Hermiq\Service\PersonalPreferences::class)]
 class RunDoneNotifierTest extends TestCase {
 
 	/**

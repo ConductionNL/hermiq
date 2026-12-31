@@ -25,6 +25,7 @@ use OCA\Hermiq\Kernel\Contracts\TaskWriteServiceInterface;
 use OCA\Hermiq\Mcp\HermiqToolProvider;
 use OCA\Hermiq\Mcp\ImageToolDescriptors;
 use OCA\Hermiq\Mcp\NcTaskToolDescriptors;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\Chat\ImageGenerationService;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
@@ -42,6 +43,8 @@ use OCP\Files\IRootFolder;
 use OCP\IUser;
 use OCP\IUserSession;
 use OCP\Mail\IMailer;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -50,10 +53,10 @@ use RuntimeException;
 /**
  * Pins the tool list when the task-write and image services cannot be
  * resolved from the container, and when the image provider is down.
- *
- * @covers \OCA\Hermiq\Mcp\HermiqToolProvider
- * @uses \OCA\Hermiq\Mcp\CodeSandboxToolDescriptors
  */
+#[CoversClass(\OCA\Hermiq\Mcp\HermiqToolProvider::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CodeSandboxToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\PimToolRouter::class)]
 class HermiqToolProviderOptionalServicesTest extends TestCase {
 
 	/**
@@ -71,10 +74,12 @@ class HermiqToolProviderOptionalServicesTest extends TestCase {
 
 		return new HermiqToolProvider(
 			$session,
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$container,
 			$this->createMock(CourseRecommendationEngine::class),

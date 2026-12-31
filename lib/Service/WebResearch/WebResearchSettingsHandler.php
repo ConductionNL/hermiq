@@ -39,6 +39,8 @@ use RuntimeException;
  * Handler for the `hermiq.webResearch` IAppConfig key.
  *
  * @spec openspec/specs/web-research-tool/spec.md#requirement-pluggable-admin-configured-search-backend
+ *
+ * @psalm-api Reached through WebResearchSettingsHandlerInterface, so psalm sees no caller of its public methods.
  */
 class WebResearchSettingsHandler implements WebResearchSettingsHandlerInterface {
 
@@ -102,28 +104,7 @@ class WebResearchSettingsHandler implements WebResearchSettingsHandlerInterface 
 		try {
 			$existing = $this->getWebResearchSettingsOnly();
 
-			$newMapping = (array)($data['searchFieldMapping'] ?? []);
-			$exMapping = (array)$existing['searchFieldMapping'];
-
-			$config = [
-				'searchProvider' => $data['searchProvider'] ?? $existing['searchProvider'],
-				'searchEndpoint' => $data['searchEndpoint'] ?? $existing['searchEndpoint'],
-				// A blank/omitted credentialId never clears an existing one — the
-				// controller drops an explicitly-blank submission before this merge
-				// ever sees it (mirrors LlmSettingsController::dropBlankCredentials()).
-				'searchCredentialId' => $data['searchCredentialId'] ?? $existing['searchCredentialId'],
-				'searchFieldMapping' => [
-					'resultsPath' => $newMapping['resultsPath'] ?? $exMapping['resultsPath'],
-					'titleField' => $newMapping['titleField'] ?? $exMapping['titleField'],
-					'urlField' => $newMapping['urlField'] ?? $exMapping['urlField'],
-					'snippetField' => $newMapping['snippetField'] ?? $exMapping['snippetField'],
-				],
-				'fetchAllowlist' => $data['fetchAllowlist'] ?? $existing['fetchAllowlist'],
-				'fetchDenylist' => $data['fetchDenylist'] ?? $existing['fetchDenylist'],
-				'allowInsecureHttp' => $data['allowInsecureHttp'] ?? $existing['allowInsecureHttp'],
-				'maxResponseBytes' => $data['maxResponseBytes'] ?? $existing['maxResponseBytes'],
-				'timeoutSeconds' => $data['timeoutSeconds'] ?? $existing['timeoutSeconds'],
-			];
+			$config = $this->mergeSettings(existing: $existing, data: $data);
 
 			$this->appConfig->setValueString($this->appName, 'webResearch', (string)json_encode($config));
 			return $config;
@@ -132,6 +113,40 @@ class WebResearchSettingsHandler implements WebResearchSettingsHandlerInterface 
 		}//end try
 
 	}//end updateWebResearchSettingsOnly()
+
+	/**
+	 * Merge a partial submission over the stored web-research config.
+	 *
+	 * @param array<string, mixed> $existing The stored configuration.
+	 * @param array<string, mixed> $data     The partial submission.
+	 *
+	 * @return array<string, mixed> The merged configuration.
+	 */
+	private function mergeSettings(array $existing, array $data): array {
+		$newMapping = (array)($data['searchFieldMapping'] ?? []);
+		$exMapping = (array)$existing['searchFieldMapping'];
+
+		$config = [
+			'searchProvider' => $data['searchProvider'] ?? $existing['searchProvider'],
+			'searchEndpoint' => $data['searchEndpoint'] ?? $existing['searchEndpoint'],
+			// A blank/omitted credentialId never clears an existing one — the
+			// controller drops an explicitly-blank submission before this merge
+			// ever sees it (mirrors LlmSettingsController::dropBlankCredentials()).
+			'searchCredentialId' => $data['searchCredentialId'] ?? $existing['searchCredentialId'],
+			'searchFieldMapping' => [
+				'resultsPath' => $newMapping['resultsPath'] ?? $exMapping['resultsPath'],
+				'titleField' => $newMapping['titleField'] ?? $exMapping['titleField'],
+				'urlField' => $newMapping['urlField'] ?? $exMapping['urlField'],
+				'snippetField' => $newMapping['snippetField'] ?? $exMapping['snippetField'],
+			],
+			'fetchAllowlist' => $data['fetchAllowlist'] ?? $existing['fetchAllowlist'],
+			'fetchDenylist' => $data['fetchDenylist'] ?? $existing['fetchDenylist'],
+			'allowInsecureHttp' => $data['allowInsecureHttp'] ?? $existing['allowInsecureHttp'],
+			'maxResponseBytes' => $data['maxResponseBytes'] ?? $existing['maxResponseBytes'],
+			'timeoutSeconds' => $data['timeoutSeconds'] ?? $existing['timeoutSeconds'],
+		];
+		return $config;
+	}//end mergeSettings()
 
 	/**
 	 * Backfill any field missing from a decoded, previously-stored config (forward

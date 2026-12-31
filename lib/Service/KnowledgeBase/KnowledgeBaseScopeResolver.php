@@ -104,8 +104,15 @@ class KnowledgeBaseScopeResolver {
 		$scopes = [];
 		foreach ($knowledgeBases as $knowledgeBase) {
 			foreach (self::sources(knowledgeBase: $knowledgeBase) as $source) {
-				$scope = self::objectScope(source: $source);
-				if ($scope !== null) {
+				if (($source['type'] ?? '') !== 'objects') {
+					continue;
+				}
+
+				$scope = [
+					'register' => trim((string)($source['register'] ?? '')),
+					'schema' => trim((string)($source['schema'] ?? '')),
+				];
+				if (in_array('', $scope, true) === false) {
 					$scopes[$scope['register'].'/'.$scope['schema']] = $scope;
 				}
 			}
@@ -113,29 +120,6 @@ class KnowledgeBaseScopeResolver {
 
 		return array_values($scopes);
 	}//end objectScopes()
-
-	/**
-	 * The register and schema of an `objects` source, or null for any other source.
-	 *
-	 * @param array<string, mixed> $source The source.
-	 *
-	 * @return array{register: string, schema: string}|null
-	 */
-	private static function objectScope(array $source): ?array {
-		if (($source['type'] ?? '') !== 'objects') {
-			return null;
-		}
-
-		$scope = [
-			'register' => trim((string)($source['register'] ?? '')),
-			'schema' => trim((string)($source['schema'] ?? '')),
-		];
-		if (in_array('', $scope, true) === true) {
-			return null;
-		}
-
-		return $scope;
-	}//end objectScope()
 
 	/**
 	 * A knowledge base's sources that are arrays.
@@ -207,20 +191,32 @@ class KnowledgeBaseScopeResolver {
 				return;
 			}
 
-			if ($node->isReadable() === false) {
-				continue;
-			}
-
-			if ($node instanceof Folder) {
-				$this->collectFolder(folder: $node, files: $files);
-				continue;
-			}
-
-			if ($node instanceof File) {
-				$this->add(node: $node, files: $files);
-			}
+			$this->collectNode(node: $node, files: $files);
 		}
 	}//end collectFolder()
+
+	/**
+	 * Collect one readable node: recurse into a folder, add a file.
+	 *
+	 * @param Node            $node  The node.
+	 * @param array<int, int> $files The file ids so far, by reference.
+	 *
+	 * @return void
+	 */
+	private function collectNode(Node $node, array &$files): void {
+		if ($node->isReadable() === false) {
+			return;
+		}
+
+		if ($node instanceof Folder) {
+			$this->collectFolder(folder: $node, files: $files);
+			return;
+		}
+
+		if ($node instanceof File) {
+			$this->add(node: $node, files: $files);
+		}
+	}//end collectNode()
 
 	/**
 	 * Add one file's id, within the limit.

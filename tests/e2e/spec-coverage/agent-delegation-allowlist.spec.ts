@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-FileCopyrightText: 2026 Conduction B.V.
  * SPDX-License-Identifier: EUPL-1.2
  *
@@ -9,6 +9,7 @@
  *
  * Agents are seeded through the API under TEST_PREFIX and removed afterwards.
  */
+
 import type { APIRequestContext } from '@playwright/test'
 import type { SeededObject } from './_fixtures.ts'
 
@@ -106,7 +107,7 @@ test.describe('the delegation allowlist in the agent form', () => {
 		).toHaveCount(0)
 	})
 
-	// @e2e agent-management-ui::configure-an-agent-s-delegation-allowlist
+	// @e2e agent-management-ui::configure-an-agents-delegation-allowlist
 	test('selecting agent B and saving stores only B on agent A', async ({
 		page,
 	}) => {

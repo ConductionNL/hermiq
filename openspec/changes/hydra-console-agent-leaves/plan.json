@@ -1,0 +1,106 @@
+{
+  "change": "hydra-console-agent-leaves",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2597,
+  "feature_branch": "feature/2597/hydra-console-agent-leaves",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Implement — the change's work landed on `development` itself, so there is no branch",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "Test — blocked on the merge, and acceptance is a LIVE leaf render, not a clean merge.",
+      "status": "pending"
+    },
+    {
+      "id": 3,
+      "title": "Implement — `RegisterAgentLeafListener::SURFACES` and the `SURFACES` const in",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "Test — `tests/Unit/Listener/LeafSurfaceParityTest.php` reads the JS source and",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "Implement — `CnAgentChatTab.vue` gains `contextResolved` + `hasBoundedContext`, a",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "Test — `npm run check:agent-context` (the JS mirror's fail-closed matrix) passes.",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "Implement — `ToolGrantResolver` gains `baseToolIds()`, `argumentConstraints()`,",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "Test — `tests/Unit/Service/Engine/ToolGrantResolverArgumentScopeTest.php`: 23 tests,",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "Implement — `FacadeToolInvoker.__call()` gains ONE constraint check and ONE owner",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "Test — `tests/Unit/Service/Engine/FacadeToolInvokerConstraintTest.php`: 11 tests,",
+      "status": "done"
+    },
+    {
+      "id": 11,
+      "title": "The queued run records the owner. OpenRegister's `FlowMcpToolProvider::runFlow()`",
+      "status": "done"
+    },
+    {
+      "id": 12,
+      "title": "Implement — `lib/Repair/SeedHydraTriageAgent.php`, registered in `appinfo/info.xml`",
+      "status": "done"
+    },
+    {
+      "id": 13,
+      "title": "Test — `tests/Unit/Repair/SeedHydraTriageAgentTest.php` (8 tests). The",
+      "status": "done"
+    },
+    {
+      "id": 14,
+      "title": "NOTE: on an instance today the command grant will be ABSENT, because neither the app",
+      "status": "pending"
+    },
+    {
+      "id": 15,
+      "title": "Implement — `lib/Repair/SeedHydraTriageFlow.php`, registered in `appinfo/info.xml`",
+      "status": "done"
+    },
+    {
+      "id": 16,
+      "title": "Test — `tests/Unit/Repair/SeedHydraTriageFlowTest.php` (7 tests), including the",
+      "status": "done"
+    },
+    {
+      "id": 17,
+      "title": "SCHEMA CHANGE, needs a forced register import: `AgentFlow` gained `triggerRegister`",
+      "status": "done"
+    },
+    {
+      "id": 18,
+      "title": "Implement — `tests/e2e/spec-coverage/hydra-console-agent-leaves.spec.ts` written, and",
+      "status": "done"
+    },
+    {
+      "id": 19,
+      "title": "Test — NOT RUN. The Playwright specs are written but not executed; several cases skip",
+      "status": "pending"
+    }
+  ]
+}

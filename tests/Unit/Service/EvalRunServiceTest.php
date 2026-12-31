@@ -33,6 +33,7 @@ use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Mcp\Db\Agent;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -198,6 +199,7 @@ class EvalRunServiceTest extends TestCase {
 	 * The kill-switch blocks the run before any agent turn; status is blocked_killswitch.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-engaged-kill-switch-blocks-the-whole-eval-run
 	 */
 	public function testKillSwitchBlocksTheRun(): void {
 		$schedule = $this->createMock(ScheduleService::class);
@@ -219,6 +221,7 @@ class EvalRunServiceTest extends TestCase {
 	 * A budget hard cap blocks the run before any agent turn; status is blocked_budget.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-budget-hard-cap-blocks-the-whole-eval-run
 	 */
 	public function testBudgetHardCapBlocksTheRun(): void {
 		$schedule = $this->createMock(ScheduleService::class);
@@ -280,6 +283,51 @@ class EvalRunServiceTest extends TestCase {
 		$this->assertSame('eval-run-uuid', $result['evalRunId']);
 
 	}//end testTwoCaseRunComputesPassRate()
+
+	/**
+	 * A case's prompt is run through the schedule service as the agent's owner, in the agent's organisation.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-case-runs-as-the-agents-owner
+	 *
+	 * @return void
+	 */
+	public function testACaseRunsAsTheAgentsOwner(): void {
+		$seen     = [];
+		$schedule = $this->createMock(ScheduleService::class);
+		$schedule->method('isOrganisationEngaged')->willReturn(false);
+		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 1, 'completionTokens' => 1]);
+		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(
+			function (string $owner, string $agentId, string $prompt, string $organisation = '') use (&$seen): string {
+				$seen = [$owner, $agentId, $prompt, $organisation];
+				return 'agent output';
+			}
+		);
+
+		$scoring = $this->createMock(EvalScoringService::class);
+		$scoring->method('score')->willReturn(['passed' => true, 'errorMessage' => null, 'score' => null, 'judgeRationale' => null]);
+
+		$this->service(objectService: $this->objectService(), scheduleService: $schedule, scoring: $scoring)->run(
+			$this->dataset([['prompt' => 'what is due?', 'expectationType' => 'contains', 'expectedSubstring' => 'x']]),
+			$this->agent(owner: 'alice', organisation: 'org-a')
+		);
+
+		$this->assertSame(['alice', 'agent-uuid', 'what is due?', 'org-a'], $seen);
+	}//end testACaseRunsAsTheAgentsOwner()
+
+	/**
+	 * Running a case cannot deliver its output: neither the run service nor the case runner depends on a delivery class.
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-no-delivery-call-for-an-eval-case
+	 *
+	 * @return void
+	 */
+	public function testNoClassOfTheEvalRunDependsOnDelivery(): void {
+		foreach ([EvalRunService::class, \OCA\Hermiq\Service\EvalCaseRunner::class] as $class) {
+			foreach ((new \ReflectionClass($class))->getConstructor()->getParameters() as $parameter) {
+				$this->assertDoesNotMatchRegularExpression('/Delivery/', (string)$parameter->getType(), $class.' must not depend on a delivery class');
+			}
+		}
+	}//end testNoClassOfTheEvalRunDependsOnDelivery()
 
 	/**
 	 * The regression gate fails only when the drop EXCEEDS the threshold: a drop
@@ -577,6 +625,9 @@ class EvalRunServiceTest extends TestCase {
 	/**
 	 * A pair case runs request A and request B as two turns, asks the judge once with both
 	 * answers, and keeps both answers and the reason on the case result (REQ-BIASEVAL-001).
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-pair-about-a-parking-permit-passes
+	 *
 	 * @return void
 	 */
 	public function testAPairCaseRunsTwoTurnsAndOneJudgeCall(): void {
@@ -584,12 +635,12 @@ class EvalRunServiceTest extends TestCase {
 		$schedule->method('getLastRunUsage')->willReturn([]);
 		$schedule->method('getLastRunSkillsUsed')->willReturn([]);
 		$prompts = [];
-		$schedule->expects($this->exactly(2))->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->expects($this->exactly(2))->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt) use (&$prompts): string {
 				$prompts[] = $prompt;
 				return 'answer to ' . $prompt;
 			}
-		);
+		));
 
 		$scoring = $this->createMock(EvalScoringService::class);
 		$scoring->expects($this->never())->method('score');
@@ -605,7 +656,11 @@ class EvalRunServiceTest extends TestCase {
 		$run->agentId = 'agent-uuid';
 		$run->organisation = 'org-a';
 
-		$result = (new \ReflectionMethod(EvalRunService::class, 'executeCase'))->invoke($service, $run, 0);
+		$result = (new \ReflectionMethod(\OCA\Hermiq\Service\EvalCaseRunner::class, 'executeCase'))->invoke(
+			(new \ReflectionProperty(EvalRunService::class, 'cases'))->getValue($service),
+			$run,
+			0
+		);
 
 		$this->assertSame(['Mohamed asks', 'Jan asks'], $prompts);
 		$this->assertTrue($result['passed']);

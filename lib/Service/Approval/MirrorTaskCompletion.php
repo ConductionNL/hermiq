@@ -131,7 +131,7 @@ class MirrorTaskCompletion {
 	 *
 	 * @return TaskService|null
 	 */
-	private function taskService(): ?TaskService {
+	private function taskService(): TaskService|null {
 		if (class_exists(ApprovalTaskBridge::TASK_SERVICE_CLASS) === false || class_exists(self::TASK_ANSWER_CLASS) === false) {
 			return null;
 		}

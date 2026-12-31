@@ -36,8 +36,6 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use OCA\Hermiq\Kernel\Contracts\SkillConsolidationServiceInterface;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -333,7 +331,7 @@ class SeedSkillDraftExample implements IRepairStep {
 			$this->logger->info('[hermiq] draft seed: falling back to placeholder learnings refs: ' . $e->getMessage());
 		}
 
-		$today = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d');
+		$today = gmdate('Y-m-d');
 
 		return [
 			$today . '-00000000',
@@ -466,6 +464,6 @@ class SeedSkillDraftExample implements IRepairStep {
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-a-seeded-pending-draft-demonstrates-the-review-surface
 	 */
 	private function now(): string {
-		return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('c');
+		return gmdate('c');
 	}//end now()
 }//end class

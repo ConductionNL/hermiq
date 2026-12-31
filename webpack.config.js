@@ -395,6 +395,15 @@ const {
 	LibraryStylesheetCopy,
 	withLeanBundles,
 } = require('@conduction/nextcloud-vue/webpack')
+// The app manifest is bundled without its `_note` keys: developer notes
+// nothing reads at runtime (about 29 KB of hermiq-main.js).
+webpackConfig.module.rules.push({
+	test: /\.json$/,
+	include: [path.join(__dirname, 'src', 'manifest.json')],
+	type: 'json',
+	use: [path.join(__dirname, 'scripts', 'webpack', 'strip-json-notes-loader.js')],
+})
+
 webpackConfig.plugins.push(new LibraryStylesheetCopy())
 
 module.exports = withLeanBundles(webpackConfig)

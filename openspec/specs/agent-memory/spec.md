@@ -24,6 +24,7 @@ when the budget is exceeded rather than silently truncating history.
 - WHEN a new memory entry is appended during a run
 - THEN the system MUST persist the new entry
 - AND the system MUST flag the object for a consolidation nudge instead of silently dropping older entries
+- @e2e exclude covered by MemoryServiceTest::testAppendOverBudgetFlagsAndKeepsEntries (phpunit)
 
 ### Requirement: Cross-session recall via OR search
 The system MUST make prior `Session`/`SessionTurn` objects recallable by an agent through OpenRegister's
@@ -34,6 +35,7 @@ existing search and `VectorizationService`, without introducing a separate SQLit
 - WHEN the agent's run loop requests relevant prior context for the current prompt
 - THEN the system MUST query OR search/`VectorizationService` scoped to the requesting tenant's organisation
 - AND the system MUST NOT return `SessionTurn` objects belonging to a different organisation
+- @e2e exclude covered by PHPUnit tests/Unit/Service/MemoryServiceTest.php::testRecallPassesAgentFilterAndSearch (the search runs through OpenRegister's find with the agent filter, the query and the caller's owner filter) and ::testRecallSessionsFailsClosedWithNoAuthenticatedUser (no user, no read); the organisation boundary itself is OpenRegister's multitenancy on that read, which no screen of Hermiq shows (phpunit)
 
 ### Requirement: Per-tenant memory scoping
 The system MUST scope all `Memory`, `UserProfile`, `Session`, and `SessionTurn` objects to the owning
@@ -45,6 +47,7 @@ another tenant's agent memory.
 - WHEN a user belonging only to organisation B requests M via the API
 - THEN the system MUST deny access
 - AND the system MUST NOT leak M's contents in the response
+- @e2e exclude covered by MemoryControllerTest::testMemoryIsRefusedForAForeignPrivateAgent (phpunit)
 
 ### Requirement: Agent self-service memory write tool
 The system MUST expose an MCP tool (`hermiq.rememberMemory`) that lets an agent append a
@@ -55,6 +58,9 @@ acting user's `UserProfile` object), reusing `MemoryService::appendMemoryEntry()
 requirement below).
 
 #### Scenario: An agent remembers a fact about itself
+
+@e2e exclude covered by HermiqToolProviderTest::testRememberMemoryAgentScopeDelegatesToAppendMemoryEntry and MemoryServiceTest::testAppendOverBudgetFlagsAndKeepsEntries (phpunit)
+
 - GIVEN an agent is running inside `ToolLoop` and its `Agent.tools` allowlist includes
   `hermiq.rememberMemory` (or is empty)
 - WHEN the agent calls `hermiq.rememberMemory` with `content` and `scope: agent`
@@ -64,6 +70,9 @@ requirement below).
   object's `charBudget`, without dropping any existing entry
 
 #### Scenario: An agent remembers a fact about the person it serves
+
+@e2e exclude covered by HermiqToolProviderTest::testRememberMemoryUserScopeUsesActingUidNeverCallerSupplied (phpunit)
+
 - GIVEN an agent is running inside `ToolLoop` on behalf of acting user U
 - WHEN the agent calls `hermiq.rememberMemory` with `content` and `scope: user`
 - THEN the system MUST append the entry to U's `UserProfile` object for that agent via
@@ -84,6 +93,7 @@ second search index or vector store for this tool.
   `SessionTurn`s in one combined result
 - AND the system MUST scope every match to the caller's own tenant (organisation), never
   returning another organisation's entries or turns
+- @e2e exclude covered by PHPUnit tests/Unit/Mcp/HermiqToolProviderTest.php::testRecallMemoryMergesEntriesAndSessionTurns (one combined result of memory entries, profile entries and session turns) and tests/Unit/Service/MemoryServiceTest.php::testRecallEntriesReusesSearchSubstrateAndExcludesSoftDeleted (phpunit); the tenant scope is OpenRegister's multitenancy on the read
 
 ### Requirement: Agent self-service memory forget tool (soft delete only)
 The system MUST expose an MCP tool (`hermiq.forgetMemory`) that lets an agent retract one
@@ -102,12 +112,14 @@ throw.
 - THEN the system MUST set that entry's `deletedAt` to the current time
 - AND the entry MUST NOT be removed from the object's stored `entries` array
 - AND subsequent `hermiq.recallMemory` calls MUST NOT return that entry
+- @e2e exclude covered by MemoryServiceTest::testForgetEntrySoftDeletesButKeepsEntryInArray (phpunit)
 
 #### Scenario: An agent tries to forget an id that does not exist
 - GIVEN an agent's `Memory` and `UserProfile` objects contain no entry with id `E`
 - WHEN the agent calls `hermiq.forgetMemory` with `id: E`
 - THEN the system MUST return a structured "not found" result
 - AND the system MUST NOT throw or fail the agent's turn
+- @e2e exclude covered by MemoryServiceTest::testForgetEntryUnknownIdReturnsNotFound (phpunit)
 
 ### Requirement: Memory writes are redacted before persist
 The system MUST apply `RedactionService`'s secret/PII redaction to memory entry text
@@ -123,6 +135,7 @@ memory (and therefore can never enter OpenRegister's append-only AuditTrail) unr
 - THEN the system MUST mask the recognised credential substring before the entry is
   stored
 - AND the surrounding fact text MUST be preserved unmasked
+- @e2e exclude covered by MemoryServiceTest::testAppendRedactsSecretBeforePersist (phpunit)
 
 ### Requirement: Memory tool governance is fully inherited, not reimplemented
 The system MUST NOT introduce a new audit-write mechanism, a new tracing mechanism, or a
@@ -142,6 +155,7 @@ sufficient to deny an agent any of the three memory tools with zero additional c
   for that agent
 - AND `hermiq.recallMemory` MUST remain available if listed (or if the allowlist is
   empty)
+@e2e exclude the offered function list is not visible in a page; covered by ToolLoopTest::testAnAllowlistWithoutTheMemoryWritesOffersOnlyTheRecall (phpunit)
 
 #### Scenario: A memory tool call is captured in the run trace
 - GIVEN a run has a `RunTraceCollector` attached
@@ -149,24 +163,29 @@ sufficient to deny an agent any of the three memory tools with zero additional c
   `hermiq.forgetMemory`
 - THEN the call MUST appear as one `tool`-type step in the run's trace timeline, exactly
   as any other tool call does
+- @e2e exclude covered by FacadeToolInvokerMemoryTraceTest::testAMemoryToolCallIsOneToolStepInTheTrace (phpunit)
 
 ### Requirement: An owner can correct a remembered fact (REQ-MEMEDIT-001)
 
 The system MUST let the owner of an agent replace the text of one memory entry with `PUT /api/agents/{agentId}/memory/entries/{entryId}`. The old entry MUST be kept with `deletedAt` set, and the new text MUST be stored as a new entry. An empty text MUST be refused with HTTP 400.
 
 #### Scenario: An owner corrects a wrong fact
+
 - GIVEN the owner of the agent "Permit helper" on its page, whose memory holds "The permit desk closes at 16:00"
 - WHEN they choose "Correct" on that fact, change it to "The permit desk closes at 17:00" and save
 - THEN the memory list shows "The permit desk closes at 17:00" and no longer shows the old time
+- e2e: `tests/e2e/spec-coverage/memory-correct-and-forget.spec.ts`
 
 ### Requirement: An owner can make an agent forget a fact (REQ-MEMEDIT-002)
 
 The system MUST let the owner of an agent soft-delete one memory entry with `DELETE /api/agents/{agentId}/memory/entries/{entryId}`. A forgotten entry MUST NOT appear in the memory list or in recall. A user who does not own the agent MUST get HTTP 404 and the memory MUST NOT change.
 
 #### Scenario: An owner removes a fact
+
 - GIVEN the owner of "Permit helper" on its memory list
 - WHEN they choose "Forget" on a fact and confirm
 - THEN the fact is gone from the list and the agent no longer recalls it
+- e2e: `tests/e2e/spec-coverage/memory-correct-and-forget.spec.ts`
 
 #### Scenario: Someone else tries to remove a fact
 - GIVEN a user who does not own "Permit helper"
@@ -184,11 +203,13 @@ agent's owner SHALL be able to start it.
 Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: An owner consolidates an over-budget memory
+
 - **GIVEN** an agent whose memory holds 40 facts and is over its character budget
 - **WHEN** its owner chooses "Consolidate" on the Memory page
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
 
 #### Scenario: Someone else cannot consolidate
+
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
 

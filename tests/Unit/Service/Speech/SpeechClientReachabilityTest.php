@@ -25,15 +25,15 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Tests for isReachable(): it really calls /health, briefly, and never throws.
- *
- * @covers \OCA\Hermiq\Service\Speech\SpeechClient
  */
+#[CoversClass(\OCA\Hermiq\Service\Speech\SpeechClient::class)]
 class SpeechClientReachabilityTest extends TestCase {
 
 	/**

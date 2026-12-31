@@ -225,8 +225,7 @@ class ScheduleListService {
 	 * @return bool
 	 */
 	private function matches(array $row, array $filters): bool {
-		$agentId = (string)($filters['agentId'] ?? '');
-		if ($agentId !== '' && $row['agentId'] !== $agentId) {
+		if ($this->matchesAgent(row: $row, filters: $filters) === false) {
 			return false;
 		}
 
@@ -236,6 +235,19 @@ class ScheduleListService {
 
 		return isset($filters['failed']) === false || $row['failed'] === $filters['failed'];
 	}//end matches()
+
+	/**
+	 * Whether a row matches the agent filter, when one is set.
+	 *
+	 * @param array<string, mixed> $row     The schedule row.
+	 * @param array<string, mixed> $filters The list filters.
+	 *
+	 * @return bool
+	 */
+	private function matchesAgent(array $row, array $filters): bool {
+		$agentId = (string)($filters['agentId'] ?? '');
+		return $agentId === '' || $row['agentId'] === $agentId;
+	}//end matchesAgent()
 
 	/**
 	 * Every object of a hermiq schema, page by page, in the caller's scope.

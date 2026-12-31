@@ -44,6 +44,8 @@ use Throwable;
  * Self-scoped course-recommendation read endpoint.
  *
  * @spec openspec/changes/archive/2026-07-16-ai-course-recommendations/tasks.md#task-3-1
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class CourseRecommendationController extends Controller {
 	/**

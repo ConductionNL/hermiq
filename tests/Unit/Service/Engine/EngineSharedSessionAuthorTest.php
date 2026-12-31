@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IUser;
@@ -70,8 +71,8 @@ class EngineSharedSessionAuthorTest extends TestCase {
 		$history->method('storeMessage')->willReturnCallback(
 			static function (...$args) use (&$captured): void {
 				// PHPUnit hands the callback the arguments by position, in the order of
-				// MessageHistoryHandler::storeMessage(): authorId is 6th, the name 7th.
-				$captured = [$args[5] ?? null, $args[6] ?? null];
+				// MessageHistoryHandler::storeMessage(): authorId is 4th, the name 5th.
+				$captured = [$args[3] ?? null, $args[4] ?? null];
 				throw new RuntimeException('stop after the user turn is stored');
 			}
 		);
@@ -100,7 +101,7 @@ class EngineSharedSessionAuthorTest extends TestCase {
 		);
 
 		try {
-			$engine->processMessage(conversationId: 'sess-1', userId: $uid, userMessage: 'Wat staat er over groen?');
+			$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: $uid, userMessage: 'Wat staat er over groen?'));
 		} catch (Throwable) {
 			// The sentinel stops the run once the user turn is stored.
 		}

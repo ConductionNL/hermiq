@@ -28,6 +28,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller;
 use OCA\Hermiq\Controller\ApprovalController;
 use OCA\Hermiq\Kernel\Contracts\ComputerUseServiceInterface;
 use OCA\Hermiq\Service\Approval\ApprovalInbox;
+use OCA\Hermiq\Service\Approval\ApprovalScreen;
 use OCA\Hermiq\Service\Approval\DraftEditRefused;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -185,7 +186,7 @@ class ApprovalControllerTest extends TestCase {
 		$this->inbox->method('isReviewer')->willReturn(true);
 		$service->expects($this->once())->method('approve')->willReturn(['status' => 'approved', 'ran' => false]);
 		$service->expects($this->once())->method('preauthoriseComputerRun')
-			->with($this->isInstanceOf(ObjectEntity::class), 'bob', $this->isInstanceOf(\DateTimeImmutable::class))
+			->with($this->isInstanceOf(ObjectEntity::class), 'bob')
 			->willReturn(['uuid' => 'pre-1', 'expiresAt' => '2026-10-20T10:15:00+00:00']);
 
 		$response = $this->controller($service, $this->session('bob'))->approve('appr-1', ApprovalController::SCOPE_MACHINE_RUN);
@@ -239,7 +240,7 @@ class ApprovalControllerTest extends TestCase {
 	 * @return ApprovalController
 	 */
 	private function screenController(ApprovalService $service, ComputerUseServiceInterface $computer, ?string $uid = 'bob'): ApprovalController {
-		return new ApprovalController($this->createMock(IRequest::class), $service, $this->session($uid), $this->createMock(LoggerInterface::class), $this->inbox, $computer);
+		return new ApprovalController($this->createMock(IRequest::class), $service, $this->session($uid), $this->createMock(LoggerInterface::class), $this->inbox, new ApprovalScreen($computer));
 	}//end screenController()
 
 	/**

@@ -365,6 +365,7 @@ class OrganisationPolicyControllersGoldenTest extends TestCase {
 			['alice', [], 'org-a', 'org-a'],
 			['eve', ['organisation' => 'org-a'], 'org-a', 'REFUSED'],
 			['eve', [], '', ''],
+			['alice', ['organisation' => 'org-b'], 'org-a', 'REFUSED'],
 		];
 		foreach ($cases as [$uid, $params, $active, $read]) {
 			$controller = $this->controller('guardrail', ['user' => $uid, 'params' => $params, 'active' => $active]);

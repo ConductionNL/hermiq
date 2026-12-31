@@ -93,7 +93,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		$this->calls = [];
-		$this->scheduleService = $this->createMock(originalClassName: ScheduleServiceInterface::class);
+		$this->scheduleService = $this->createMock(type: ScheduleServiceInterface::class);
 		$this->scheduleService->method('markEngineTimer')->willReturnCallback(
 			function (ObjectEntity $schedule, string $timerId): void {
 				$this->calls[] = 'mark:' . $timerId;
@@ -104,7 +104,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 				$this->calls[] = 'clear';
 			}
 		);
-		$this->timers = $this->createMock(originalClassName: ScheduleOnceTimer::class);
+		$this->timers = $this->createMock(type: ScheduleOnceTimer::class);
 		$this->timers->method('isAvailable')->willReturn(true);
 		$this->timers->method('cancel')->willReturnCallback(
 			function (string $scheduleUuid, string $reason): int {
@@ -112,7 +112,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 				return 1;
 			}
 		);
-		$this->bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
+		$this->bridge = $this->createMock(type: ScheduleFlowBridge::class);
 		$this->bridge->method('resolveRunAs')->willReturn('alice');
 	}//end setUp()
 
@@ -125,8 +125,8 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		return new ScheduleOnceTimerSync(
 			scheduleService: $this->scheduleService,
 			timers: $this->timers,
-			cadence: new ScheduleCadenceMapper(config: $this->createMock(originalClassName: IConfig::class)),
-			logger: $this->createMock(originalClassName: LoggerInterface::class)
+			cadence: new ScheduleCadenceMapper(config: $this->createMock(type: IConfig::class)),
+			logger: $this->createMock(type: LoggerInterface::class)
 		);
 	}//end sync()
 
@@ -339,7 +339,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 		$this->assertSame(expected: ['armed' => 0, 'kept' => 0, 'rearmed' => 0, 'retired' => 0, 'skipped' => 1, 'failed' => 1], actual: $stats);
 		$this->assertSame(expected: [], actual: $this->calls, message: 'A refused arm leaves the schedule unmarked, on the local tick.');
 
-		$unavailable = $this->createMock(originalClassName: ScheduleOnceTimer::class);
+		$unavailable = $this->createMock(type: ScheduleOnceTimer::class);
 		$unavailable->method('isAvailable')->willReturn(false);
 		$unavailable->expects($this->never())->method('arm');
 		$this->timers = $unavailable;
@@ -358,7 +358,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 */
 	public function testThePassArmsAsTheIdentityTheBridgeResolves(): void {
 		$this->armReturns(timerId: 'timer-1');
-		$bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
+		$bridge = $this->createMock(type: ScheduleFlowBridge::class);
 		$bridge->method('resolveRunAs')->willReturnOnConsecutiveCalls('bob', null);
 
 		$now = new DateTimeImmutable(self::NOW);
@@ -422,7 +422,7 @@ class ScheduleOnceTimerSyncTest extends TestCase {
 	 */
 	public function testThePassSkipsAnExpressibleInterval(): void {
 		$this->timers->expects($this->never())->method('arm');
-		$bridge = $this->createMock(originalClassName: ScheduleFlowBridge::class);
+		$bridge = $this->createMock(type: ScheduleFlowBridge::class);
 		$bridge->expects($this->never())->method('resolveRunAs');
 
 		$expressible = $this->interval(payload: ['intervalMinutes' => 30]);

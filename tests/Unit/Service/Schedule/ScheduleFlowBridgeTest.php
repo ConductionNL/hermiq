@@ -29,6 +29,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Schedule;
 use OCA\Hermiq\Service\Schedule\ScheduleCadenceMapper;
 use OCA\Hermiq\Service\Schedule\ScheduleEngineNextRunSync;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowBridge;
+use OCA\Hermiq\Service\Schedule\ScheduleRunAsResolver;
 use OCA\Hermiq\Service\Schedule\ScheduleFlowPublisher;
 use OCA\Hermiq\Service\Schedule\ScheduleMirrorDefinition;
 use OCA\Hermiq\Service\Schedule\ScheduleOnceTimerSync;
@@ -167,14 +168,14 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->objectService->method('setSchema')->willReturnSelf();
 		$this->scheduleService = $this->createMock(ScheduleService::class);
 		$this->flowMapper = $this->createMock(FlowMapper::class);
-		$this->onceTimers = $this->createMock(originalClassName: ScheduleOnceTimerSync::class);
-		$this->retryTimers = $this->createMock(originalClassName: ScheduleRetryTimerSync::class);
-		$this->engineNextRuns = $this->createMock(originalClassName: ScheduleEngineNextRunSync::class);
+		$this->onceTimers = $this->createMock(type: ScheduleOnceTimerSync::class);
+		$this->retryTimers = $this->createMock(type: ScheduleRetryTimerSync::class);
+		$this->engineNextRuns = $this->createMock(type: ScheduleEngineNextRunSync::class);
 		$this->versionCalls = [];
 		$this->publishFailure = null;
 		$this->flowVersions = $this->createMock(FlowVersionService::class);
 		$this->flowVersions->method('publish')->willReturnCallback(
-			function (Flow $flow, ?string $publishedBy = null): FlowVersion {
+			function (Flow $flow, mixed ...$publishArguments): FlowVersion {
 				$this->versionCalls[] = 'publish';
 				if ($this->publishFailure !== null) {
 					throw $this->publishFailure;
@@ -272,7 +273,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			container: $container,
 			publisher: new ScheduleFlowPublisher(container: $container),
 			definition: new ScheduleMirrorDefinition(),
-			userManager: $this->userManager,
+			runAs: new ScheduleRunAsResolver(objectService: $this->objectService, userManager: $this->userManager),
 			logger: ($this->loggerOverride ?? $this->createMock(LoggerInterface::class)),
 		);
 	}//end bridge()
@@ -391,7 +392,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			$other = 'Europe/Amsterdam';
 		}
 
-		$this->config = $this->createMock(originalClassName: IConfig::class);
+		$this->config = $this->createMock(type: IConfig::class);
 		$this->config->method('getUserValue')->willReturn($other);
 		$this->config->method('getSystemValueString')->willReturn('UTC');
 		$this->engineReadsZones = true;
@@ -424,7 +425,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function testAZoneDriftRedefinesTheMirror(): void {
-		$this->config = $this->createMock(originalClassName: IConfig::class);
+		$this->config = $this->createMock(type: IConfig::class);
 		$this->config->method('getUserValue')->willReturn('Asia/Tokyo');
 		$this->config->method('getSystemValueString')->willReturn('UTC');
 		$this->engineReadsZones = true;
@@ -581,6 +582,43 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->assertSame('openregister.end', $nodes[2]['type']);
 
 	}//end testSyncMirrorsAnEligibleSchedule()
+
+	/**
+	 * A paused schedule is mirrored as a disabled flow named after it, so the
+	 * engine's clock never fires a schedule the owner switched off.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/schedule-engine-delegation/spec.md#requirement-eligible-schedules-delegate-their-clock-to-the-engine
+	 */
+	public function testAPausedScheduleMirrorsAsADisabledFlow(): void {
+		$schedule = $this->schedule(
+			[
+				'kind' => 'cron',
+				'cronExpr' => '0 8 * * *',
+				'name' => 'Paused brief',
+				'agentId' => '',
+				'enabled' => false,
+			]
+		);
+		$this->objectService->method('findAll')->willReturn([$schedule]);
+
+		$inserted = null;
+		$this->flowMapper->method('insert')->willReturnCallback(
+			function (Flow $flow) use (&$inserted): Flow {
+				$inserted = $flow;
+				return $flow;
+			}
+		);
+
+		$this->bridge()->syncAll();
+
+		$this->assertNotNull($inserted, 'A paused schedule is still mirrored.');
+		$this->assertFalse($inserted->getEnabled(), 'The mirror carries the paused state.');
+		$this->assertSame('Schedule mirror: Paused brief', $inserted->getName());
+		$this->assertSame(['maxNodes' => 5, 'maxIterations' => 5], $inserted->getLimits());
+
+	}//end testAPausedScheduleMirrorsAsADisabledFlow()
 
 	/**
 	 * The mirror publishes its flow, and only then writes the marker.
@@ -1073,7 +1111,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(type: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1121,7 +1159,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(type: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1170,7 +1208,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(type: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1355,6 +1393,8 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 * An agent that cannot be read, or that names no actingUser, runs as the owner.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-actinguser-is-unset
 	 */
 	public function testAnUnreadableOrIdentitylessAgentRunsAsTheOwner(): void {
 		$agent = new ObjectEntity();

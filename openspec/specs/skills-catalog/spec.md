@@ -26,12 +26,17 @@ frontmatter fields, the skill body, and any auxiliary files as OR-managed files,
 - THEN the frontmatter fields, body, and auxiliary file MUST all be persisted on the `Skill` object
 - AND the skill's `state` MUST default to `active` with `createdBy` set to the importing user
 
+@e2e exclude covered by SkillServicePackagesTest::testAnImportedPackageIsStoredAsAnActiveSkill (phpunit)
+
 ### Requirement: Bidirectional SkillSerializer round-trip fidelity
 The system MUST provide a `SkillSerializer` that converts a `Skill` object to an agentskills.io file
 package and back, and a round trip (serialize then deserialize) MUST reproduce the original
 frontmatter and body byte-for-byte.
 
 #### Scenario: A skill is exported then re-imported
+
+@e2e exclude covered by SkillSerializerTest::testRoundTripIsByteForByte (phpunit)
+
 - GIVEN an existing `Skill` object with frontmatter and body content
 - WHEN `SkillSerializer` exports it to an agentskills.io package and then re-imports that package
 - THEN the resulting `Skill` object's frontmatter and body MUST be identical to the original
@@ -45,6 +50,8 @@ chosen skill onto a specific agent, making it available to that agent's next run
 - WHEN the user installs that skill onto agent X
 - THEN the system MUST associate the skill with agent X
 - AND agent X's next run MUST have that skill available for use
+
+@e2e exclude covered by SkillServiceTest::testInstallOnAgentSyncsBothDirections (phpunit)
 
 ### Requirement: Detach an installed skill from an agent
 The system MUST let a user remove a previously-installed skill's association with a specific
@@ -85,12 +92,14 @@ change, not this schema change.
 - THEN `ConfigurationService::importFromApp()` MUST re-import the `agentskill` schema
 - AND the imported `Skill` schema MUST expose `githubOwner`, `githubRepo`, and `publishedAt` as optional
   string properties (with `publishedAt` typed `date-time`)
+- @e2e exclude covered by SkillProvenanceSchemaShapeTest::testTheSkillSchemaExposesTheThreeOptionalProvenanceFields (phpunit)
 
 #### Scenario: Existing skills stay valid and unchanged when the fields are added
 - GIVEN a `Skill` object created before this change, with no `githubOwner`/`githubRepo`/`publishedAt`
 - WHEN the schema is re-imported with the three new optional fields
 - THEN the existing `Skill` object MUST remain valid without modification
 - AND its three provenance fields MUST be absent/empty (no backfill, no data transformation)
+- @e2e exclude covered by SkillProvenanceSchemaShapeTest::testAnExistingSkillWithoutProvenanceStaysValidAndIsNotBackfilled (phpunit)
 
 ### Requirement: A dedicated markdown authoring form replaces the generic Skill create/edit dialog
 
@@ -116,6 +125,7 @@ round-trip through the existing persistence path with no schema or backend chang
 - AND the generic schema-driven textarea dialog MUST NOT be shown
 
 #### Scenario: Editing an existing skill opens the same form pre-filled
+@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js 'opens an existing skill with its fields and files' (vitest); the form is a modal over the catalogue page and the case mounts it with the row's skill.
 
 - GIVEN a `Skill` object exists in the catalog
 - WHEN the user triggers edit for that row (the `#form-dialog` slot supplies `item` = the
@@ -133,6 +143,7 @@ Skill payload MUST be merged so schema fields the form does not surface (e.g. `s
 `source`, `installedOn`, `githubOwner`/`githubRepo`/`publishedAt`) survive the write.
 
 #### Scenario: Writing a new skill by hand persists it via the existing path
+@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js 'creates a skill as active, then stores its extra files' (vitest, the typed frontmatter and body go through the existing import path) and SkillServicePackagesTest::testAnImportedPackageIsStoredAsAnActiveSkill (phpunit, the skill is stored active).
 
 - GIVEN the user opens the authoring form in create mode
 - WHEN they type a `name`, a YAML `frontmatter` block, and a markdown `body`, then save
@@ -179,6 +190,9 @@ content).
 
 #### Scenario: A fresh install exposes an installable skill-creator skill
 
+@e2e exclude covered by SeedSkillCreatorTest::testFreshInstallSeedsSkillCreator (phpunit)
+
+
 - GIVEN a Hermiq install/upgrade runs its repair steps
 - WHEN `SeedSkillCreator` runs and no Skill named `skill-creator` yet exists
 - THEN exactly one `agentskill` object named `skill-creator` MUST be created with `state`
@@ -186,6 +200,9 @@ content).
 - AND a user MUST be able to install it onto an agent via the existing install-onto-agent path
 
 #### Scenario: Re-running the seed never duplicates or overwrites
+
+@e2e exclude covered by SeedSkillCreatorTest::testReRunIsIdempotentAndPreservesEdits (phpunit)
+
 
 - GIVEN a `skill-creator` Skill already exists (possibly edited by an admin)
 - WHEN the repair step runs again on a later upgrade
@@ -211,6 +228,8 @@ skills-marketplace delta).
 - THEN the `SkillFormModal` MUST open with the message content pre-filled as the `body`
 - AND the user MUST be able to edit `name`, `description`, `frontmatter`, and `body` before saving
 
+@e2e exclude needs an assistant message that carries a SKILL.md; the modal side is covered by tests/vitest/skill-form-and-github-store.spec.js "opens blank with the given body, offering to paste a package" and "builds the package frontmatter, adding name and description only when missing" (vitest). The button on the message opens it pre-filled: tests/vitest/chat-template-wiring.spec.js "save as skill opens the skill form with the message body" (vitest). That the form saves into quarantine is the skill-form-save test below.
+
 #### Scenario: Saving lands the skill on the review path, not immediately active
 
 - GIVEN the pre-filled authoring modal opened from the chat seam
@@ -218,6 +237,8 @@ skills-marketplace delta).
 - THEN the resulting Skill MUST land `quarantined` (per the skills-marketplace delta) rather
   than immediately `active`
 - AND an agent MUST NOT be able to use it until it is Approved through the existing review gate
+
+@e2e exclude needs an assistant message that carries a SKILL.md; the landing is covered by tests/vitest/skill-form-and-github-store.spec.js "creates a quarantined skill from local source, without a file update when there are none" (vitest), which asserts the save goes through installFromSource with source `local`, and tests/vitest/skill-form-save.spec.js "creates into quarantine and keeps the created skill when the files write answers nothing". The chat side saying the skill waits for approval has no test of its own yet. Approval through the review gate is the skills-marketplace scenarios.
 
 ### Requirement: A person can export a skill to a file (REQ-SPCOV-010)
 

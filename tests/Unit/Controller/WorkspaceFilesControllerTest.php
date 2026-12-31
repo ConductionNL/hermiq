@@ -37,6 +37,8 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -45,13 +47,13 @@ use RuntimeException;
 /**
  * Tests for the chat's Files panel routes.
  *
- * @covers \OCA\Hermiq\Controller\WorkspaceFilesController
- * @uses \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  *
  * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
  */
+#[CoversClass(\OCA\Hermiq\Controller\WorkspaceFilesController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
 final class WorkspaceFilesControllerTest extends TestCase {
 
 	/**

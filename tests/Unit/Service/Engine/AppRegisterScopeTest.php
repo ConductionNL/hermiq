@@ -88,12 +88,19 @@ final class AppRegisterScopeTest extends TestCase {
 		$unsaved->setTitle('Not saved');
 
 		$mapper = $this->createMock(RegisterMapper::class);
-		$mapper->expects(self::once())->method('findAll')->with(null, null, ['application' => 'subsidies'])
-			->willReturn([$titled, 'junk', $unsaved, $slugOnly]);
+		$seenFilters = [];
+		$mapper->expects(self::once())->method('findAll')->willReturnCallback(
+			static function (...$args) use (&$seenFilters, $titled, $unsaved, $slugOnly): array {
+				// `filters` leads the real signature; the standalone stub still puts it third.
+				$seenFilters = ($args['filters'] ?? $args[0] ?? $args[2] ?? []);
+				return [$titled, 'junk', $unsaved, $slugOnly];
+			}
+		);
 
 		self::assertSame(
 			[['id' => 4, 'name' => 'Subsidies'], ['id' => 7, 'name' => 'subsidy-requests']],
 			(new AppRegisterScope(registerMapper: $mapper, logger: new NullLogger()))->registersFor(app: 'subsidies')
 		);
+		self::assertSame(['application' => 'subsidies'], $seenFilters);
 	}//end testOnlySavedRegistersAreScopedByTitleElseSlug()
 }//end class

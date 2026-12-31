@@ -24,15 +24,16 @@ namespace OCA\Hermiq\Tests\Unit\Service\Backup;
 
 use InvalidArgumentException;
 use OCA\Hermiq\Service\Backup\RestorePoint;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A restore point is a backup file or a moment, read from a request.
- *
- * @covers \OCA\Hermiq\Service\Backup\RestorePoint
- * @uses   \OCA\Hermiq\Service\Backup\BackupFiles
  */
+#[CoversClass(\OCA\Hermiq\Service\Backup\RestorePoint::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupFiles::class)]
 final class RestorePointTest extends TestCase {
 
 	/**

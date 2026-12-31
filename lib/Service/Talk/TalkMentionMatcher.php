@@ -117,18 +117,29 @@ class TalkMentionMatcher implements TalkMentionMatcherInterface {
 	 */
 	public function matchesParameters(array $parameters, array $names): bool {
 		foreach ($parameters as $parameter) {
-			if (is_array($parameter) === false) {
-				continue;
-			}
-
-			$parameterName = (string)($parameter['name'] ?? '');
-			foreach ($names as $name) {
-				if ($parameterName !== '' && strcasecmp($parameterName, $name) === 0) {
-					return true;
-				}
+			if (is_array($parameter) === true && $this->nameIn(parameterName: (string)($parameter['name'] ?? ''), names: $names) === true) {
+				return true;
 			}
 		}
 
 		return false;
 	}//end matchesParameters()
+
+	/**
+	 * Whether a parameter name equals one of the names, ignoring case.
+	 *
+	 * @param string $parameterName The mention parameter's name.
+	 * @param array  $names         The names to match.
+	 *
+	 * @return bool
+	 */
+	private function nameIn(string $parameterName, array $names): bool {
+		foreach ($names as $name) {
+			if ($parameterName !== '' && strcasecmp($parameterName, $name) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}//end nameIn()
 }//end class

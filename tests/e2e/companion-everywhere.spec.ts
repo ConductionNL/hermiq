@@ -1,4 +1,4 @@
-/**
+/*!
  * The AI companion, on every page — presence, uniqueness and function.
  *
  * 🔴 This suite exists because the companion vanished from EVERY page and
