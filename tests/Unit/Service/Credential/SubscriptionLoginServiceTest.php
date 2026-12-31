@@ -63,6 +63,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Credential {
 	 */
 	#[CoversClass(SubscriptionLoginService::class)]
 	#[UsesClass(SubscriptionLoginException::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
 	#[UsesClass(RunTokenRequest::class)]
 	final class SubscriptionLoginServiceTest extends TestCase {
 

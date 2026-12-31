@@ -649,8 +649,7 @@ class StageDispatchService implements StageDispatchServiceInterface {
 		}
 
 		try {
-			$broker = BrokerHttpClient::brokerFrom(container: $this->serviceContainer());
-			$response = $broker->request(
+			$response = BrokerHttpClient::brokerFrom(container: $this->serviceContainer())->request(
 				$credentialId,
 				BrokerHttpClient::APP_ID,
 				'GET',

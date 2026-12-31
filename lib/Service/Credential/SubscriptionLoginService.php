@@ -315,6 +315,8 @@ class SubscriptionLoginService {
 	 * @return string The credential id.
 	 *
 	 * @throws SubscriptionLoginException When the broker is not there or refused (503).
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerHttpClient::brokerFrom() is the one typed lookup
+	 *                                        of the OpenRegister broker, a class Hermiq cannot import.
 	 */
 	private function storeInBroker(string $uid, array $provider, #[SensitiveParameter] string $token): string {
 		$this->assertBrokerPresent();
