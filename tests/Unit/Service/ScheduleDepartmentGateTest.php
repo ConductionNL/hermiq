@@ -136,6 +136,8 @@ class ScheduleDepartmentGateTest extends TestCase {
 	 * The off department's agent is held, the other department's agent passes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-a-department-that-is-off-refuses-its-agents-runs
 	 */
 	public function testAnOffDepartmentHoldsOnlyItsOwnAgents(): void {
 		$service = $this->service();
@@ -150,6 +152,8 @@ class ScheduleDepartmentGateTest extends TestCase {
 	 * The organisation kill-switch stops an agent whose department is on.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-the-organisation-kill-switch-wins-over-a-department-that-is-on
 	 */
 	public function testTheKillSwitchWinsOverADepartmentThatIsOn(): void {
 		$this->objects['tenantcontrol'] = [$this->entity(uuid: 't1', data: ['engaged' => true], organisation: 'org-1')];
