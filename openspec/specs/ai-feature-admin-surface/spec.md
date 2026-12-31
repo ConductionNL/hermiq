@@ -80,6 +80,8 @@ The chat about a record MUST offer the enabled prompts the library holds for tha
 - WHEN a user opens the agent chat on a case and picks "Summarise this case"
 - THEN the message box holds the prompt's text and no message has been sent
 
+@e2e exclude covered by tests/vitest/chat-tab-ready-made-prompts.spec.js (vitest): the mounted chat puts the picked prompt in the message box, adds it under what was typed, and sends nothing
+
 #### Scenario: A prompt for another record type is not offered
 
 @e2e exclude Scope filtering is the server's (AssistantPromptLibrary::forScope, unchanged); the client side is asserted in tests/record-chat-prompts.spec.js "a prompt for another record type is not offered: the scope goes to the server, which filters".
@@ -124,6 +126,7 @@ transform actions, `resources :text_transform_actions` with `toggle`, `enable_al
 - **GIVEN** a library reordered by an administrator
 - **WHEN** the surface renders
 - **THEN** the prompts MUST appear in that order, unsorted
+- @e2e exclude covered in part by tests/vitest/chat-tab-ready-made-prompts.spec.js (vitest): the record chat offers the prompts in the order the library returns them, unsorted. Not asserted: the administrator's own library list, which renders in AssistantPromptLibrary.vue
 
 ### Requirement: Disabling every prompt MUST be one recorded act
 
