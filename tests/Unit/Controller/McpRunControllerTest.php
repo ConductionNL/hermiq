@@ -111,6 +111,20 @@ final class McpRunControllerTest extends TestCase {
 	private ?RunToolCallCounter $toolCallCounter = null;
 
 	/**
+	 * Set by a test that asserts on the steps a governed tool call records.
+	 *
+	 * @var RunStepBus|null
+	 */
+	private ?RunStepBus $stepBusOverride = null;
+
+	/**
+	 * The conversation id every valid token is bound to.
+	 *
+	 * @var string
+	 */
+	private string $tokenConversationId = '';
+
+	/**
 	 * The throttler to build the controller with.
 	 *
 	 * @return IThrottler
@@ -154,7 +168,7 @@ final class McpRunControllerTest extends TestCase {
 		$userManager->method('get')->willReturn($user);
 		$userSession = $this->createMock(IUserSession::class);
 
-		return new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $search, $userManager, $userSession, $this->throttlerFor(), $this->createMock(RunStepBus::class), new NullLogger(), $body, $this->toolCallCounter) extends McpRunController {
+		return new class($request, $tokens, $objects, $facade, new ToolGrantResolver(), $toolLoop, $search, $userManager, $userSession, $this->throttlerFor(), ($this->stepBusOverride ?? $this->createMock(RunStepBus::class)), new NullLogger(), $body, $this->toolCallCounter) extends McpRunController {
 			// phpcs:ignore
 			public function __construct(
 				$request,
@@ -191,9 +205,9 @@ final class McpRunControllerTest extends TestCase {
 	private function tokens(string $valid): RunTokenService {
 		$tokens = $this->createMock(RunTokenService::class);
 		$tokens->method('verify')->willReturnCallback(
-			static function (string $token) use ($valid): ?array {
+			function (string $token) use ($valid): ?array {
 				if ($token === $valid) {
-					return ['runId' => 'r', 'agentId' => 'agent-1', 'userId' => 'alice', 'conversationId' => ''];
+					return ['runId' => 'r', 'agentId' => 'agent-1', 'userId' => 'alice', 'conversationId' => $this->tokenConversationId];
 				}
 				return null;
 			}
@@ -589,6 +603,55 @@ final class McpRunControllerTest extends TestCase {
 		$this->assertSame('text', $data['result']['content'][0]['type']);
 
 	}//end testToolsCallGrantedToolDispatchesAndMapsRefusal()
+
+	/**
+	 * A governed tool call is recorded as a step against the conversation its token is bound to,
+	 * so the chat renders it like an in-process call.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/warm-start-and-cli-step-visibility/spec.md#scenario-a-governed-tool-call-appears-as-a-step
+	 */
+	public function testAGovernedToolCallIsRecordedAsAStepOfItsConversation(): void {
+		$this->tokenConversationId = 'conv-1';
+		$bus = $this->createMock(RunStepBus::class);
+		$bus->expects($this->once())->method('record')->with(
+			'conv-1',
+			'openregister_contact_search',
+			$this->anything(),
+			$this->anything(),
+			$this->anything()
+		);
+		$this->stepBusOverride = $bus;
+
+		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade->method('listTools')->willReturn($this->catalog());
+		$objects = $this->createMock(ObjectService::class);
+		$objects->method('find')->willReturn($this->agent());
+
+		$functionInfo = new class {
+			public string $name = 'openregister_contact_search';
+			public function callWithArguments(array $args): string {
+				return '{"results":[]}';
+			}
+		};
+		$toolLoop = $this->createMock(ToolLoop::class);
+		$toolLoop->method('buildFunctionInfos')->willReturn([$functionInfo]);
+		$search = $this->createMock(ToolSearchService::class);
+
+		$controller = $this->controller(
+			'Bearer good',
+			'{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"openregister_contact_search","arguments":{"q":"x"}}}',
+			$this->tokens('good'),
+			$objects,
+			$facade,
+			$toolLoop,
+			$search
+		);
+
+		$data = $controller->handle()->getData();
+		$this->assertArrayNotHasKey('error', $data);
+	}//end testAGovernedToolCallIsRecordedAsAStepOfItsConversation()
 
 	/**
 	 * The agent's tool call cap holds on the CLI runner's MCP path: when the run
