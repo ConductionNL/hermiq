@@ -539,4 +539,33 @@ class AiOversightServiceTest extends TestCase {
     }//end testListForSubjectCountsBeyondTheWindowAndSortsNewestFirst()
 
 
+    /**
+     * Advisory records whose origin app is no longer installed are still listed with their
+     * subject identifiers: the listing reads the stored records and never asks whether the
+     * app that wrote them is still there.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#scenario-the-log-survives-the-origin-apps-removal
+     */
+    public function testRecordsOfAnAppThatIsGoneAreStillListedWithTheirSubject(): void {
+        $orphan = [
+            'sourceType'      => 'advisory',
+            'status'          => 'approved',
+            'advisoryContext' => ['originApp' => 'removed-app', 'subjectType' => 'case', 'subjectId' => 'case-9'],
+        ];
+
+        $this->objectService->method('setRegister')->willReturnSelf();
+        $this->objectService->method('setSchema')->willReturnSelf();
+        $this->objectService->method('searchObjectsPaginated')->willReturn(['results' => [$orphan], 'total' => 1]);
+
+        $page = $this->service->listForSubject(originApp: 'removed-app', subjectId: 'case-9');
+
+        $this->assertSame([$orphan], $page['results']);
+        $this->assertSame('case-9', $page['results'][0]['advisoryContext']['subjectId']);
+        $this->assertSame('case', $page['results'][0]['advisoryContext']['subjectType']);
+
+    }//end testRecordsOfAnAppThatIsGoneAreStillListedWithTheirSubject()
+
+
 }//end class
