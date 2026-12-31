@@ -218,6 +218,26 @@ class BrokerHttpClient implements ClientInterface {
 	}//end brokerContainer()
 
 	/**
+	 * The OpenRegister credential broker, resolved from the given container.
+	 *
+	 * The broker is an OpenRegister class Hermiq cannot import, so callers get it
+	 * here as a plain object instead of each resolving {@see self::BROKER_CLASS}
+	 * themselves. Callers check {@see self::BROKER_CLASS} with class_exists() first.
+	 *
+	 * @param ContainerInterface $container The container that holds the broker.
+	 *
+	 * @return object The broker service.
+	 */
+	public static function brokerFrom(ContainerInterface $container): object {
+		$broker = $container->get(self::BROKER_CLASS);
+		if (is_object($broker) === false) {
+			throw new RuntimeException('Hermiq LLM: the container did not return the OpenRegister credential broker.');
+		}
+
+		return $broker;
+	}//end brokerFrom()
+
+	/**
 	 * The request's path and query as the broker takes them; an empty path is `/`.
 	 *
 	 * @param RequestInterface $request The request.

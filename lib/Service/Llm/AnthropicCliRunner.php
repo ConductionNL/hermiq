@@ -312,7 +312,7 @@ final class AnthropicCliRunner {
 	 */
 	private function brokerToken(string $credentialId, ?string $uid): ?string {
 		try {
-			$broker = $this->serviceContainer()->get(BrokerHttpClient::BROKER_CLASS);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->serviceContainer());
 			return $broker->resolveInjectable($credentialId, BrokerHttpClient::APP_ID, $uid);
 		} catch (Throwable $e) {
 			$this->logger->warning(

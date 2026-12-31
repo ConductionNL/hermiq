@@ -322,7 +322,7 @@ class SubscriptionLoginService {
 		$mintClass = self::MINT_CLASS;
 		$optionsClass = self::MINT_OPTIONS_CLASS;
 		try {
-			$broker = $this->container->get(BrokerHttpClient::BROKER_CLASS);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->container);
 			$saved = $broker->mintCredential(
 				new $mintClass($provider['label'], $provider['credentialProvider'], $uid),
 				new $optionsClass([BrokerHttpClient::APP_ID], $token, 'personal')
