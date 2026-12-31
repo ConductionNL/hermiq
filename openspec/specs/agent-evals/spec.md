@@ -33,6 +33,7 @@ EvalRunServiceTest / EvalScoringServiceTest — no committed Playwright coverage
 - THEN the object is persisted via `createObjectStore('evaldataset', ...)` against
   `register=hermiq, schema=evaldataset`
 - AND it inherits OpenRegister's owner/organisation scoping like every other Hermiq object
+@e2e exclude covered in part by tests/vitest/eval-dataset-form-payload.spec.js (vitest): the form registers the evaldataset type in the hermiq register and saves a named dataset with several cases as one object through the shared store. Not asserted: OpenRegister's owner and organisation scoping, which is its own behaviour
 
 #### Scenario: Case expectation types
 - GIVEN an EvalDataset being authored
@@ -43,6 +44,7 @@ EvalRunServiceTest / EvalScoringServiceTest — no committed Playwright coverage
 - AND WHEN `expectationType` is `rubric`
 - THEN the case MUST carry a non-empty `rubric` string and MAY carry a
   `rubricPassThreshold` (default `0.7`)
+@e2e exclude covered in part by tests/vitest/eval-dataset-form-payload.spec.js (vitest): the form keeps the matching field of each expectation type and drops the others. Not asserted: that the schema refuses a case without it, and the `rubricPassThreshold` default of 0.7, which the form does not set
 
 ### Requirement: An EvalRun executes each case through the agent's real engine path
 The system MUST execute every EvalCase in a triggered EvalRun by calling
