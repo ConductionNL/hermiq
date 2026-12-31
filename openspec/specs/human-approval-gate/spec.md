@@ -392,6 +392,7 @@ identically to approve.
 - **THEN** the `Approval` MUST become `status=denied` with `decidedAt`/`decidedBy`/
   `reason` set and an `AuditTrail` entry recorded
 - **AND** schedule S's gated agent MUST NOT run as a result of this approval
+- @e2e exclude covered by ApprovalServiceTest::testDenyStampsTheDecisionAndAuditsItWithTheReason and ::testDenyTransitionsAndDoesNotRun (phpunit): the Approval becomes denied with decidedBy, decidedAt and reason, one deny entry is audited, and the gated run is never resolved
 
 ### Requirement: An admin SHALL be able to switch AI off for one department
 
@@ -409,6 +410,7 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **WHEN** an admin switches AI off for Sociaal domein and both agents are due to run
 - **THEN** the Sociaal domein agent's run is refused and the refusal is recorded
 - **AND** the Burgerzaken agent's run goes ahead
+- @e2e exclude covered by ScheduleDepartmentGateTest::testAnOffDepartmentHoldsOnlyItsOwnAgents (phpunit): the off department's agent is held and the other department's agent passes; the refusal record is covered by DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns
 
 #### Scenario: The organisation kill-switch wins over a department that is on
 
@@ -416,10 +418,12 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **GIVEN** a department whose AI switch is on
 - **WHEN** an admin engages the organisation-wide kill-switch
 - **THEN** that department's agents do not run either
+- @e2e exclude covered by ScheduleDepartmentGateTest::testTheKillSwitchWinsOverADepartmentThatIsOn (phpunit)
 
 #### Scenario: Only an admin switches a department
 - **WHEN** a user who is not an admin tries to switch a department off
 - **THEN** the system refuses the change and the department's state stays as it was
+- @e2e exclude covered by DepartmentControlControllerTest::testOnlyAnAdminSwitchesADepartment (phpunit)
 
 ### Requirement: An admin SHALL be able to download evidence that AI was off for a department
 
@@ -434,10 +438,12 @@ Rows: `co-disable-dept` (hermiq matrix).
 - **GIVEN** an admin switched Sociaal domein off at 14:00 and one run was refused at 15:10
 - **WHEN** the admin downloads the evidence for Sociaal domein
 - **THEN** the file names the admin, the time 14:00, and the run refused at 15:10
+- @e2e exclude covered in part by DepartmentEvidenceTest::testTheEvidenceListsTheSwitchAndTheRefusedRuns (phpunit): the evidence names the admin, the switch time and the run refused while off; DepartmentControlControllerTest::testTheEvidenceIsADownloadNamedAfterTheDepartment covers the download; the saved file needs a browser
 
 #### Scenario: The department list shows who switched it off
 - **WHEN** an admin opens the approvals page while Sociaal domein is off
 - **THEN** the department shows "off", the person who switched it off, the time, and the count of refused runs
+- @e2e exclude covered in part by DepartmentEvidenceTest::testTheListShowsWhoSwitchedItOffAndTheRefusedCount (phpunit): the list carries the state, who, when and the refused count; the rendering on the approvals page needs a browser
 
 ### Requirement: An agent can ask a person a question with suggested answers (REQ-ASKHOLD-001)
 
