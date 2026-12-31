@@ -47,6 +47,8 @@ use Throwable;
  * Receives intake messages, concludes conversations and carries verdicts.
  *
  * @spec openspec/specs/conversational-intake/spec.md
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class IntakeController extends Controller {
 

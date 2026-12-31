@@ -39,6 +39,8 @@ use OCP\IUserSession;
 
 /**
  * Subscription sign-in for the session user.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SubscriptionLoginController extends Controller {
 

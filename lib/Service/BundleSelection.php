@@ -82,45 +82,16 @@ final class BundleSelection {
 	 */
 	public function offer(array $item, ?string $name): void {
 		$rawName = (string)($item['name'] ?? '');
-		$drop = $this->refusal(rawName: $rawName, name: $name);
-		if ($drop !== null) {
-			$this->dropped[] = $drop;
+		if ($name === null) {
+			($this->reject)($rawName, 'not a valid bundled ' . $this->kind->name . ' name');
+			$this->dropped[] = ['name' => $rawName, 'reason' => 'invalid_name'];
 			return;
 		}
 
-		$this->usedNames[(string)$name] = true;
-		$this->accepted[] = ['name' => (string)$name, 'item' => $item];
-	}//end offer()
-
-	/**
-	 * Why an entry is dropped (logged), or null when it is accepted.
-	 *
-	 * @param string      $rawName The entry's name as given.
-	 * @param string|null $name    Its safe name, or null when not valid.
-	 *
-	 * @return array{name: string, reason: string}|null
-	 */
-	private function refusal(string $rawName, ?string $name): ?array {
-		if ($name === null) {
-			($this->reject)($rawName, 'not a valid bundled ' . $this->kind->name . ' name');
-			return ['name' => $rawName, 'reason' => 'invalid_name'];
-		}
-
-		return $this->capOrDuplicate(rawName: $rawName, name: $name);
-	}//end refusal()
-
-	/**
-	 * The drop of a valid name once the cap is reached or its path is taken (logged), or null.
-	 *
-	 * @param string $rawName The entry's name as given.
-	 * @param string $name    Its safe name.
-	 *
-	 * @return array{name: string, reason: string}|null
-	 */
-	private function capOrDuplicate(string $rawName, string $name): ?array {
 		if (count($this->accepted) >= $this->kind->cap) {
 			($this->reject)($name, 'bundle ' . $this->kind->name . ' cap of ' . $this->kind->cap . ' reached');
-			return ['name' => $name, 'reason' => 'cap_reached'];
+			$this->dropped[] = ['name' => $name, 'reason' => 'cap_reached'];
+			return;
 		}
 
 		// Sanitising a name to a safe path component can map two different
@@ -128,9 +99,11 @@ final class BundleSelection {
 		// first — a dropped item wearing a successful publish. Reported.
 		if (isset($this->usedNames[$name]) === true) {
 			($this->reject)($rawName, $this->kind->name . ' path name "' . $name . '" already taken in this bundle');
-			return ['name' => $rawName, 'reason' => 'duplicate_directory_name'];
+			$this->dropped[] = ['name' => $rawName, 'reason' => 'duplicate_directory_name'];
+			return;
 		}
 
-		return null;
-	}//end capOrDuplicate()
+		$this->usedNames[(string)$name] = true;
+		$this->accepted[] = ['name' => (string)$name, 'item' => $item];
+	}//end offer()
 }//end class

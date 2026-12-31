@@ -147,7 +147,8 @@ class ResearchStarter {
 	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	public function stop(string $handoffId, string $userId): bool {
-		if ($this->ownRun(handoffId: $handoffId, userId: $userId) === null) {
+		$handoff = $this->handoffs->find(handoffId: $handoffId);
+		if (($handoff['kind'] ?? '') !== HandoffService::RESEARCH || $userId === '' || ($handoff['requestedBy'] ?? '') !== $userId) {
 			return false;
 		}
 
@@ -165,31 +166,13 @@ class ResearchStarter {
 	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function show(string $handoffId, string $userId): ?array {
-		$handoff = $this->ownRun(handoffId: $handoffId, userId: $userId);
-		if ($handoff === null) {
+		$handoff = $this->handoffs->find(handoffId: $handoffId);
+		if (($handoff['kind'] ?? '') !== HandoffService::RESEARCH || $userId === '' || ($handoff['requestedBy'] ?? '') !== $userId) {
 			return null;
 		}
 
 		return $this->view(handoffId: $handoffId, handoff: $handoff);
 	}//end show()
-
-	/**
-	 * The research handoff, when it is one and the person started it.
-	 *
-	 * @param string $handoffId The run.
-	 * @param string $userId    The person.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function ownRun(string $handoffId, string $userId): ?array {
-		$handoff = $this->handoffs->find(handoffId: $handoffId);
-		$own     = ($handoff['kind'] ?? '') === HandoffService::RESEARCH && $userId !== '' && ($handoff['requestedBy'] ?? '') === $userId;
-		if ($own === false) {
-			return null;
-		}
-
-		return $handoff;
-	}//end ownRun()
 
 	/**
 	 * What the chat shows of a run. The ledger's page texts stay on the handoff.

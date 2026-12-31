@@ -52,6 +52,8 @@ use Throwable;
  *
  * @spec exclude Standard ADR-042 setup contract adoption — framework wiring for
  *   the shared CnSetupWizard, no per-app behavioural spec of its own.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SetupController extends Controller {
 

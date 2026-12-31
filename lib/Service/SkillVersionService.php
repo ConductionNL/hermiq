@@ -53,6 +53,8 @@ use Throwable;
  * run-audit writers record.
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-skills-have-version-history-diff-and-rollback-mirroring-agent-versioning
+ *
+ * @psalm-api Reached through SkillVersionServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillVersionService implements SkillVersionServiceInterface {
 

@@ -43,6 +43,8 @@ use Throwable;
  * Tenant-scoped run-analytics read endpoint.
  *
  * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#2-controller-route
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AnalyticsController extends Controller {
 	/**

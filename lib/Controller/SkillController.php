@@ -85,6 +85,8 @@ use Throwable;
  *   and exception types the routes return.
  *
  * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#4-controller-routes
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SkillController extends Controller {
 	/**

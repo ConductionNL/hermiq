@@ -83,6 +83,8 @@ use Throwable;
  *   event dispatch) — DI wiring, not logic-bearing coupling.
  *
  * @spec openspec/specs/agent-object-leaf/spec.md#requirement-scoped-run-on-object-endpoint
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentRunController extends Controller {
 

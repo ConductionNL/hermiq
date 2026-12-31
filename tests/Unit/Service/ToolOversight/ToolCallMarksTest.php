@@ -161,4 +161,23 @@ class ToolCallMarksTest extends TestCase {
 		$this->assertSame($rows[2], $shown[2]);
 		$this->assertSame($rows, $this->marks()->overlay(rows: $rows, agent: $this->agent()));
 	}//end testTheActivityShowsTheMark()
+
+	/**
+	 * The stored marks are read by call; entries that are not a mark of a named call are left out.
+	 *
+	 * @return void
+	 */
+	public function testTheStoredMarksAreReadByCall(): void {
+		$first = ['callId' => 'call-17', 'label' => 'misuse', 'reason' => 'r', 'markedBy' => 'operator-anna', 'markedAt' => '2026-11-13T10:00:00+00:00'];
+		$second = ['callId' => 'call-18', 'label' => 'misuse', 'reason' => 's', 'markedBy' => 'operator-anna', 'markedAt' => '2026-11-13T11:00:00+00:00'];
+
+		$marks = $this->marks()->marksOf(agent: $this->agent(marks: [$first, 'not a mark', ['callId' => ''], $second]));
+
+		$this->assertSame(expected: ['call-17' => $first, 'call-18' => $second], actual: $marks);
+		$this->assertSame(expected: [], actual: $this->marks()->marksOf(agent: $this->agent()));
+
+		$agent = $this->agent();
+		$agent->setObject(['toolCallMarks' => 'broken']);
+		$this->assertSame(expected: [], actual: $this->marks()->marksOf(agent: $agent));
+	}//end testTheStoredMarksAreReadByCall()
 }//end class

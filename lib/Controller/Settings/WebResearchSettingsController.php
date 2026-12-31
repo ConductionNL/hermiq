@@ -47,6 +47,8 @@ use Throwable;
  * Read + patch the Hermiq web-research configuration.
  *
  * @spec openspec/specs/web-research-tool/spec.md#requirement-pluggable-admin-configured-search-backend
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class WebResearchSettingsController extends Controller {
 	/**

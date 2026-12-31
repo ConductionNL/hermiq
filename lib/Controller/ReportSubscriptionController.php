@@ -42,6 +42,8 @@ use Throwable;
  * The session user's report subscriptions.
  *
  * @spec openspec/changes/archive/2026-11-20-reports-on-a-schedule/tasks.md#1.2
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ReportSubscriptionController extends Controller {
 

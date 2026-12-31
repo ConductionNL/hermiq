@@ -49,6 +49,8 @@ use Throwable;
  * List, approve and reject the curator's skill merge proposals.
  *
  * @spec openspec/specs/skills-marketplace/spec.md#requirement-the-curator-shall-propose-merging-duplicate-skills
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SkillMergeController extends Controller {
 

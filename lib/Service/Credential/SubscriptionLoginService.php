@@ -108,14 +108,27 @@ class SubscriptionLoginService {
 	/**
 	 * OpenRegister's mint value objects, named by class-string like the broker.
 	 *
+	 * The Kernel contract names come first, as the broker's `mintCredential()` type-hints them; the
+	 * names under `Service\Credential` are the fallback for an OpenRegister from before the move.
+	 *
 	 * @var string
 	 */
-	private const MINT_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMint';
+	private const MINT_CLASS = 'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\CredentialMint';
 
 	/**
 	 * @var string
 	 */
-	private const MINT_OPTIONS_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMintOptions';
+	private const MINT_OPTIONS_CLASS = 'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\CredentialMintOptions';
+
+	/**
+	 * @var string
+	 */
+	private const LEGACY_MINT_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMint';
+
+	/**
+	 * @var string
+	 */
+	private const LEGACY_MINT_OPTIONS_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMintOptions';
 
 	/**
 	 * The AppAPI timeout of a call that waits on the CLI: the sign-in URL, or the
@@ -315,14 +328,16 @@ class SubscriptionLoginService {
 	 * @return string The credential id.
 	 *
 	 * @throws SubscriptionLoginException When the broker is not there or refused (503).
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerHttpClient::brokerFrom() is the one typed lookup
+	 *                                        of the OpenRegister broker, a class Hermiq cannot import.
 	 */
 	private function storeInBroker(string $uid, array $provider, #[SensitiveParameter] string $token): string {
 		$this->assertBrokerPresent();
 
-		$mintClass = self::MINT_CLASS;
-		$optionsClass = self::MINT_OPTIONS_CLASS;
+		$mintClass = $this->resolveMintClass(kernelName: self::MINT_CLASS, legacyName: self::LEGACY_MINT_CLASS);
+		$optionsClass = $this->resolveMintClass(kernelName: self::MINT_OPTIONS_CLASS, legacyName: self::LEGACY_MINT_OPTIONS_CLASS);
 		try {
-			$broker = $this->container->get(BrokerHttpClient::BROKER_CLASS);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->container);
 			$saved = $broker->mintCredential(
 				new $mintClass($provider['label'], $provider['credentialProvider'], $uid),
 				new $optionsClass([BrokerHttpClient::APP_ID], $token, 'personal')
@@ -342,6 +357,22 @@ class SubscriptionLoginService {
 	}//end storeInBroker()
 
 	/**
+	 * The mint class the installed OpenRegister has: the Kernel name, else the legacy one.
+	 *
+	 * @param string $kernelName The class-string under the Kernel contracts.
+	 * @param string $legacyName The class-string under Service\Credential.
+	 *
+	 * @return string|null The class that exists, or null when OpenRegister has neither.
+	 */
+	private function resolveMintClass(string $kernelName, string $legacyName): ?string {
+		return match (true) {
+			class_exists($kernelName) => $kernelName,
+			class_exists($legacyName) => $legacyName,
+			default => null,
+		};
+	}//end resolveMintClass()
+
+	/**
 	 * Refuse to store a token when OpenRegister's credential broker classes are absent.
 	 *
 	 * @return void
@@ -350,8 +381,8 @@ class SubscriptionLoginService {
 	 */
 	private function assertBrokerPresent(): void {
 		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false
-			|| class_exists(self::MINT_CLASS) === false
-			|| class_exists(self::MINT_OPTIONS_CLASS) === false
+			|| $this->resolveMintClass(kernelName: self::MINT_CLASS, legacyName: self::LEGACY_MINT_CLASS) === null
+			|| $this->resolveMintClass(kernelName: self::MINT_OPTIONS_CLASS, legacyName: self::LEGACY_MINT_OPTIONS_CLASS) === null
 		) {
 			throw new SubscriptionLoginException(
 				'The sign-in worked, but OpenRegister\'s credential broker is not available to store it.',
