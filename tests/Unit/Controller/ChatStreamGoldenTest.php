@@ -304,6 +304,8 @@ class ChatStreamGoldenTest extends TestCase {
 	 * and the final frame carries the whole answer.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#scenario-the-answer-grows-while-it-is-written
 	 */
 	public function testStreamedTokensArriveInOrderBeforeFinal(): void {
 		$this->random = new Randomizer(new Mt19937(7));
