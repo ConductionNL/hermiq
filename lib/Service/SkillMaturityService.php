@@ -562,14 +562,12 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 		$learningsEntry = $this->levelEntry(evidence: $evidence, key: 'l6');
 
 		// A count that is not numeric is 0; a numeric string or float is cut to its whole part.
-		$rawCount = ($learningsEntry['learningsCount'] ?? 0);
 		$count = 0;
-		if (is_numeric($rawCount) === true) {
-			$count = (int)$rawCount;
+		if (is_numeric($learningsEntry['learningsCount'] ?? null) === true) {
+			$count = (int)$learningsEntry['learningsCount'];
 		}
 
-		$consolidated = ($this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
-		$passed = ($count > 0 && $consolidated === true);
+		$passed = ($count > 0 && $this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
 
 		// Learnings exist but none were consolidated, or there is no learnings activity.
 		$missing = ['no learnings activity', 'learnings not consolidated'][(int)($count > 0)];
