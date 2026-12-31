@@ -180,6 +180,7 @@ readable when the origin app is not installed.
 
 - **GIVEN** advisory records whose `originApp` is no longer installed
 - **THEN** the oversight log still renders them with their subject identifiers
+- @e2e exclude partly covered by AiOversightServiceTest::testARecordOfAnAppThatIsGoneIsStillListedWithItsSubject (phpunit; the subject listing returns a record of an app that is gone with its subject type and id). That the oversight page draws them is the front end's rendering and is not asserted here
 
 ### Requirement: An oversight holder downloads a subject's records
 

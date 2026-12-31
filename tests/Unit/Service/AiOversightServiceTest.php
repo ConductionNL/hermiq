@@ -418,6 +418,37 @@ class AiOversightServiceTest extends TestCase {
 
 
     /**
+     * A record whose origin app is no longer installed is still listed, with the
+     * identifiers of its subject: the listing reads the stored record and asks
+     * nothing of the app that wrote it.
+     *
+     * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#scenario-the-log-survives-the-origin-apps-removal
+     */
+    public function testARecordOfAnAppThatIsGoneIsStillListedWithItsSubject(): void {
+        $kept = [
+            'sourceType'      => 'advisory',
+            'status'          => 'approved',
+            'decidedAt'       => '2026-08-22T10:25:00+00:00',
+            'advisoryContext' => ['originApp' => 'removed-app', 'subjectType' => 'case', 'subjectId' => 'Z-2026-0042'],
+        ];
+
+        $this->objectService->method('setRegister')->willReturnSelf();
+        $this->objectService->method('setSchema')->willReturnSelf();
+        $this->objectService->method('searchObjectsPaginated')->willReturn(['results' => [$kept], 'total' => 1]);
+
+        $page = $this->service->listForSubject(originApp: 'removed-app', subjectId: 'Z-2026-0042');
+
+        $this->assertSame(1, $page['total']);
+        $this->assertSame('case', $page['results'][0]['advisoryContext']['subjectType']);
+        $this->assertSame('Z-2026-0042', $page['results'][0]['advisoryContext']['subjectId']);
+        $this->assertSame('removed-app', $page['results'][0]['advisoryContext']['originApp']);
+
+    }//end testARecordOfAnAppThatIsGoneIsStillListedWithItsSubject()
+
+
+    /**
      * Records stored under the origin app's former id are found too, newest
      * first across both ids, and rows of another app are still dropped.
      *
