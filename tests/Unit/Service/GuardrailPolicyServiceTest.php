@@ -724,4 +724,24 @@ class GuardrailPolicyServiceTest extends TestCase {
 		$this->expectException(exception: \InvalidArgumentException::class);
 		$this->service()->upsertForOrganisation(organisation: 'org-a', payload: ['packageAllowlist' => 'pip:csvkit']);
 	}//end testThePackageAllowlistIsSavedReadLenientlyAndKept()
+
+	/**
+	 * describe() answers a stored policy's own values, so a disabled policy
+	 * reads as disabled instead of falling back to the instance default.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
+	 */
+	public function testDescribeAnswersThePolicysOwnValues(): void {
+		$service = $this->service([]);
+
+		$own = $service->describe(policy: $this->policy(uuid: 'p-1', organisation: 'org-1', enabled: false));
+		$this->assertSame('p-1', $own['id']);
+		$this->assertSame('org-1', $own['organisation']);
+		$this->assertSame('organisation', $own['source']);
+		$this->assertFalse($own['enabled']);
+
+		$this->assertSame('instance', $service->describe(policy: $this->policy(uuid: 'p-2', organisation: ''))['source']);
+	}//end testDescribeAnswersThePolicysOwnValues()
 }//end class

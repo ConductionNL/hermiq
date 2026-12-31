@@ -192,6 +192,43 @@ class GuardrailPolicyController extends Controller {
 	}//end index()
 
 	/**
+	 * One GuardrailPolicy by UUID, for the page that edits it. Read like a
+	 * write: only an organisation owner or an instance admin who may
+	 * administer the policy's organisation sees it; anyone else reads the
+	 * refusal's message.
+	 *
+	 * @param string $policyId The GuardrailPolicy object UUID.
+	 *
+	 * @return JSONResponse The policy, or an error status.
+	 *
+	 * @NoAdminRequired
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
+	 */
+	public function show(string $policyId): JSONResponse {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
+		}
+
+		$existing = $this->guardrailPolicy->findById(uuid: $policyId);
+		if ($existing === null) {
+			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
+		}
+
+		$organisation = (string)($existing->getOrganisation() ?? '');
+		if ($this->policyGate()->mayAdminister(organisation: $organisation, user: $user) === false) {
+			return new JSONResponse(
+				['error' => 'Forbidden', 'message' => 'Guardrail policy administration is available to organisation owners and instance admins.'],
+				Http::STATUS_FORBIDDEN
+			);
+		}
+
+		return new JSONResponse(['policy' => $this->guardrailPolicy->describe(policy: $existing)]);
+	}//end show()
+
+	/**
 	 * Create (or upsert) the GuardrailPolicy for an organisation. Admin/owner-gated;
 	 * an empty/omitted `organisation` targets the instance-wide default and is
 	 * admitted ONLY for an instance admin.
