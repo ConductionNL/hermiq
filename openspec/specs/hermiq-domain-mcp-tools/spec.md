@@ -36,6 +36,8 @@ tenant-scoped skill catalog via the existing `SkillService` read path.
 - **THEN** the system MUST return that skill
 - **AND** MUST NOT return skills belonging to a different tenant
 
+@e2e exclude covered by tests/Unit/Service/Mcp/DomainToolsTest.php::testSearchSkillsMatchesEveryWordInNameOrDescription (phpunit): the tool returns the skill whose name or description holds every word of the query and leaves out the one that does not; removing the word match fails it. The tenant half is not asserted here: the tool only filters what `SkillServiceInterface::listSkills()` returns, and that read is scoped to the tenant by OpenRegister.
+
 ### Requirement: No domain tool starts an agent run
 The system MUST NOT expose an MCP tool that starts an agent run. The domain tools over Hermiq's own objects (`hermiq.listAgents`, `hermiq.getAgentStatus`, `hermiq.listPendingApprovals`, `hermiq.searchSkills`) MUST all be read-only, each with `readOnlyHint: true` and `scope: 'read'`. A run by hand stays a human action on the Run now button, because an agent able to run agents could re-enter itself and spend the organisation's budget unattended.
 
