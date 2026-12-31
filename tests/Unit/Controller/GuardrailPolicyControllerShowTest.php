@@ -92,6 +92,24 @@ class GuardrailPolicyControllerShowTest extends TestCase {
 		return $entity;
 	}//end entity()
 
+	public function testTheListShowsADisabledPolicyWithItsOwnValues(): void {
+		$entity = $this->entity(organisation: 'org-a');
+		$entity->setObject(['inputFilters' => ['piiAction' => 'block'], 'enabled' => false]);
+		$policy = $this->createMock(GuardrailPolicyService::class);
+		$policy->method('listAll')->willReturn([$entity]);
+		$policy->expects($this->never())->method('effectivePolicyFor');
+
+		$response = $this->controller(policy: $policy, isAdmin: true)->index();
+
+		$this->assertSame(200, $response->getStatus());
+		$row = $response->getData()['policies'][0];
+		$this->assertSame('p-1', $row['id']);
+		$this->assertSame('org-a', $row['organisation']);
+		$this->assertSame('organisation', $row['source']);
+		$this->assertFalse($row['enabled']);
+		$this->assertSame('block', $row['inputFilters']['piiAction']);
+	}//end testTheListShowsADisabledPolicyWithItsOwnValues()
+
 	/**
 	 * The controller for a signed-in caller.
 	 *

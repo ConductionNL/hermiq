@@ -43,11 +43,27 @@ class GuardrailPolicyFormPayloadTest extends TestCase {
 		);
 	}//end testFlatFieldsFoldIntoTheNestedFilters()
 
-	public function testANestedValueWinsOverItsFlatField(): void {
+	public function testAFlatFieldWinsOverItsNestedValue(): void {
 		$payload = (new GuardrailPolicyFormPayload())->nested(['inputFilters' => ['piiAction' => 'block'], 'inputPiiAction' => 'off']);
 
-		$this->assertSame(['inputFilters' => ['piiAction' => 'block']], $payload);
-	}//end testANestedValueWinsOverItsFlatField()
+		$this->assertSame(['inputFilters' => ['piiAction' => 'off']], $payload);
+	}//end testAFlatFieldWinsOverItsNestedValue()
+
+	public function testAFormSaveKeepsTheEditsOverTheLoadedFilters(): void {
+		// The form page PUTs the record it loaded, nested filters included, with the edited flat fields.
+		$loaded = [
+			'enabled' => true,
+			'inputFilters' => ['piiAction' => 'off', 'promptInjectionAction' => 'off', 'secretsAction' => 'redact'],
+			'outputFilters' => ['piiAction' => 'off'],
+		];
+		$form = $loaded + ['inputPiiAction' => 'redact', 'promptInjectionAction' => 'block', 'outputPiiAction' => 'block'];
+
+		$payload = (new GuardrailPolicyFormPayload())->nested($form);
+
+		$this->assertSame(['piiAction' => 'redact', 'promptInjectionAction' => 'block', 'secretsAction' => 'redact'], $payload['inputFilters']);
+		$this->assertSame(['piiAction' => 'block'], $payload['outputFilters']);
+		$this->assertArrayNotHasKey('inputPiiAction', $payload);
+	}//end testAFormSaveKeepsTheEditsOverTheLoadedFilters()
 
 	public function testAPayloadWithoutFlatFieldsIsUnchanged(): void {
 		$payload = ['inputFilters' => ['piiAction' => 'redact'], 'toolPolicy' => []];

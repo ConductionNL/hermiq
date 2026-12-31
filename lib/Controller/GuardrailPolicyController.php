@@ -181,13 +181,10 @@ class GuardrailPolicyController extends Controller {
 		try {
 			$visible = $this->policyGate()->visiblePolicies(user: $user, listAll: fn (): array => $this->guardrailPolicy->listAll());
 
-			$shaped = array_map(
-				function (ObjectEntity $policy) {
-					$organisation = (string)($policy->getOrganisation() ?? '');
-					return $this->guardrailPolicy->effectivePolicyFor(organisation: $organisation);
-				},
-				$visible
-			);
+			// Each stored policy with its own values, disabled ones included, so the
+			// list can show and reopen a policy an administrator switched off.
+			$reader = new GuardrailPolicyReader();
+			$shaped = array_map(fn (ObjectEntity $policy): array => $reader->describe(policy: $policy), $visible);
 
 			return new JSONResponse(['policies' => $shaped]);
 		} catch (Throwable $e) {
@@ -294,7 +291,7 @@ class GuardrailPolicyController extends Controller {
 
 		$organisation = (string)($existing->getOrganisation() ?? '');
 		if ($this->policyGate()->mayAdminister(organisation: $organisation, user: $user) === false) {
-			return new JSONResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['error' => 'Forbidden', 'message' => self::REFUSAL], Http::STATUS_FORBIDDEN);
 		}
 
 		try {

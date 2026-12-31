@@ -29,8 +29,9 @@ namespace OCA\Hermiq\Controller;
  * nested objects. This maps between the two: `inputPiiAction`,
  * `promptInjectionAction` and `outputPiiAction` on one side,
  * `inputFilters.piiAction`, `inputFilters.promptInjectionAction` and
- * `outputFilters.piiAction` on the other. A payload that already sends the
- * nested objects keeps them as they are.
+ * `outputFilters.piiAction` on the other. A flat key wins over its nested
+ * twin: the form page sends the record it loaded back with the user's edits,
+ * so the nested objects it carries are the values from before the edit.
  *
  * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
  */
@@ -59,11 +60,8 @@ class GuardrailPolicyFormPayload {
 				continue;
 			}
 
-			$filters = (array)($payload[$group] ?? []);
-			if (array_key_exists($key, $filters) === false) {
-				$filters[$key] = $payload[$flat];
-			}
-
+			$filters         = (array)($payload[$group] ?? []);
+			$filters[$key]   = $payload[$flat];
 			$payload[$group] = $filters;
 			unset($payload[$flat]);
 		}
