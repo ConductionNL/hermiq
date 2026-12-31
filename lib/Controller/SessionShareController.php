@@ -39,6 +39,8 @@ use OCP\IUserSession;
  * List, add and remove the read-only shares of a session; the owner check is in the service.
  *
  * @spec openspec/changes/chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SessionShareController extends Controller {
 

@@ -15,6 +15,7 @@ entry MUST name a real property of that schema.
 - WHEN `SchemaDerivedToolProvider` builds the catalog for app id `hermiq`
 - THEN it MUST emit `hermiq.agent.search`, `hermiq.agent.get`, `hermiq.schedule.search`, `hermiq.schedule.get`, `hermiq.session.search` and `hermiq.session.get`
 - AND every emitted descriptor MUST carry `readOnlyHint: true` and `scope: 'read'`
+- @e2e exclude covered in part by McpReadOnlySurfaceTest::testExactlyThreeSchemasAreOnTheSurface and McpReadOnlySurfaceTest::testOnlyReadVerbsAreDeclared (phpunit), which pin the declarations the catalog is derived from: exactly Agent, Schedule and Session, with search and get only, each read scope and readOnlyHint; the tool ids themselves are built by OpenRegister's SchemaDerivedToolProvider, which this app's tests do not run
 
 #### Scenario: Declared search filters are real schema properties
 - GIVEN the `Schedule` declaration lists `filters: [enabled, agentId, lastStatus, kind]`

@@ -181,6 +181,41 @@ class AiOversightServiceTest extends TestCase {
 
 
     /**
+     * A reported confidence of 0.0 stays 0.0, and a null response time stays null.
+     *
+     * @return void
+     */
+    public function testReportedZeroConfidenceStaysZero(): void {
+        $captured = null;
+        $this->expectSave($captured);
+
+        $this->service->record($this->record(['confidence' => 0.0, 'responseTimeMs' => null]));
+
+        $this->assertSame(0.0, $captured['advisoryContext']['confidence']);
+        $this->assertNull($captured['advisoryContext']['responseTimeMs']);
+
+    }//end testReportedZeroConfidenceStaysZero()
+
+    /**
+     * A record without the two numbers carries null for both, not zero.
+     *
+     * @return void
+     */
+    public function testAbsentNumbersAreNull(): void {
+        $captured = null;
+        $this->expectSave($captured);
+        $withoutNumbers = $this->record();
+        unset($withoutNumbers['confidence'], $withoutNumbers['responseTimeMs']);
+
+        $this->service->record($withoutNumbers);
+
+        $this->assertNull($captured['advisoryContext']['confidence']);
+        $this->assertNull($captured['advisoryContext']['responseTimeMs']);
+
+    }//end testAbsentNumbersAreNull()
+
+
+    /**
      * The origin app's subject is carried verbatim, not resolved.
      *
      * Hermiq must never need another app's register to render its own audit
@@ -387,6 +422,8 @@ class AiOversightServiceTest extends TestCase {
      * first across both ids, and rows of another app are still dropped.
      *
      * @return void
+     *
+     * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
      */
     public function testListForSubjectIncludesRecordsUnderTheFormerAppId(): void {
         $old   = [

@@ -42,6 +42,8 @@ use Throwable;
  * Clears an agent's cached answers, for its owner only.
  *
  * @spec openspec/changes/models-prompt-and-answer-cache/specs/answer-cache/spec.md#requirement-cached-answers-can-be-cleared-and-expire-req-acache-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentAnswerCacheController extends Controller {
 

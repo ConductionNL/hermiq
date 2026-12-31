@@ -79,6 +79,7 @@ class SessionReadAccess {
 						'limit' => SessionSchemas::MAX_CONVERSATION_SCAN,
 					]
 				);
+
 			foreach ($found as $session) {
 				if (($session instanceof ObjectEntity) === true
 					&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === true
@@ -88,13 +89,7 @@ class SessionReadAccess {
 			}
 		}
 
-		$sessions = array_values($sessions);
-		usort(
-			$sessions,
-			static fn (ObjectEntity $a, ObjectEntity $b): int => ($b->getUpdated()?->getTimestamp() ?? 0) <=> ($a->getUpdated()?->getTimestamp() ?? 0)
-		);
-
-		return $sessions;
+		return (new SessionsNewestFirst())->sort(sessions: $sessions);
 	}//end listReadable()
 
 	/**

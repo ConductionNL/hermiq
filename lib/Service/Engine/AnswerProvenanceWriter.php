@@ -36,6 +36,8 @@ use OCP\IL10N;
  * Plain-language sentences from a provenance record.
  *
  * @spec openspec/specs/answer-transparency/spec.md#requirement-a-person-can-read-how-an-answer-came-about-in-plain-language-req-atrn-002
+ *
+ * @psalm-api Reached through AnswerProvenanceWriterInterface, so psalm sees no caller of its public methods.
  */
 class AnswerProvenanceWriter implements AnswerProvenanceWriterInterface {
 

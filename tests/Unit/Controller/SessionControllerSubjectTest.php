@@ -48,8 +48,10 @@ use ReflectionMethod;
  *
  * @spec openspec/changes/session-about-a-subject/specs/session-surface/spec.md#requirement-the-session-list-can-be-narrowed-to-one-record
  */
-#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionReadAccess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSharedViews::class)]
+#[CoversClass(\OCA\Hermiq\Controller\SessionController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionsNewestFirst::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionCollaborators::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
 #[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]

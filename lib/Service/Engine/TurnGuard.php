@@ -86,12 +86,12 @@ class TurnGuard {
 			throw new TurnStoppedException($this->stopReason);
 		}
 
-		if ($this->agentStillOn !== null && ($this->agentStillOn)() === false) {
+		if ($this->switchedOff() === true) {
 			$this->stopReason = self::SWITCHED_OFF;
 			return $this->stopReason;
 		}
 
-		if ($this->limitReached() === true) {
+		if ($this->maxToolCalls !== null && $this->calls >= $this->maxToolCalls) {
 			$this->stopReason = self::LIMIT_REACHED;
 			return $this->stopReason;
 		}
@@ -101,13 +101,15 @@ class TurnGuard {
 	}//end admit()
 
 	/**
-	 * Whether the turn has used up its tool-call limit.
+	 * Whether the agent was switched off since the turn began.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-a-run-in-progress-stops-when-its-agent-is-switched-off-req-agoff-003
 	 */
-	private function limitReached(): bool {
-		return $this->maxToolCalls !== null && $this->calls >= $this->maxToolCalls;
-	}//end limitReached()
+	protected function switchedOff(): bool {
+		return $this->agentStillOn !== null && ($this->agentStillOn)() === false;
+	}//end switchedOff()
 
 	/**
 	 * End the turn on purpose: the next tool call is refused and the turn closes.

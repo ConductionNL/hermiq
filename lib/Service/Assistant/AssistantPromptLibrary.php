@@ -56,6 +56,8 @@ use Throwable;
  * Reads, administers and switches off the assistant's prompt library.
  *
  * @spec openspec/specs/ai-feature-admin-surface/spec.md#requirement-the-prompts-the-assistant-offers-must-be-administered-objects
+ *
+ * @psalm-api Reached through AssistantPromptLibraryInterface, so psalm sees no caller of its public methods.
  */
 class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 

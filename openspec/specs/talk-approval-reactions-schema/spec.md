@@ -35,6 +35,8 @@ conditional (`if`/`then`/`allOf`) block.
 
 #### Scenario: The message binding is filterable
 
+@e2e exclude covered by tests/Unit/Settings/TalkApprovalRegisterShapeTest.php::testAnApprovalRecordsWhereItWasPosted (phpunit), which asserts talkMessageId is a top-level string property of the schema, the shape a filter needs
+
 - **WHEN** approvals are queried with a filter on `talkMessageId` equal to a stored value
 - **THEN** the approval carrying that message MUST be returned
 

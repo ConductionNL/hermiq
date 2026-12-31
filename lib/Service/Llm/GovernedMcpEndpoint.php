@@ -59,6 +59,8 @@ use OCP\IURLGenerator;
  * endpoint.
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-agent-internet-access-is-governed-at-two-layers-by-one-allowed-url-policy
+ *
+ * @psalm-api Reached through GovernedMcpEndpointInterface, so psalm sees no caller of its public methods.
  */
 class GovernedMcpEndpoint implements GovernedMcpEndpointInterface {
 
@@ -154,29 +156,16 @@ class GovernedMcpEndpoint implements GovernedMcpEndpointInterface {
 			return '';
 		}
 
-		return strtolower((string)$parts['host']) . ':' . $this->portOf(parts: $parts);
-
-	}//end authority()
-
-	/**
-	 * The port of a parsed URL: the explicit one, else 443 for https and 80 otherwise.
-	 *
-	 * @param array $parts The parse_url() result.
-	 *
-	 * @return int
-	 */
-	private function portOf(array $parts): int {
 		$port = (int)($parts['port'] ?? 0);
-		if ($port !== 0) {
-			return $port;
+		if ($port === 0) {
+			$port = 80;
+			if (strtolower((string)($parts['scheme'] ?? 'http')) === 'https') {
+				$port = 443;
+			}
 		}
 
-		if (strtolower((string)($parts['scheme'] ?? 'http')) === 'https') {
-			return 443;
-		}
-
-		return 80;
-	}//end portOf()
+		return strtolower((string)$parts['host']) . ':' . $port;
+	}//end authority()
 
 	/**
 	 * Whether `host:port` IS the governed MCP endpoint.

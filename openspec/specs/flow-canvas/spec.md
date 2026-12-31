@@ -22,6 +22,7 @@ A node with no `type` MUST be called out as a warning rather than drawn as an or
 - **WHEN** the canvas renders it
 - **THEN** every card MUST show that node's step name
 - **AND** the phrase "No step type" MUST appear nowhere on the canvas
+- e2e: `tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts`
 
 ### Requirement: A connection shows only its own title
 
@@ -251,6 +252,7 @@ an arrowhead did not ask for it back.
 - **GIVEN** a focused connection label
 - **WHEN** the arrow keys are pressed
 - **THEN** it MUST move along its line, without a pointer
+- e2e: `tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts`
 
 <!--
 ⚠️ THESE TWO STAND-DOWNS WERE FALSE FOR AS LONG AS THEY EXISTED.
@@ -270,6 +272,7 @@ name a file, nobody can check that the other place exists. Both now name one.
 - **WHEN** the canvas renders it
 - **THEN** no label control MUST be drawn for it
 - **AND** an empty chip MUST NOT appear in its place
+- e2e: `tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts`
 
 ### Requirement: A flow MUST have a trigger and an end
 
@@ -294,12 +297,14 @@ finish in success or in error — both are deliberate ends.
 - **WHEN** its Flow tab is opened
 - **THEN** an error banner MUST name the missing trigger
 - **AND** saving MUST still be possible
+- e2e: `tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts`
 
 #### Scenario: An empty flow is not nagged
 - **GIVEN** a flow with no nodes at all
 - **WHEN** its Flow tab is opened
 - **THEN** no missing-ends banner MUST be shown, because a blank canvas is
   missing both by definition and the author can see that
+- e2e: `tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts`
 
 The provider's icon is not decoration. The catalogue mixes types from
 OpenRegister, openconnector and hermiq, and which app a node comes from decides

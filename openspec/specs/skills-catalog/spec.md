@@ -125,6 +125,7 @@ round-trip through the existing persistence path with no schema or backend chang
 - AND the generic schema-driven textarea dialog MUST NOT be shown
 
 #### Scenario: Editing an existing skill opens the same form pre-filled
+@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js 'opens an existing skill with its fields and files' (vitest); the form is a modal over the catalogue page and the case mounts it with the row's skill.
 
 - GIVEN a `Skill` object exists in the catalog
 - WHEN the user triggers edit for that row (the `#form-dialog` slot supplies `item` = the
@@ -142,6 +143,7 @@ Skill payload MUST be merged so schema fields the form does not surface (e.g. `s
 `source`, `installedOn`, `githubOwner`/`githubRepo`/`publishedAt`) survive the write.
 
 #### Scenario: Writing a new skill by hand persists it via the existing path
+@e2e exclude covered by tests/vitest/skill-form-and-github-store.spec.js 'creates a skill as active, then stores its extra files' (vitest, the typed frontmatter and body go through the existing import path) and SkillServicePackagesTest::testAnImportedPackageIsStoredAsAnActiveSkill (phpunit, the skill is stored active).
 
 - GIVEN the user opens the authoring form in create mode
 - WHEN they type a `name`, a YAML `frontmatter` block, and a markdown `body`, then save
@@ -226,6 +228,8 @@ skills-marketplace delta).
 - THEN the `SkillFormModal` MUST open with the message content pre-filled as the `body`
 - AND the user MUST be able to edit `name`, `description`, `frontmatter`, and `body` before saving
 
+@e2e exclude needs an assistant message that carries a SKILL.md; the modal side is covered by tests/vitest/skill-form-and-github-store.spec.js "opens blank with the given body, offering to paste a package" and "builds the package frontmatter, adding name and description only when missing" (vitest). The button on the message opens it pre-filled: tests/vitest/chat-template-wiring.spec.js "save as skill opens the skill form with the message body" (vitest). That the form saves into quarantine is the skill-form-save test below.
+
 #### Scenario: Saving lands the skill on the review path, not immediately active
 
 - GIVEN the pre-filled authoring modal opened from the chat seam
@@ -233,6 +237,8 @@ skills-marketplace delta).
 - THEN the resulting Skill MUST land `quarantined` (per the skills-marketplace delta) rather
   than immediately `active`
 - AND an agent MUST NOT be able to use it until it is Approved through the existing review gate
+
+@e2e exclude needs an assistant message that carries a SKILL.md; the landing is covered by tests/vitest/skill-form-and-github-store.spec.js "creates a quarantined skill from local source, without a file update when there are none" (vitest), which asserts the save goes through installFromSource with source `local`, and tests/vitest/skill-form-save.spec.js "creates into quarantine and keeps the created skill when the files write answers nothing". The chat side saying the skill waits for approval has no test of its own yet. Approval through the review gate is the skills-marketplace scenarios.
 
 ### Requirement: A person can export a skill to a file (REQ-SPCOV-010)
 

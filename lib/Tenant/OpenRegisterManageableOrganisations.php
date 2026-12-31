@@ -45,6 +45,8 @@ use Throwable;
  * authorization server-side regardless, so an empty answer is safe.
  *
  * @spec openspec/changes/archive/2026-09-06-human-approval-gate-ui/tasks.md#task-4-1
+ *
+ * @psalm-api Reached through ManageableOrganisations, so psalm sees no caller of its public methods.
  */
 final class OpenRegisterManageableOrganisations implements ManageableOrganisations {
 

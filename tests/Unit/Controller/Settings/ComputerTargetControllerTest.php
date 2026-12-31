@@ -29,6 +29,7 @@ use ReflectionMethod;
 
 #[CoversClass(\OCA\Hermiq\Controller\Settings\ComputerTargetController::class)]
 #[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerTargetRefusal::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Middleware\Support\ApiPathAliases::class)]
 final class ComputerTargetControllerTest extends TestCase {
 
 	public function testEveryRouteIsAdminOnly(): void {

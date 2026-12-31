@@ -39,6 +39,8 @@ use OCP\IRequest;
  * machine in the organisation's network and the source that reaches it.
  *
  * @spec openspec/changes/tools-browser-and-computer-use/specs/computer-use/spec.md#requirement-an-admin-registers-a-machine-reached-only-through-integriq-req-computer-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ComputerTargetController extends Controller {
 

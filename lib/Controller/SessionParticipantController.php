@@ -38,6 +38,8 @@ use OCP\IUserSession;
  * List, add and remove the participants of a session; the owner only.
  *
  * @spec openspec/specs/session-participants/spec.md#requirement-the-owner-invites-colleagues-into-a-session-req-spart-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SessionParticipantController extends Controller {
 	/**

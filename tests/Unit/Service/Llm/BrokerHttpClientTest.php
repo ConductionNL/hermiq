@@ -29,6 +29,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 use GuzzleHttp\Psr7\Request;
 use OCA\Hermiq\Service\Llm\BrokerHttpClient;
 use PHPUnit\Framework\TestCase;
+use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\NullLogger;
 use ReflectionClass;
@@ -56,6 +57,8 @@ class BrokerHttpClientTest extends TestCase {
 	 * real secret and discards caller-supplied auth anyway.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 	 */
 	public function testAuthHeadersAreStripped(): void {
 		$client = new BrokerHttpClient(credentialId: 'cred-1', logger: new NullLogger());
@@ -86,6 +89,8 @@ class BrokerHttpClientTest extends TestCase {
 	 * No credential → no call. There is deliberately no app-held key to fall back to.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 	 */
 	public function testItFailsClosedWithoutACredential(): void {
 		$client = new BrokerHttpClient(credentialId: '', logger: new NullLogger());
@@ -191,4 +196,33 @@ class BrokerHttpClientTest extends TestCase {
 		$this->assertSame(['Content-Type' => 'application/json'], $pass->invoke($client, []));
 		$this->assertSame(['Content-Type' => 'application/json'], $pass->invoke($client, null));
 	}//end testMissingBrokerHeadersFallBackToJson()
+
+	/**
+	 * The broker comes back from the container it is resolved from, by its class name.
+	 *
+	 * @return void
+	 */
+	public function testBrokerFromReturnsTheContainersBroker(): void {
+		$broker = new \stdClass();
+		$container = $this->createMock(ContainerInterface::class);
+		$container->expects($this->once())
+			->method('get')
+			->with(BrokerHttpClient::BROKER_CLASS)
+			->willReturn($broker);
+
+		$this->assertSame($broker, BrokerHttpClient::brokerFrom(container: $container));
+	}//end testBrokerFromReturnsTheContainersBroker()
+
+	/**
+	 * A container that hands back something other than an object is refused.
+	 *
+	 * @return void
+	 */
+	public function testBrokerFromRefusesANonObject(): void {
+		$container = $this->createMock(ContainerInterface::class);
+		$container->method('get')->willReturn('not a broker');
+
+		$this->expectException(RuntimeException::class);
+		BrokerHttpClient::brokerFrom(container: $container);
+	}//end testBrokerFromRefusesANonObject()
 }//end class

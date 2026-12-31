@@ -38,6 +38,8 @@ use RuntimeException;
  * The availability endpoint of one agent.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentAvailabilityController extends Controller {
 

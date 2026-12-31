@@ -37,6 +37,8 @@ use RuntimeException;
  * Completion per person and the article 4 evidence, from the engine.
  *
  * @spec openspec/changes/literacy-report-on-engine/specs/compliance-control-packs/spec.md
+ *
+ * @psalm-api Reached through LiteracyReportInterface, so psalm sees no caller of its public methods.
  */
 class EngineFigures implements LiteracyReportInterface {
 

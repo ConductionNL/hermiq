@@ -220,6 +220,8 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/tool-discovery-and-access-requests/spec.md#scenario-a-discovered-tool-is-still-refused
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-an-agents-tool-allowlist-restricts-the-turns-available-functions
 	 */
 	public function testADiscoveredButUngrantedToolIsNeitherOfferedNorGranted(): void {
 		$granted    = ['name' => 'decidesk_listMeetings', 'mcpId' => 'decidesk.meeting.search', 'description' => 'List', 'parameters' => []];
@@ -308,6 +310,8 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/agent-engine-port/tasks.md#task-3-2
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-an-agents-tool-allowlist-restricts-the-turns-available-functions
 	 */
 	public function testSelectedToolsIntersectWhitelist(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);
@@ -455,6 +459,7 @@ class ToolLoopTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-a-turn-that-cannot-be-governed-fails-loudly-and-is-never-silently-tool-less
+	 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#scenario-an-empty-resolved-tool-set-raises-rather-than-running-text-only
 	 */
 	public function testGrantsResolvingToNoToolsRaise(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);

@@ -61,6 +61,8 @@ use Throwable;
  *   and the runtime publication seam — each a distinct single-responsibility collaborator.
  *
  * @spec openspec/changes/archive/2026-09-06-ai-feature-governance-register/tasks.md#3-controller-action-auth-adr-023-mirror-approvalcontroller
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AiFeatureController extends Controller {
 	/**

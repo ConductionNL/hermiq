@@ -99,10 +99,14 @@ delegation remain the single source of truth.
 - **THEN** the system MUST call `POST /api/ai-features/{id}/publish` (the existing route) —
   no new backend endpoint MUST be introduced for this UI
 
+@e2e exclude no browser flow, a wiring check; covered by tests/vitest/ai-feature-register-rows.spec.js "wires each row action to its feature" (publish calls `publishAiFeature('f1')`) and tests/vitest/api-routes.spec.js (`publishAiFeature` posts to `/ai-features/{id}/publish`) (vitest).
+
 #### Scenario: The page degrades gracefully without OpenCatalogi
 - **GIVEN** OpenCatalogi is not installed
 - **WHEN** a caller opens the Algorithm register tab
 - **THEN** the list of high-risk `AiFeature` records MUST still render
 - **AND** no Publish/Withdraw action MUST be offered (mirrors the existing
   `algoritmeregister-publication` graceful-degradation requirement)
+
+@e2e exclude needs an instance without OpenCatalogi; covered by tests/vitest/ai-feature-register-rows.spec.js "hides the register actions without admin rights or without OpenCatalogi" and "shows the empty state and no table when there are no features" (vitest).
 

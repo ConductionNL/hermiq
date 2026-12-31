@@ -63,7 +63,7 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **WHEN** that person starts a run that calls the tool
 - **THEN** the run still asks for approval
 
-@e2e exclude needs an administrator-configured approval policy on a tool; covered by a unit test of the approval check.
+@e2e exclude needs an administrator-configured approval policy on a tool; covered by FacadeToolInvokerAskBeforeSendTest::testSwitchedOffKeepsRequiredApprovals (phpunit: with the preference off a mail tool that needs no approval sends, and one an administrator set to confirm still answers approval_required)
 
 #### Scenario: A notification when a run is done
 - **GIVEN** a person who switched on "Melding als een run klaar is"
@@ -83,3 +83,5 @@ For a signed-in person, hermiq's page SHALL carry every preference that person s
 - **WHEN** the hermiq page renders
 - **THEN** `user_preferences.values` holds both under their stored keys
 - **AND** nextcloud-vue answers those reads without `GET /api/preferences/{key}`
+
+@e2e exclude initial state, not a browser interaction; the page side is covered by DashboardControllerTest::testThePageCarriesEveryStoredPreference (phpunit), which asserts `user_preferences.values` holds both stored keys. The library answering those reads without a request is nextcloud-vue's test, not this repo's.

@@ -262,6 +262,7 @@ delegation caps all apply unchanged.
 - **WHEN** its trigger fires
 - **THEN** the run MUST NOT dispatch
 - **AND** the condition MUST be reported rather than defaulted to an empty or system owner
+- @e2e exclude covered by HermiqWorkloadNodeTest::testAnUnattributableStageIsRefused (phpunit)
 
 #### Scenario: A gated run records its gate outcome
 - **GIVEN** the organisation is under the kill-switch or over its budget hard cap
@@ -273,6 +274,7 @@ delegation caps all apply unchanged.
 - **GIVEN** an agent whose policy requires approval
 - **WHEN** a console action dispatches a run carrying any request-body value
 - **THEN** the run MUST still enter the approval gate
+- @e2e exclude covered by AgentRunControllerTest::testApprovalCannotBeDowngradedByBody (phpunit)
 
 ### Requirement: An asynchronous run has a defined landing place
 A run dispatched from a console action MUST be asynchronous — the endpoint dispatches

@@ -2,10 +2,10 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * How the memory page and the MCP tools page load: the memory page picks the
- * first agent and shows the store's or the request's error, the tools page
- * names every tool and the app that provides it, and both stop loading
- * whatever happened.
+ * How the memory page loads: it picks the first agent, shows the store's or
+ * the request's error, and stops loading whatever happened. The MCP tools
+ * page is a manifest index page now (hermiq#3008); its declaration is
+ * asserted in mcp-tools-manifest-page.spec.js.
  */
 
 import { flushPromises, shallowMount } from '@vue/test-utils'
@@ -25,7 +25,6 @@ vi.mock('../../src/api/agents.js', () => ({
 }))
 
 const AgentMemory = (await import('../../src/views/AgentMemory.vue')).default
-const McpTools = (await import('../../src/views/McpTools.vue')).default
 
 const t = (_app, text) => text
 
@@ -109,69 +108,7 @@ describe('AgentMemory loadAgents', () => {
 	})
 })
 
-describe('McpTools', () => {
-	beforeEach(() => {
-		listTools.mockReset()
-	})
-
-	it('loads the tools and stops loading', async () => {
-		listTools.mockResolvedValue([{ name: 'hermiq.searchMemory' }])
-		const page = { ...McpTools.data(), t }
-
-		await McpTools.methods.load.call(page)
-
-		expect(page.tools).toEqual([{ name: 'hermiq.searchMemory' }])
-		expect([page.error, page.loading]).toEqual(['', false])
-	})
-
-	it('shows why the tools could not be read', async () => {
-		listTools.mockRejectedValue(new Error('Network down'))
-		const page = { ...McpTools.data(), t }
-
-		await McpTools.methods.load.call(page)
-
-		expect(page.error).toBe('Network down')
-		expect(page.loading).toBe(false)
-	})
-
-	it('names each tool and the app that provides it, with stand-ins for what is missing', () => {
-		const tools = [
-			{
-				id: 'openregister.find',
-				name: 'Find objects',
-				description: 'Search a register',
-				appId: 'openregister',
-			},
-			{ name: 'docs.read', app: 'docs' },
-			{ id: 'x.only-id', provider: 'x' },
-			{ source: 'filinq' },
-			{},
-		]
-
-		expect(McpTools.computed.rows.call({ tools, t })).toEqual([
-			{
-				id: 'openregister.find',
-				name: 'Find objects',
-				description: 'Search a register',
-				source: 'openregister',
-			},
-			{ id: 'docs.read', name: 'docs.read', description: '—', source: 'docs' },
-			{ id: 'x.only-id', name: 'x.only-id', description: '—', source: 'x' },
-			{
-				id: 'tool-3',
-				name: 'Unnamed tool',
-				description: '—',
-				source: 'filinq',
-			},
-			{ id: 'tool-4', name: 'Unnamed tool', description: '—', source: '—' },
-		])
-		expect(
-			McpTools.computed.columns.call({ t }).map((column) => column.key),
-		).toEqual(['name', 'description', 'source'])
-	})
-})
-
-describe('the two pages as mounted', () => {
+describe('the memory page as mounted', () => {
 	beforeEach(() => {
 		listTools.mockReset()
 		store.registerObjectType.mockReset()
@@ -205,21 +142,5 @@ describe('the two pages as mounted', () => {
 		expect(page.vm.error).toBe('Forbidden')
 		expect(page.findComponent({ name: 'NcNoteCard' }).exists()).toBe(true)
 		expect(page.findComponent({ name: 'AgentMemoryPanel' }).exists()).toBe(false)
-	})
-
-	it('the tools page loads on creation and shows the table, or its error', async () => {
-		listTools.mockResolvedValue([
-			{ name: 'hermiq.searchMemory', appId: 'hermiq' },
-		])
-		const page = shallowMount(McpTools, { global: { mocks: { t } } })
-		await flushPromises()
-		expect(listTools).toHaveBeenCalledTimes(1)
-		expect(page.findComponent({ name: 'CnDataTable' }).exists()).toBe(true)
-
-		listTools.mockRejectedValue(new Error('Network down'))
-		const failed = shallowMount(McpTools, { global: { mocks: { t } } })
-		await flushPromises()
-		expect(failed.vm.error).toBe('Network down')
-		expect(failed.findComponent({ name: 'NcNoteCard' }).exists()).toBe(true)
 	})
 })

@@ -54,6 +54,8 @@ use Throwable;
  * Owner-scoped "Run now" endpoint that fires a schedule via ScheduleService.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#1-backend-thin-run-now-endpoint
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RunNowController extends Controller {
 

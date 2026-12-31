@@ -78,6 +78,8 @@ use OCA\OpenRegister\Service\ObjectService;
  * Computes run metrics from Hermiq's OpenRegister run audit entries (tenant-scoped).
  *
  * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#1-analyticsservice
+ *
+ * @psalm-api Reached through AnalyticsServiceInterface, so psalm sees no caller of its public methods.
  */
 class AnalyticsService implements AnalyticsServiceInterface
 {
@@ -130,13 +132,6 @@ class AnalyticsService implements AnalyticsServiceInterface
      * @var RunStatistics
      */
     private readonly RunStatistics $statistics;
-
-    /**
-     * The status value that counts as a successful run.
-     *
-     * @var string
-     */
-    private const STATUS_OK = 'ok';
 
     /**
      * The run totals before any run is counted.
@@ -267,7 +262,7 @@ class AnalyticsService implements AnalyticsServiceInterface
 
         foreach ($this->visibleRuns(visibleAgents: $visibleAgents) as $run) {
             $runAgent  = $run['agentId'];
-            $succeeded = $this->countRun(totals: $totals, context: $run['context']);
+            $succeeded = (new RunTotalsCounter())->count(totals: $totals, context: $run['context']);
             $row       = ($totals['perAgent'][$runAgent] ?? $this->agentRow(agentId: $runAgent, name: $visibleAgents[$runAgent]));
             $totals['perAgent'][$runAgent] = $this->withRun(row: $row, success: (int) $succeeded);
         }
@@ -335,40 +330,6 @@ class AnalyticsService implements AnalyticsServiceInterface
         return $runs;
 
     }//end visibleRuns()
-
-    /**
-     * Add one counted run to the status, latency and token totals.
-     *
-     * @param array<string, mixed> $totals  The running totals, updated in place.
-     * @param array<string, mixed> $context The run entry's context.
-     *
-     * @return bool Whether the run succeeded.
-     */
-    private function countRun(array &$totals, array $context): bool
-    {
-        $status = (string) ($context['status'] ?? 'unknown');
-
-        $totals['totalRuns']++;
-        $succeeded = ($status === self::STATUS_OK);
-        $totals['successRuns'] += (int) $succeeded;
-
-        $totals['statusBreakdown'][$status] = (($totals['statusBreakdown'][$status] ?? 0) + 1);
-
-        if (isset($context['durationMs']) === true && is_numeric($context['durationMs']) === true) {
-            $totals['durations'][] = (int) $context['durationMs'];
-        }
-
-        // Accumulate LLM token usage when OpenRegister recorded it (run-cost).
-        $usage = ($context['usage'] ?? null);
-        if (is_array($usage) === true && (isset($usage['promptTokens']) === true || isset($usage['completionTokens']) === true)) {
-            $totals['promptTokens']     += (int) ($usage['promptTokens'] ?? 0);
-            $totals['completionTokens'] += (int) ($usage['completionTokens'] ?? 0);
-            $totals['tokensRecorded']    = true;
-        }
-
-        return $succeeded;
-
-    }//end countRun()
 
     /**
      * A fresh per-agent row, labelled with the agent's name.

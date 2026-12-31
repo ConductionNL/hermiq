@@ -64,6 +64,8 @@ use Throwable;
  *   response/exception types every endpoint returns.
  *
  * @spec openspec/specs/agent-guardrails/spec.md#requirement-guardrail-policy-administration-is-authorization-guarded
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class GuardrailPolicyController extends Controller {
 	/**

@@ -38,6 +38,8 @@ class StructuredToolGrantsTest extends TestCase {
 	 * Stored and read back, a grant keeps its catalogue id, not its taxonomy.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/structured-tool-grants/spec.md#scenario-a-grant-round-trips-without-losing-its-identity
 	 */
 	public function testAGrantRoundTripsWithoutLosingItsIdentity(): void {
 		$stored = ToolGrantSet::fromGrantStrings(ids: ['hermiq.listFiles'])->toStored();
@@ -52,6 +54,8 @@ class StructuredToolGrantsTest extends TestCase {
 	 * Two constrained grants for one tool both survive a store and read back.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/structured-tool-grants/spec.md#scenario-two-constrained-grants-for-one-tool-both-survive
 	 */
 	public function testTwoConstrainedGrantsForOneToolBothSurvive(): void {
 		$grants = ['pipelinq.lead.search?status=open', 'pipelinq.lead.search?status=won'];
@@ -67,6 +71,8 @@ class StructuredToolGrantsTest extends TestCase {
 	 * A stored legacy list resolves as before and is not rewritten by being read.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/structured-tool-grants/spec.md#scenario-a-legacy-list-is-honoured-unchanged
 	 */
 	public function testALegacyListIsHonouredUnchanged(): void {
 		$legacy  = ['openregister.contact.read', 'hermiq.listFiles'];
@@ -85,6 +91,8 @@ class StructuredToolGrantsTest extends TestCase {
 	 * A structured map holding a numeric key is still read as the structured shape.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/structured-tool-grants/spec.md#scenario-a-structured-map-with-a-numeric-key-is-not-mistaken-for-a-list
 	 */
 	public function testAStructuredMapWithANumericKeyIsNotMistakenForAList(): void {
 		$stored    = ToolGrantSet::fromGrantStrings(ids: ['hermiq.listFiles', 'pipelinq.lead.search'])->toStored();

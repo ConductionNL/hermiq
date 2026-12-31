@@ -110,7 +110,7 @@ final class VendorKeyRedactor {
 	) {
 		$this->prefixRegex = '~(?<![A-Za-z0-9_-])(' . implode('|', self::PREFIX_PATTERNS) . ')(?![A-Za-z0-9_-])~';
 		$this->prefixSubstrings = array_map(
-			fn (string $pattern): string => $this->extractLiteralPrefix(pattern: $pattern),
+			static fn (string $pattern): string => substr($pattern, 0, strcspn($pattern, '[(\\.?*+|{^$')),
 			self::PREFIX_PATTERNS
 		);
 	}//end __construct()
@@ -195,23 +195,4 @@ final class VendorKeyRedactor {
 		return false;
 	}//end hasKnownPrefixSubstring()
 
-	/**
-	 * The literal leading part of a prefix pattern, up to its first regex
-	 * metacharacter.
-	 *
-	 * @param string $pattern One PREFIX_PATTERNS entry.
-	 *
-	 * @return string The literal prefix.
-	 */
-	private function extractLiteralPrefix(string $pattern): string {
-		$meta = '[(\\.?*+|{^$';
-		$length = strlen($pattern);
-		for ($i = 0; $i < $length; $i++) {
-			if (str_contains($meta, $pattern[$i]) === true) {
-				return substr($pattern, 0, $i);
-			}
-		}
-
-		return $pattern;
-	}//end extractLiteralPrefix()
 }//end class

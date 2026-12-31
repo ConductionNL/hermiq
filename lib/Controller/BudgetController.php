@@ -58,6 +58,8 @@ use Throwable;
  *   service, logger) plus the HTTP response/exception types every endpoint returns.
  *
  * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class BudgetController extends Controller {
 	/**

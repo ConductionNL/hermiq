@@ -108,6 +108,8 @@ use Throwable;
  * is the sum of those individually simple branches.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
+ *
+ * @psalm-api Reached through ProviderFactoryInterface, so psalm sees no caller of its public methods.
  */
 class ProviderFactory implements ProviderFactoryInterface {
 
@@ -820,13 +822,9 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @spec openspec/specs/agent-credentials/spec.md#requirement-a-pinned-credential-goes-first-and-is-never-bypassed-req-agcred-002
 	 */
 	private function resolveCredentialOverride(string $provider, ?string $organisation, ?array $pinned = null): ?string {
-		$hasPin = is_string($pinned[$provider] ?? null) === true && trim($pinned[$provider]) !== '';
+		$hasPin = self::hasPin(provider: $provider, pinned: $pinned);
 		if ($this->credentialResolver === null) {
-			if ($hasPin === true) {
-				throw new PinnedCredentialRefusedException(provider: $provider);
-			}
-
-			return null;
+			return self::withoutResolver(provider: $provider, hasPin: $hasPin);
 		}
 
 		if ($organisation === null && $hasPin === false) {
@@ -841,6 +839,36 @@ class ProviderFactory implements ProviderFactoryInterface {
 		);
 
 	}//end resolveCredentialOverride()
+
+	/**
+	 * Whether the agent pins a credential for the provider.
+	 *
+	 * @param string                     $provider The provider identifier.
+	 * @param array<string, string>|null $pinned   The agent's pinned credential per provider.
+	 *
+	 * @return bool
+	 */
+	private static function hasPin(string $provider, ?array $pinned): bool {
+		return is_string($pinned[$provider] ?? null) === true && trim($pinned[$provider]) !== '';
+	}//end hasPin()
+
+	/**
+	 * The override when no credential resolver is injected: none, and a pin nothing can check is refused.
+	 *
+	 * @param string $provider The provider identifier.
+	 * @param bool   $hasPin   Whether the agent pins a credential for it.
+	 *
+	 * @return null Always null when it does not throw.
+	 *
+	 * @throws PinnedCredentialRefusedException When the agent pins a credential for the provider.
+	 */
+	private static function withoutResolver(string $provider, bool $hasPin): null {
+		if ($hasPin === true) {
+			throw new PinnedCredentialRefusedException(provider: $provider);
+		}
+
+		return null;
+	}//end withoutResolver()
 
 	/**
 	 * Call Fireworks AI's chat completions endpoint directly with full message history.
@@ -876,7 +904,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 		array $functions = [],
 	): string {
 		$this->lastCallUsage = [];
-		$url = rtrim($baseUrl, '/') . '/chat/completions';
+		$url = self::brokeredUrl(url: rtrim($baseUrl, '/') . '/chat/completions');
 		$this->warnIgnoredFireworksTools(functions: $functions);
 
 		$payload = [
@@ -991,6 +1019,22 @@ class ProviderFactory implements ProviderFactoryInterface {
 	}//end postResponses()
 
 	/**
+	 * A URL that is sent through BrokerHttpClient.
+	 *
+	 * The client keeps only the path of the URL and the credential broker's host-lock names the host, so
+	 * the URL cannot steer the request to another host.
+	 *
+	 * @param string $url The address the request names.
+	 *
+	 * @return string The same address.
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private static function brokeredUrl(string $url): string {
+		return $url;
+	}//end brokeredUrl()
+
+	/**
 	 * POST a Responses API body through the credential broker.
 	 *
 	 * @param string $credentialId The broker credential.
@@ -1003,13 +1047,14 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @throws ProviderUnavailableException When it cannot be reached or answers with no JSON object.
 	 */
 	private function postResponsesBrokered(string $credentialId, string $url, string $body): array {
+		$brokeredUrl = self::brokeredUrl(url: $url);
 		try {
 			$response = (new BrokerHttpClient(
 				credentialId: $credentialId,
 				logger: $this->logger,
 				actingUserId: $this->currentUid(),
 				container: $this->container
-			))->sendRequest(new Request('POST', $url, ['Content-Type' => 'application/json'], $body));
+			))->sendRequest(new Request('POST', $brokeredUrl, ['Content-Type' => 'application/json'], $body));
 		} catch (Throwable $e) {
 			throw self::transportFailure(prefix: 'Responses API request failed: ', failure: $e);
 		}
@@ -2069,6 +2114,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @throws \Exception If the request cannot be sent.
 	 */
 	private function sendToAnthropic(AnthropicToolLoop $loop, array $payload): ResponseInterface {
+		$brokeredUrl = self::brokeredUrl(url: $loop->url);
 		$client = new BrokerHttpClient(
 			credentialId: $loop->run->credentialId,
 			logger: $this->logger,
@@ -2080,7 +2126,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 			return $client->sendRequest(
 				new Request(
 					'POST',
-					$loop->url,
+					$brokeredUrl,
 					$loop->headers,
 					(string)json_encode($payload)
 				)

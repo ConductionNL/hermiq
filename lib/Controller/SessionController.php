@@ -57,10 +57,10 @@ use OCA\Hermiq\Service\Chat\SessionReadAccess;
 use OCA\Hermiq\Service\Chat\SessionResponses;
 use OCA\Hermiq\Service\Chat\SessionSchemas;
 use OCA\Hermiq\Service\Chat\SessionSerializer;
+use OCA\Hermiq\Service\Chat\SessionSharedViews;
 use OCA\Hermiq\Service\Chat\SessionLinks;
 use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\Hermiq\Service\Engine\SanitizesForSaveTrait;
-use OCA\Hermiq\Service\MemoryService;
 use OCA\Hermiq\Service\SessionSearchService;
 use OCA\Hermiq\Service\SessionShareService;
 use OCA\Hermiq\Service\Talk\ConversationParticipation;
@@ -102,6 +102,8 @@ use Psr\Log\LoggerInterface;
  *
  * @SuppressWarnings(PHPMD.TooManyPublicMethods) carried in with session-entity-links; splitting it is follow-
  * up work, not part of this merge.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SessionController extends Controller {
 	use SanitizesForSaveTrait;
@@ -228,6 +230,13 @@ class SessionController extends Controller {
 	private readonly SessionReadAccess $readAccess;
 
 	/**
+	 * What a share recipient sees of a session.
+	 *
+	 * @var SessionSharedViews
+	 */
+	private readonly SessionSharedViews $sharedViews;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param IRequest $request The request object.
@@ -263,14 +272,23 @@ class SessionController extends Controller {
 		parent::__construct(appName: AppIdentity::APP_ID, request: $request);
 		[$this->sessionRoom, $this->agentAccess, $this->subject] = [$collaborators->sessionRoom, $collaborators->agentAccess, $collaborators->subject];
 		[$this->pendingApprovals, $this->links] = [$collaborators->pendingApprovals, $collaborators->links];
-		[$this->archive, $this->serializer, $this->responses, $this->bulk, $this->linkScope, $this->projects, $this->readAccess] = $this->buildHelpers();
+		[
+			$this->archive,
+			$this->serializer,
+			$this->responses,
+			$this->bulk,
+			$this->linkScope,
+			$this->projects,
+			$this->readAccess,
+			$this->sharedViews,
+		] = $this->buildHelpers();
 	}//end __construct()
 
 	/**
-	 * Build the session helpers (archive, serializer, responses, bulk, link scope, projects, read access).
+	 * Build the session helpers (archive, serializer, responses, bulk, link scope, projects, read access, shared views).
 	 *
 	 * @return array{0: SessionArchive, 1: SessionSerializer, 2: SessionResponses, 3: SessionBulk,
-	 *     4: SessionLinkScope, 5: SessionProjects, 6: SessionReadAccess}
+	 *     4: SessionLinkScope, 5: SessionProjects, 6: SessionReadAccess, 7: SessionSharedViews}
 	 */
 	private function buildHelpers(): array {
 		$archive = new SessionArchive(objectService: $this->objectService, logger: $this->logger);
@@ -278,7 +296,18 @@ class SessionController extends Controller {
 		$bulk = new SessionBulk(archive: $archive, logger: $this->logger);
 		$projects = new SessionProjects(memoryService: $this->memoryService);
 
-		return [$archive, $this->newSerializer(), $responses, $bulk, new SessionLinkScope(), $projects, $this->newReadAccess(archive: $archive)];
+		$serializer = $this->newSerializer();
+		$readAccess = $this->newReadAccess(archive: $archive);
+		$sharedViews = new SessionSharedViews(
+			readAccess: $readAccess,
+			serializer: $serializer,
+			responses: $responses,
+			archive: $archive,
+			participation: $this->participation,
+			shares: $this->shares
+		);
+
+		return [$archive, $serializer, $responses, $bulk, new SessionLinkScope(), $projects, $readAccess, $sharedViews];
 	}//end buildHelpers()
 
 	/**
@@ -346,7 +375,7 @@ class SessionController extends Controller {
 			$offset = (int)($params['offset'] ?? $params['_offset'] ?? 0);
 			$showDeleted = filter_var(($params['_deleted'] ?? false), FILTER_VALIDATE_BOOLEAN);
 			if (filter_var(($params['shared'] ?? false), FILTER_VALIDATE_BOOLEAN) === true) {
-				return $this->sharedIndex(userId: $userId, limit: $limit, offset: $offset);
+				return $this->sharedViews->index(userId: $userId, limit: $limit, offset: $offset);
 			}
 
 			// Fetch the caller's conversations (org-scoped by ObjectService
@@ -544,7 +573,7 @@ class SessionController extends Controller {
 	public function show(string $uuid): JSONResponse {
 		try {
 			$userId = $this->requireUserId();
-			$sharedResponse = $this->sharedShow(uuid: $uuid, userId: $userId);
+			$sharedResponse = $this->sharedViews->show(uuid: $uuid, userId: $userId);
 			if ($sharedResponse !== null) {
 				return $sharedResponse;
 			}
@@ -748,7 +777,7 @@ class SessionController extends Controller {
 				);
 			}
 
-			$project = self::requestedProject(data: $data);
+			$project = $this->projects->requestedProject(data: $data);
 			if ($project === false) {
 				return $this->projects->invalidProjectResponse();
 			}
@@ -836,62 +865,6 @@ class SessionController extends Controller {
 			agentId: $agentId
 		);
 	}//end startSession()
-
-	/**
-	 * The project a new session asks for: none (null), a key and name, or false
-	 * when the key is malformed. A new project may be named without a key; its
-	 * key is then made from the name.
-	 *
-	 * @param array<string, mixed> $data The request parameters (`projectKey`, `projectName`).
-	 *
-	 * @return array{projectKey: string, projectName: string}|false|null
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) MemoryService is used through its static API (a pure helper or
-	 * named constructor) with no state to inject.
-	 */
-	public static function requestedProject(array $data): array|false|null {
-		$key  = trim((string)($data['projectKey'] ?? ''));
-		$name = trim((string)($data['projectName'] ?? ''));
-		if ($key === '' && $name === '') {
-			return null;
-		}
-
-		if ($key === '') {
-			$key = self::projectKeyFromName(name: $name);
-		}
-
-		if (MemoryService::isProjectKey(key: $key) === false) {
-			return false;
-		}
-
-		return ['projectKey' => $key, 'projectName' => mb_substr($name, 0, 200)];
-	}//end requestedProject()
-
-	/**
-	 * A project key made from a readable name: lower case, letters and digits
-	 * kept, everything else one hyphen, at most 64 characters.
-	 *
-	 * @param string $name The project's name.
-	 *
-	 * @return string The key; '' when the name has no letter or digit.
-	 *
-	 * @spec openspec/specs/agent-memory/spec.md#requirement-an-agent-has-one-shared-memory-and-a-memory-per-project-req-pmem-001
-	 */
-	public static function projectKeyFromName(string $name): string {
-		$ascii = $name;
-		if (function_exists('iconv') === true) {
-			$converted = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
-			if ($converted !== false) {
-				$ascii = $converted;
-			}
-		}
-
-		$slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($ascii)), '-');
-
-		return rtrim(substr($slug, 0, 64), '-');
-	}//end projectKeyFromName()
 
 	/**
 	 * Log a started session and answer 201 with it.
@@ -1121,32 +1094,6 @@ class SessionController extends Controller {
 	}//end destroyPermanent()
 
 	/**
-	 * The answer of `show` for a caller who is not the owner: not found when
-	 * refused, the shared read-only view for a share recipient, else null so
-	 * the owner path runs.
-	 *
-	 * @param string $uuid   The session uuid.
-	 * @param string $userId The caller.
-	 *
-	 * @return JSONResponse|null
-	 */
-	private function sharedShow(string $uuid, string $userId): ?JSONResponse {
-		[$readAs, $shared] = $this->readAccess->readThroughShare(uuid: $uuid, userId: $userId);
-		if ($readAs === 'refused') {
-			return $this->responses->notFoundResponse();
-		}
-
-		if ($readAs !== 'recipient' || $shared === null) {
-			return null;
-		}
-
-		$response = $this->serializer->serializeSharedConversation(conversation: $shared, userId: $userId);
-		$response['messageCount'] = $this->archive->countMessages(conversationId: $uuid);
-
-		return new JSONResponse(data: $response, statusCode: 200);
-	}//end sharedShow()
-
-	/**
 	 * The answer of `messages` for a caller who is not the owner: not found
 	 * when refused, the turns without pending approvals for a share
 	 * recipient, else null so the owner path runs.
@@ -1169,41 +1116,6 @@ class SessionController extends Controller {
 
 		return null;
 	}//end sharedMessages()
-
-	/**
-	 * The sessions shared with the caller, for the "Shared with you" group on /chat.
-	 *
-	 * @param string $userId The caller.
-	 * @param int    $limit  The page size.
-	 * @param int    $offset The page start.
-	 *
-	 * @return JSONResponse
-	 *
-	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-a-share-recipient-can-read-and-do-nothing-else-req-sshare-002
-	 */
-	private function sharedIndex(string $userId, int $limit, int $offset): JSONResponse {
-		$shared = [];
-		foreach (($this->shares?->sharedWith(uid: $userId) ?? []) as $session) {
-			if ($this->archive->isArchived(conversation: $session) === false
-				&& $this->participation->mayTakeTurn(conversationData: $session->getObject(), userId: $userId) === false
-			) {
-				$shared[] = $session;
-			}
-		}
-
-		return new JSONResponse(
-			data: [
-				'results' => array_map(
-					fn (ObjectEntity $conv): array => $this->serializer->serializeSharedConversation(conversation: $conv, userId: $userId),
-					array_slice($shared, $offset, $limit)
-				),
-				'total' => count($shared),
-				'limit' => $limit,
-				'offset' => $offset,
-			],
-			statusCode: 200
-		);
-	}//end sharedIndex()
 
 	/**
 	 * Resolve the current user id or throw a 401-coded exception.

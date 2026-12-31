@@ -123,4 +123,32 @@ final class TranslatedAudioFilesTest extends TestCase {
 			$this->files()->readRecording(uid: 'anne', fileId: 41, maxBytes: 9)
 		);
 	}//end testARecordingAtTheLimitIsLoaded()
+
+	/**
+	 * A saved translation is named after both languages, cleaned, and the UTC time; an empty source reads `recording`.
+	 *
+	 * @return void
+	 */
+	public function testASavedTranslationIsNamedAfterItsLanguages(): void {
+		$names  = [];
+		$folder = $this->createMock(Folder::class);
+		$folder->method('nodeExists')->willReturn(false);
+		$folder->method('newFolder')->willReturnCallback(static fn (): Folder => $folder);
+		$folder->method('getNonExistingName')->willReturnArgument(0);
+		$folder->method('newFile')->willReturnCallback(
+			function (string $name) use (&$names): File {
+				$names[] = $name;
+				return $this->createMock(File::class);
+			}
+		);
+		$root = $this->createMock(IRootFolder::class);
+		$root->method('getUserFolder')->willReturn($folder);
+		$files = new TranslatedAudioFiles(rootFolder: $root);
+
+		$files->save(uid: 'anne', bytes: 'wav', sourceLanguage: 'nl-NL', targetLanguage: 'en/../x');
+		$files->save(uid: 'anne', bytes: 'wav', sourceLanguage: '!!', targetLanguage: 'de');
+
+		$this->assertMatchesRegularExpression('/^nl-NL-to-enx-\d{4}-\d{2}-\d{2}-\d{6}\.wav$/', $names[0]);
+		$this->assertMatchesRegularExpression('/^recording-to-de-\d{4}-\d{2}-\d{2}-\d{6}\.wav$/', $names[1]);
+	}//end testASavedTranslationIsNamedAfterItsLanguages()
 }//end class

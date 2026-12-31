@@ -180,6 +180,7 @@ The system MUST dispatch `CollectAgentTemplatesEvent` on install, on upgrade and
 - GIVEN an installed app that offers the template "Finance helper" through the event
 - WHEN an organisation admin opens the Marketplace after install
 - THEN "Finance helper" is listed as quarantined with the reason "Offered by the app shillinq. Review before use.", and after approval "Use this template" creates an agent tied to that app
+- @e2e exclude needs a second installed app that offers a template; covered by AppTemplateOffersTest::testAnOfferedTemplateLandsQuarantinedWithTheReasonAndTheOfferingApp, AgentTemplateServiceTest::testApproveActivatesQuarantined and AppTemplateOffersTest::testAnAgentCreatedFromTheOfferIsTiedToTheOfferingApp (phpunit)
 
 #### Scenario: Collecting twice creates no duplicate
 - GIVEN an app whose offered package has not changed
@@ -195,6 +196,7 @@ The system MUST offer "Export" on the agent page to users who may read the agent
 - GIVEN a functional admin on the page of the agent "Complaint router"
 - WHEN they choose "Export"
 - THEN a file `complaint-router.hermiq-agent.json` downloads, and it contains the prompt and tools but no user or group ids
+- @e2e exclude covered by AgentTemplateServiceTest::testExportFromAgentStripsTenantFields (the package keeps the prompt and drops invited users, groups and the acting user) (phpunit) and tests/agent-export.spec.js 'the file is named after the agent' (node)
 
 ### Requirement: An exported agent is imported through review (REQ-AGEXP-002)
 
@@ -204,6 +206,7 @@ The system MUST offer "Import agent" on the agent catalog. A file import MUST la
 - GIVEN the exported file and a functional admin on another Nextcloud
 - WHEN they choose "Import agent" on the catalog and upload the file
 - THEN the Marketplace lists "Complaint router" as quarantined with its scan report, and after approval "Use this template" creates the agent
+- @e2e exclude needs a second Nextcloud; covered by AgentTemplateControllerTest::testImportReturnsQuarantinedTemplate, AgentTemplateServiceTest::testImportPackageQuarantinesForOrgSource (quarantined with a scan report), ::testApproveActivatesQuarantined and tests/agent-export.spec.js 'an exported package is accepted as it is' (phpunit, node)
 
 ### Requirement: An agent can be saved as a reusable template (REQ-AGEXP-003)
 

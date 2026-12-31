@@ -61,6 +61,8 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) The grouping steps take small parameter
  *   objects, which count as dependencies but carry no behaviour.
+ *
+ * @psalm-api Reached through ReportSimilarityServiceInterface, so psalm sees no caller of its public methods.
  */
 class ReportSimilarityService implements ReportSimilarityServiceInterface {
 
