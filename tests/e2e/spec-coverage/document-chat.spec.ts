@@ -535,4 +535,27 @@ test.describe('chat-about-a-document-cites-its-sources: scoped turns and linked 
 		await expect(link).toBeVisible({ timeout: 90_000 })
 		await expect(link).toHaveAttribute('href', new RegExp(`/f/${docA}\\b`))
 	})
+
+	// @e2e document-chat::removing-the-chip-widens-the-question-again
+	test('removing the chip sends the next turn without a scope', async ({
+		page,
+	}) => {
+		test.skip(
+			!(await appEnabled(page.request, token, 'filinq')),
+			'filinq is not installed on this instance',
+		)
+
+		await page.goto(`/index.php/apps/filinq/my-documents?file=${docA}`)
+		await closeFirstVisitDialogs(page)
+		await openCompanion(page)
+		await expect(page.getByText(DOCUMENT_CHIP).first()).toBeVisible({
+			timeout: 30_000,
+		})
+
+		await page.getByTestId('cn-ai-panel-scope-remove').click()
+		await expect(page.getByText(DOCUMENT_CHIP)).toHaveCount(0)
+
+		const body = await askCompanion(page, 'Wat is de beslistermijn?')
+		expect(body.scope ?? null).toBeNull()
+	})
 })
