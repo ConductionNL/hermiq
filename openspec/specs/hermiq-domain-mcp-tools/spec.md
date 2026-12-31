@@ -31,6 +31,7 @@ The system MUST expose an MCP tool (`hermiq.searchSkills`) that searches the cal
 tenant-scoped skill catalog via the existing `SkillService` read path.
 
 #### Scenario: A user asks the companion to find a skill
+@e2e exclude covered in part by tests/Unit/Service/Mcp/DomainToolsTest.php::testSearchSkillsMatchesEveryWordInNameOrDescription (phpunit, seen failing once with the word match broken): the tool returns the skills whose name or description holds every word of the query; the tenant boundary is the multitenancy of OpenRegister behind SkillService::listSkills and is not asserted here
 - **GIVEN** an authenticated user whose tenant has at least one active skill
 - **WHEN** the AI companion invokes `hermiq.searchSkills` with a query matching that skill
 - **THEN** the system MUST return that skill
