@@ -561,22 +561,14 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	private function checkL6(array $evidence): array {
 		$learningsEntry = $this->levelEntry(evidence: $evidence, key: 'l6');
 
-		$count = 0;
-		if (isset($learningsEntry['learningsCount']) === true && is_numeric($learningsEntry['learningsCount']) === true) {
-			$count = (int)$learningsEntry['learningsCount'];
-		}
+		// A count that is not numeric is 0; a numeric string or float is cut to its whole part.
+		$count = (int)filter_var($learningsEntry['learningsCount'] ?? 0, FILTER_VALIDATE_FLOAT, FILTER_NULL_ON_FAILURE);
+		$consolidated = ($this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
+		$passed = ($count > 0 && $consolidated === true);
 
-		$hasConsolidated = ($this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
-		$passed = ($count > 0 && $hasConsolidated === true);
-
-		$reasons = [];
-		if ($passed === false) {
-			// Learnings exist but none were consolidated: name the missing step.
-			$reasons[] = 'no learnings activity';
-			if ($count > 0) {
-				$reasons = ['learnings not consolidated'];
-			}
-		}
+		// Learnings exist but none were consolidated, or there is no learnings activity.
+		$missing = ['no learnings activity', 'learnings not consolidated'][(int)($count > 0)];
+		$reasons = array_slice([$missing], 0, (int)($passed === false));
 
 		return [
 			'passed' => $passed,
@@ -584,8 +576,6 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 		];
 
 	}//end checkL6()
-
-
 
 	/**
 	 * L7 AI Workforce: executed-chain evidence in `levelEvidence.l7`
