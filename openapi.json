@@ -6705,6 +6705,49 @@
             }
         },
         "/guardrail-policies/{policyId}": {
+            "get": {
+                "operationId": "guardrail-policy-show",
+                "summary": "One GuardrailPolicy by UUID, for the page that edits it.",
+                "description": "One GuardrailPolicy by UUID, for the page that edits it. Read like a write: only an organisation owner or an instance admin who may administer the policy's organisation sees it; anyone else reads the refusal's message. Needs a signed-in Nextcloud user.",
+                "tags": [
+                    "guardrail-policy"
+                ],
+                "parameters": [
+                    {
+                        "name": "policyId",
+                        "in": "path",
+                        "required": true,
+                        "description": "The GuardrailPolicy object UUID.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The request succeeded.",
+                        "headers": {
+                            "API-Version": {
+                                "$ref": "#/components/headers/API-Version"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {}
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Problem401"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Problem403"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/Problem404"
+                    }
+                }
+            },
             "put": {
                 "operationId": "guardrail-policy-update",
                 "summary": "Update a GuardrailPolicy by UUID. Admin/owner-gated against the EXISTING policy's organisation, not a caller-supplied one — an org-subadmin may...",
