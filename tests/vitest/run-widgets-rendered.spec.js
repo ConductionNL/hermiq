@@ -176,6 +176,15 @@ describe('AgentRunHistoryWidget, rendered', () => {
 		anchor.mockRestore()
 	})
 
+	it('shows a warning when an expanded trace cannot be loaded', async () => {
+		agents.getRunTrace.mockRejectedValueOnce(new Error('x'))
+		const { w } = await mountWidget(History)
+		await click(w, 'Details', 1)
+		expect(w.find('.agent-run-history-widget__trace-cell').text()).toBe(
+			"Could not load this run's trace.",
+		)
+	})
+
 	it('shows an empty-state hint instead of an error for an agent whose schedule has not run', async () => {
 		agents.listRuns.mockResolvedValueOnce([])
 		const { w } = await mountWidget(History)
@@ -199,15 +208,6 @@ describe('AgentRunHistoryWidget, rendered', () => {
 			['error', 'The kill-switch is engaged for this schedule.'],
 		])
 		expect(w.text()).not.toContain('Replay preview')
-	})
-
-	it('shows a warning when an expanded trace cannot be loaded', async () => {
-		agents.getRunTrace.mockRejectedValueOnce(new Error('x'))
-		const { w } = await mountWidget(History)
-		await click(w, 'Details', 1)
-		expect(w.find('.agent-run-history-widget__trace-cell').text()).toBe(
-			"Could not load this run's trace.",
-		)
 	})
 
 	it('offers Re-run only on a dead-lettered run and runs the schedule from it', async () => {
