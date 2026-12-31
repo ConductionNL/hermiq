@@ -184,26 +184,6 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 	}//end getForOrganisation()
 
 	/**
-	 * One stored policy in the shape the policy list answers, for a form page
-	 * that loads the record it edits: its own values, never the effective
-	 * fallback, so a disabled policy still shows as disabled.
-	 *
-	 * @param ObjectEntity $policy The stored policy.
-	 *
-	 * @return array<string, mixed> The policy as the list shapes it.
-	 *
-	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
-	 */
-	public function describe(ObjectEntity $policy): array {
-		$source = 'organisation';
-		if ((string)($policy->getOrganisation() ?? '') === '') {
-			$source = 'instance';
-		}
-
-		return $this->shape(policy: $policy, source: $source);
-	}//end describe()
-
-	/**
 	 * Find a single GuardrailPolicy by UUID, system-wide (controller write-path
 	 * authorization needs the policy's organisation before deciding whether the
 	 * caller may administer it — mirrors `OrganisationModelPolicyService::findById()`).
@@ -780,18 +760,7 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 	 * @return array<string, mixed> The response payload.
 	 */
 	private function shape(ObjectEntity $policy, string $source): array {
-		$data = $policy->getObject();
-
-		return [
-			'id' => (string)($policy->getUuid() ?? ''),
-			'organisation' => (string)($policy->getOrganisation() ?? ''),
-			'source' => $source,
-			'inputFilters' => $this->reader()->lenientInputFilters(raw: $data['inputFilters'] ?? []),
-			'outputFilters' => $this->reader()->lenientOutputFilters(raw: $data['outputFilters'] ?? []),
-			'toolPolicy' => $this->reader()->lenientToolPolicy(raw: $data['toolPolicy'] ?? []),
-			'packageAllowlist' => $this->reader()->lenientPackageAllowlist(raw: $data['packageAllowlist'] ?? []),
-			'enabled' => ($data['enabled'] ?? true) !== false,
-		];
+		return $this->reader()->describe(policy: $policy, source: $source);
 
 	}//end shape()
 

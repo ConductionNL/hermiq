@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\OpenRegister\Db\ObjectEntity;
+
 /**
  * Lenient readers for stored GuardrailPolicy fields.
  *
@@ -179,4 +181,39 @@ class GuardrailPolicyReader {
 		return ['toolId' => $toolId, 'classification' => $classification];
 
 	}//end storedToolPolicyEntry()
+
+	/**
+	 * One stored policy in the shape the policy list answers: its own values,
+	 * never the effective fallback, so a disabled policy reads as disabled.
+	 * Without a source, an organisation-less policy is the instance default.
+	 *
+	 * @param ObjectEntity $policy The stored policy.
+	 * @param string       $source `organisation` or `instance`; '' derives it.
+	 *
+	 * @return array<string, mixed> The shaped policy.
+	 *
+	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
+	 */
+	public function describe(ObjectEntity $policy, string $source = ''): array {
+		$organisation = (string)($policy->getOrganisation() ?? '');
+		if ($source === '') {
+			$source = 'organisation';
+			if ($organisation === '') {
+				$source = 'instance';
+			}
+		}
+
+		$data = $policy->getObject();
+
+		return [
+			'id' => (string)($policy->getUuid() ?? ''),
+			'organisation' => $organisation,
+			'source' => $source,
+			'inputFilters' => $this->lenientInputFilters(raw: $data['inputFilters'] ?? []),
+			'outputFilters' => $this->lenientOutputFilters(raw: $data['outputFilters'] ?? []),
+			'toolPolicy' => $this->lenientToolPolicy(raw: $data['toolPolicy'] ?? []),
+			'packageAllowlist' => $this->lenientPackageAllowlist(raw: $data['packageAllowlist'] ?? []),
+			'enabled' => ($data['enabled'] ?? true) !== false,
+		];
+	}//end describe()
 }//end class

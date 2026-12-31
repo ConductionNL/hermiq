@@ -734,14 +734,14 @@ class GuardrailPolicyServiceTest extends TestCase {
 	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
 	 */
 	public function testDescribeAnswersThePolicysOwnValues(): void {
-		$service = $this->service([]);
+		$reader = new \OCA\Hermiq\Service\GuardrailPolicyReader();
 
-		$own = $service->describe(policy: $this->policy(uuid: 'p-1', organisation: 'org-1', enabled: false));
+		$own = $reader->describe(policy: $this->policy(uuid: 'p-1', organisation: 'org-1', enabled: false));
 		$this->assertSame('p-1', $own['id']);
 		$this->assertSame('org-1', $own['organisation']);
 		$this->assertSame('organisation', $own['source']);
 		$this->assertFalse($own['enabled']);
 
-		$this->assertSame('instance', $service->describe(policy: $this->policy(uuid: 'p-2', organisation: ''))['source']);
+		$this->assertSame('instance', $reader->describe(policy: $this->policy(uuid: 'p-2', organisation: ''))['source']);
 	}//end testDescribeAnswersThePolicysOwnValues()
 }//end class

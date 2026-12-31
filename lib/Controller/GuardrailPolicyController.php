@@ -42,6 +42,7 @@ namespace OCA\Hermiq\Controller;
 use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
+use OCA\Hermiq\Service\GuardrailPolicyReader;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCP\AppFramework\Controller;
@@ -225,7 +226,7 @@ class GuardrailPolicyController extends Controller {
 			);
 		}
 
-		return new JSONResponse(['policy' => $this->guardrailPolicy->describe(policy: $existing)]);
+		return new JSONResponse(['policy' => (new GuardrailPolicyFormPayload())->flat(policy: (new GuardrailPolicyReader())->describe(policy: $existing))]);
 	}//end show()
 
 	/**
@@ -252,7 +253,7 @@ class GuardrailPolicyController extends Controller {
 		}
 
 		try {
-			$payload = $this->request->getParams();
+			$payload = (new GuardrailPolicyFormPayload())->nested(payload: $this->request->getParams());
 			return new JSONResponse($this->guardrailPolicy->upsertForOrganisation(organisation: $organisation, payload: $payload));
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -295,7 +296,7 @@ class GuardrailPolicyController extends Controller {
 		}
 
 		try {
-			$payload = $this->request->getParams();
+			$payload = (new GuardrailPolicyFormPayload())->nested(payload: $this->request->getParams());
 			return new JSONResponse($this->guardrailPolicy->update(uuid: $policyId, payload: $payload));
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);

@@ -39,24 +39,31 @@ use Psr\Log\LoggerInterface;
  */
 #[CoversClass(GuardrailPolicyController::class)]
 #[UsesClass(\OCA\Hermiq\Controller\OrganisationPolicyGate::class)]
+#[UsesClass(\OCA\Hermiq\Controller\GuardrailPolicyFormPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\GuardrailPolicyReader::class)]
 class GuardrailPolicyControllerShowTest extends TestCase {
 
 	public function testAnAdminReadsThePolicyAsTheListShapesIt(): void {
 		$entity = $this->entity(organisation: '');
+		$entity->setObject(['inputFilters' => ['piiAction' => 'redact', 'promptInjectionAction' => 'block'], 'enabled' => false]);
 		$policy = $this->createMock(GuardrailPolicyService::class);
 		$policy->method('findById')->with('p-1')->willReturn($entity);
-		$policy->expects($this->once())->method('describe')->with($entity)->willReturn(['id' => 'p-1', 'enabled' => false]);
 
 		$response = $this->controller(policy: $policy, isAdmin: true)->show(policyId: 'p-1');
 
 		$this->assertSame(200, $response->getStatus());
-		$this->assertSame(['policy' => ['id' => 'p-1', 'enabled' => false]], $response->getData());
+		$read = $response->getData()['policy'];
+		$this->assertSame('p-1', $read['id']);
+		$this->assertSame('instance', $read['source']);
+		$this->assertFalse($read['enabled']);
+		$this->assertSame('redact', $read['inputPiiAction']);
+		$this->assertSame('block', $read['promptInjectionAction']);
+		$this->assertSame('off', $read['outputPiiAction']);
 	}//end testAnAdminReadsThePolicyAsTheListShapesIt()
 
 	public function testSomeoneWhoMayNotAdministerItReadsTheRefusal(): void {
 		$policy = $this->createMock(GuardrailPolicyService::class);
 		$policy->method('findById')->willReturn($this->entity(organisation: ''));
-		$policy->expects($this->never())->method('describe');
 
 		$response = $this->controller(policy: $policy, isAdmin: false)->show(policyId: 'p-1');
 
