@@ -304,6 +304,7 @@ class MemoryControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/agent-memory/spec.md#requirement-per-tenant-memory-scoping
+	 * @spec openspec/specs/agent-memory/spec.md#scenario-someone-else-cannot-consolidate
 	 */
 	public function testConsolidateIsRefusedForANonOwner(): void {
 		$service = $this->createMock(MemoryService::class);
