@@ -108,6 +108,8 @@ use Throwable;
  * is the sum of those individually simple branches.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
+ *
+ * @psalm-api Reached through ProviderFactoryInterface, so psalm sees no caller of its public methods.
  */
 class ProviderFactory implements ProviderFactoryInterface {
 

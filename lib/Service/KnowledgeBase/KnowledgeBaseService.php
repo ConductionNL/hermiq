@@ -43,6 +43,8 @@ use Throwable;
  * Uploads into a knowledge base's folder, as its owner.
  *
  * @spec openspec/specs/knowledge-bases/spec.md#requirement-an-owner-can-create-a-knowledge-base-and-fill-it-from-files-req-kb-001
+ *
+ * @psalm-api Reached through KnowledgeBaseServiceInterface, so psalm sees no caller of its public methods.
  */
 class KnowledgeBaseService implements KnowledgeBaseServiceInterface {
 	use SanitizesForSaveTrait;

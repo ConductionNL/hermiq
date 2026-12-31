@@ -54,6 +54,8 @@ use Throwable;
  * Owner-scoped webhook-secret lifecycle endpoints for one agent.
  *
  * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-2-agentwebhookcontroller-session-authenticated-owner-guarded-crud
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentWebhookController extends Controller {
 

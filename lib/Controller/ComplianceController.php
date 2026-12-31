@@ -61,6 +61,8 @@ use Throwable;
  *   response/exception types every endpoint returns.
  *
  * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-5-compliancecontroller-routes-action-auth-gating
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ComplianceController extends Controller {
 	/**

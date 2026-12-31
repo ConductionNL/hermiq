@@ -53,6 +53,8 @@ use Throwable;
  * Reviewer/admin-guarded approve/deny + pending-inbox endpoints.
  *
  * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#4-approve-deny-endpoints-reviewer-admin-guarded
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ApprovalController extends Controller {
 

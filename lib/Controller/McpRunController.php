@@ -100,6 +100,8 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassLength) carried in with this batch's feature work; splitting it is
  * follow-up work, not part of this merge.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class McpRunController extends Controller {
 

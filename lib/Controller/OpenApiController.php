@@ -48,6 +48,8 @@ use stdClass;
  * @link https://conduction.nl
  *
  * @psalm-suppress UnusedClass Instantiated by the Nextcloud router.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class OpenApiController extends Controller {
 

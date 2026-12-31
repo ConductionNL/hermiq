@@ -93,7 +93,14 @@ class PublicChannelStore {
 			return null;
 		}
 
-		$channel = $this->firstChannel(filters: ['channelToken' => $token]);
+		$channel = null;
+		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: ['channelToken' => $token]) as $row) {
+			if (($row['channelToken'] ?? null) === $token) {
+				$channel = $row;
+				break;
+			}
+		}
+
 		if ($channel === null || ($channel['kind'] ?? 'website') !== 'website') {
 			return null;
 		}
@@ -116,7 +123,14 @@ class PublicChannelStore {
 			return null;
 		}
 
-		$channel = $this->firstChannel(filters: ['channelKey' => $key]);
+		$channel = null;
+		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: ['channelKey' => $key]) as $row) {
+			if (($row['channelKey'] ?? null) === $key) {
+				$channel = $row;
+				break;
+			}
+		}
+
 		if ($channel === null || ($channel['kind'] ?? '') !== 'app') {
 			return null;
 		}
@@ -275,41 +289,6 @@ class PublicChannelStore {
 
 		return $origins;
 	}//end allowedOrigins()
-
-	/**
-	 * The first channel matching the filters, checked again against them.
-	 *
-	 * @param array<string, string> $filters The filters.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function firstChannel(array $filters): ?array {
-		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: $filters) as $row) {
-			if ($this->rowMatches(row: $row, filters: $filters) === true) {
-				return $row;
-			}
-		}
-
-		return null;
-	}//end firstChannel()
-
-	/**
-	 * Whether a row carries every filter value exactly.
-	 *
-	 * @param array<string, mixed> $row     The channel row.
-	 * @param array<string, mixed> $filters The filters.
-	 *
-	 * @return bool
-	 */
-	private function rowMatches(array $row, array $filters): bool {
-		foreach ($filters as $key => $value) {
-			if (($row[$key] ?? null) !== $value) {
-				return false;
-			}
-		}
-
-		return true;
-	}//end rowMatches()
 
 	/**
 	 * Read objects of a schema as the system, as arrays with their `id`.

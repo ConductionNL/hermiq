@@ -46,6 +46,8 @@ use Throwable;
  * Translates a recording for the signed-in person.
  *
  * @spec openspec/specs/speech-services/spec.md#requirement-a-person-can-translate-a-recording-and-hear-the-result-req-strn-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SpeechTranslationController extends Controller {
 
