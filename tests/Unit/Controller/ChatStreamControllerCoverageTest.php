@@ -50,6 +50,7 @@ use RuntimeException;
 /**
  * Signal thrown in place of exit by the capturing controller.
  */
+#[UsesClass(\OCA\Hermiq\Controller\Support\SseDataLine::class)]
 class ChatStreamCoverageStop extends RuntimeException {
 }//end class
 
