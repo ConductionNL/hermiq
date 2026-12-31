@@ -309,6 +309,8 @@ final class AnthropicCliRunner {
 	 * @return string|null The token, or null/'' when the credential is not inject-only.
 	 *
 	 * @throws ProviderUnavailableException When the broker refuses to resolve it (503).
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerHttpClient::brokerFrom() is the one typed lookup
+	 *                                        of the OpenRegister broker, a class Hermiq cannot import.
 	 */
 	private function brokerToken(string $credentialId, ?string $uid): ?string {
 		try {
