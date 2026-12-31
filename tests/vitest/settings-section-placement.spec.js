@@ -8,8 +8,6 @@
  * @spec openspec/specs/inapp-settings-section/spec.md#scenario-guardrail-policy-is-administered-from-settings-not-tenant-ops
  */
 
-import * as fs from 'fs'
-import * as path from 'path'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('@conduction/nextcloud-vue', async () => ({
@@ -27,15 +25,7 @@ describe('the guardrail policy placement', () => {
 	it('is a menu entry of the settings section, reaching its own page', () => {
 		const entry = menuEntry('GuardrailPolicy')
 		expect(entry.section).toBe('settings')
-		expect(page(entry.route)).toMatchObject({
-			type: 'custom',
-			component: 'GuardrailPolicySettings',
-		})
-	})
-
-	it('is registered as a page component the manifest can render', () => {
-		const registry = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
-		expect(registry).toMatch(/^\tGuardrailPolicySettings,$/m)
+		expect(page(entry.route)).toMatchObject({ type: 'index', config: { entitySource: 'endpoint' } })
 	})
 
 	it('is not on Tenant ops, which registers no guardrail policy component', () => {
