@@ -21,8 +21,6 @@ vi.mock('@nextcloud/router', () => ({ generateUrl: (path) => '/index.php' + path
 
 const { applyStoredConfig, configKeyOf, apiPathOf, optionWithValue } =
 	await import('../../src/modals/llmProviderForm.js')
-const { filtersFromDraft, parseToolPolicy, draftFromPolicy, policySummary } =
-	await import('../../src/views/guardrailPolicyForm.js')
 const { getTraceExport, setTraceExport } =
 	await import('../../src/api/traceExport.js')
 const { githubPublishForm } = await import('../../src/modals/githubPublishForm.js')
@@ -116,84 +114,6 @@ describe('llmProviderForm', () => {
 		const options = [{ value: 'a' }, { value: 'b' }]
 		expect(optionWithValue(options, 'b')).toBe(options[1])
 		expect(optionWithValue(options, 'c')).toBeNull()
-	})
-})
-
-describe('guardrailPolicyForm', () => {
-	it('builds the filters of a draft', () => {
-		expect(
-			filtersFromDraft({
-				inputPiiAction: 'block',
-				inputPromptInjectionAction: 'warn',
-				outputPiiAction: 'redact',
-			}),
-		).toEqual({
-			inputFilters: { piiAction: 'block', promptInjectionAction: 'warn' },
-			outputFilters: { piiAction: 'redact' },
-		})
-	})
-
-	it('parses tool rules line by line, defaulting the classification to auto', () => {
-		expect(
-			parseToolPolicy('search: read\n\n  write : approve \nmail\n:orphan\n'),
-		).toEqual([
-			{ toolId: 'search', classification: 'read' },
-			{ toolId: 'write', classification: 'approve' },
-			{ toolId: 'mail', classification: 'auto' },
-		])
-		expect(parseToolPolicy('')).toEqual([])
-	})
-
-	it('makes a draft of a policy, with off for anything unset', () => {
-		expect(draftFromPolicy({})).toEqual({
-			inputPiiAction: 'off',
-			inputPromptInjectionAction: 'off',
-			outputPiiAction: 'off',
-			toolPolicyText: '',
-		})
-		expect(
-			draftFromPolicy({
-				inputFilters: { piiAction: 'block', promptInjectionAction: 'warn' },
-				outputFilters: { piiAction: 'redact' },
-				toolPolicy: [
-					{ toolId: 'a', classification: 'read' },
-					{ toolId: 'b', classification: 'auto' },
-				],
-			}),
-		).toEqual({
-			inputPiiAction: 'block',
-			inputPromptInjectionAction: 'warn',
-			outputPiiAction: 'redact',
-			toolPolicyText: 'a: read\nb: auto',
-		})
-	})
-
-	it('ignores a tool policy that is not a list', () => {
-		expect(draftFromPolicy({ toolPolicy: 'x' }).toolPolicyText).toBe('')
-	})
-
-	it('round-trips a tool policy through its text', () => {
-		const rules = [{ toolId: 'a', classification: 'read' }]
-		expect(
-			parseToolPolicy(draftFromPolicy({ toolPolicy: rules }).toolPolicyText),
-		).toEqual(rules)
-	})
-
-	it('summarises a policy, counting tool rules and flagging a disabled one', () => {
-		expect(policySummary({})).toBe(
-			'Input: PII off, prompt injection off · Output: PII off',
-		)
-		const policy = {
-			inputFilters: { piiAction: 'block', promptInjectionAction: 'warn' },
-			outputFilters: { piiAction: 'redact' },
-			toolPolicy: [{ toolId: 'a', classification: 'read' }],
-		}
-		expect(policySummary(policy)).toBe(
-			'Input: PII block, prompt injection warn · Output: PII redact · 1 tool rules',
-		)
-		expect(policySummary({ ...policy, enabled: false })).toBe(
-			'Disabled — Input: PII block, prompt injection warn · Output: PII redact · 1 tool rules',
-		)
 	})
 })
 

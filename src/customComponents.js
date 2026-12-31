@@ -47,7 +47,6 @@ import AiLiteracy from './views/AiLiteracy.vue'
 import ApprovalInbox from './views/ApprovalInbox.vue'
 import ComplianceDashboard from './views/ComplianceDashboard.vue'
 import FlowRunCompare from './views/FlowRunCompare.vue'
-import GuardrailPolicySettings from './views/GuardrailPolicySettings.vue'
 import RunCompare from './views/RunCompare.vue'
 import Runs from './views/Runs.vue'
 import TenantOps from './views/TenantOps.vue'
@@ -106,7 +105,6 @@ export default {
 	// Guardrail policy tab (agent-guardrails): extracted from
 	// TenantOps.vue — governance policy administration, not a
 	// per-organisation operational control.
-	GuardrailPolicySettings,
 	// MCP tools tab — re-homed from the removed top-level `/mcp-tools` nav
 	// page. Unchanged component.
 	// Compliance — RETAINED DELIBERATELY, though currently unreachable.

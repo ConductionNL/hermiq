@@ -129,8 +129,6 @@ const CUSTOM_PAGE_COMPONENTS: Record<string, string> = {
 	'/memory': 'AgentMemory',
 	'/runs': 'Runs',
 	'/tenant-ops': 'TenantOps',
-	'/guardrail-policy': 'GuardrailPolicySettings',
-	'/mcp-tools': 'McpTools',
 }
 
 /* --------------------------------------------------------------------- *

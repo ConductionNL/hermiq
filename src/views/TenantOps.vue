@@ -20,7 +20,7 @@
   OpenRegister (object creation flows through OR's object API).
 
   Guardrail policy administration moved to the Settings page's "Guardrail
-  policy" tab (src/views/GuardrailPolicySettings.vue, inapp-settings-section)
+  policy" tab (now the manifest pages GuardrailPolicy and GuardrailPolicyDetail)
   — it is governance policy, not a per-organisation operational control, and
   now exists in exactly that one place.
 

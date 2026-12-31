@@ -3,8 +3,8 @@
 //
 // Shared organisation-id → label lookup (inapp-settings-section Task 2).
 //
-// Both TenantOps.vue's Model policy section and GuardrailPolicySettings.vue's
-// guardrail-policy list need to resolve a policy's `organisation` id to a
+// TenantOps.vue's Model policy section (and, until it became a manifest
+// page, the guardrail-policy list) needs to resolve a policy's `organisation` id to a
 // human label against the caller's loadState-provided `managed_organisations`
 // list. Before this change, both files carried their own copy of this
 // ~4-line lookup (`policyOrgLabel()`); this util is the single place it now
