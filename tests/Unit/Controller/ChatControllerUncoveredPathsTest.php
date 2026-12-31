@@ -238,6 +238,8 @@ final class ChatControllerUncoveredPathsTest extends TestCase {
 	 * and model and the agent's own model passed to the driver.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/warm-start-and-cli-step-visibility/spec.md#scenario-opening-a-chat-warms-the-agents-process
 	 */
 	public function testWarmACliAgentWithToolsIsGoverned(): void {
 		$this->stubParams(['agentUuid' => 'agent-1', 'conversation' => 'conv-1']);

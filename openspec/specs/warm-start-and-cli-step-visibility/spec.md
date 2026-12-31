@@ -33,6 +33,7 @@ than treated as an error.
 - **WHEN** the chat is opened or that agent is selected
 - **THEN** the agent's pooled CLI process is started
 - **AND** no prompt is sent and no inference is billed
+- @e2e exclude covered by ChatControllerUncoveredPathsTest::testWarmACliAgentWithToolsIsGoverned (phpunit; the agent's pooled CLI process is warmed) and ProviderFactoryCliTurnTest::testAGovernedWarmUpStartsTheTurnsProcess (phpunit; the warm-up carries no messages). That the runner bills no inference for a warm-only request is not asserted here
 
 #### Scenario: a non-cli agent is not an error
 
@@ -80,6 +81,7 @@ and giving them a schema, a migration and a cleanup job would imply they were.
 - **WHEN** the tool runs in its own HTTP request
 - **THEN** the step is recorded against that turn's conversation
 - **AND** the chat renders it exactly as it renders an in-process tool call
+- @e2e exclude partly covered by McpRunControllerDispatchPathsTest::testTheChatIsShownTheStepThroughTheConversationsOutputPolicy (phpunit; the step is recorded against the token's conversation) and ChatTurnFollowUpTest::testCompleteAddsToolCallsAndApprovals (phpunit; the turn's steps are returned as its tool calls). That the chat draws them like an in-process call is the front end's rendering and is not asserted here
 
 #### Scenario: steps do not outlive their turn
 
