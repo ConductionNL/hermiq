@@ -25,6 +25,8 @@
  *   - document-chat::nothing-in-scope-matches
  *   - document-chat::the-person-asks-from-a-filinq-document-page (skips
  *     without filinq)
+ *   - document-chat::removing-the-chip-widens-the-question-again (skips without
+ *     filinq; the next turn must carry no scope)
  * Their documents are plain text. A scoped file's text is read directly when it
  * is text; a PDF's text comes from OpenRegister's file text facade
  * (`extractText`, the vector-rag change), which these scenarios do not test.
@@ -34,8 +36,6 @@
  *     ContextRetrievalScopeTest)
  *   - claims-point-at-numbered-sources (prompt and storage contract, PHPUnit
  *     with a stub model)
- *   - removing-the-chip-widens-the-question-again (component behaviour, vitest
- *     in nextcloud-vue)
  *
  * Every seeded object and file carries the e2espec- family prefix and is
  * removed in afterAll.
