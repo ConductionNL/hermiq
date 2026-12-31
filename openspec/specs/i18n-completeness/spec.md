@@ -14,6 +14,7 @@ The system's `l10n/nl.json` MUST contain a non-empty translation for every key p
 - **WHEN** the user views any Hermiq page whose strings are declared in `l10n/en.json`
 - **THEN** every one of those strings MUST render in Dutch, not silently fall back to
   English
+- @e2e exclude every string of every page is too wide for a browser test; the data it renders from is covered by DutchCatalogueParityTest::testEveryEnglishKeyHasADutchValue (every English key has a non-empty Dutch value, phpunit), `npm run test:l10n` (every `t()` call in src has an English key) and `npm run check:l10n-js` (the browser catalogue matches its source). Not covered: a live page in a Dutch session
 
 #### Scenario: An auditor diffs the two locale files
 - **GIVEN** `l10n/en.json` and `l10n/nl.json`
