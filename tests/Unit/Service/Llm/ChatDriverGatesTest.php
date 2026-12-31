@@ -164,6 +164,8 @@ class ChatDriverGatesTest extends TestCase {
 	 * A feature gate that refuses refuses the driver.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#scenario-one-enforcement-point-whatever-the-trigger
 	 */
 	public function testARefusingFeatureGateRefusesTheDriver(): void {
 		$this->features->method('bindingFor')->willReturn(['provider' => null, 'model' => null]);
