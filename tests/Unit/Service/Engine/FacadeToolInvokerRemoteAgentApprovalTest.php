@@ -64,7 +64,7 @@ class FacadeToolInvokerRemoteAgentApprovalTest extends TestCase {
 	 * @return FacadeToolInvoker
 	 */
 	private function invoker(array $policy): FacadeToolInvoker {
-		$facade = $this->createMock(ToolRegistryFacade::class);
+		$facade = $this->createMock(type: ToolRegistryFacade::class);
 		$facade->method('invokeTool')->willReturnCallback(
 			function (string $toolId): array {
 				$this->calls[] = $toolId;
@@ -74,7 +74,7 @@ class FacadeToolInvokerRemoteAgentApprovalTest extends TestCase {
 		$approval = new ObjectEntity();
 		$approval->setUuid('appr-7');
 		$approval->setObject(['status' => 'pending']);
-		$approvals = $this->createMock(ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->method('ensurePendingApprovalForToolCall')->willReturn($approval);
 
 		return new FacadeToolInvoker(
@@ -93,14 +93,15 @@ class FacadeToolInvokerRemoteAgentApprovalTest extends TestCase {
 	 * @return void
 	 */
 	public function testAConfirmClassifiedTaskWaitsForAnApproval(): void {
+		$invoker = $this->invoker(policy: ['hermiq.askRemoteAgent' => 'confirm']);
 		$result = json_decode(
-			$this->invoker(policy: ['hermiq.askRemoteAgent' => 'confirm'])->hermiq_askRemoteAgent(remoteAgent: 'kvk-assistent', task: 'Details of KvK-nummer 12345678'),
+			$invoker->hermiq_askRemoteAgent(remoteAgent: 'kvk-assistent', task: 'Details of KvK-nummer 12345678'),
 			true
 		);
 
-		self::assertSame('approval_required', $result['error']);
-		self::assertSame('appr-7', $result['approvalId']);
-		self::assertSame([], $this->calls);
+		self::assertSame(expected: 'approval_required', actual: $result['error']);
+		self::assertSame(expected: 'appr-7', actual: $result['approvalId']);
+		self::assertSame(expected: [], actual: $this->calls);
 	}//end testAConfirmClassifiedTaskWaitsForAnApproval()
 
 	/**
@@ -114,7 +115,7 @@ class FacadeToolInvokerRemoteAgentApprovalTest extends TestCase {
 			true
 		);
 
-		self::assertSame(['status' => 'completed'], $result);
-		self::assertSame(['hermiq_askRemoteAgent'], $this->calls);
+		self::assertSame(expected: ['status' => 'completed'], actual: $result);
+		self::assertSame(expected: ['hermiq_askRemoteAgent'], actual: $this->calls);
 	}//end testAnUnclassifiedTaskIsSentAtOnce()
 }//end class
