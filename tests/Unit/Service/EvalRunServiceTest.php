@@ -296,12 +296,12 @@ class EvalRunServiceTest extends TestCase {
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
 		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 1, 'completionTokens' => 1]);
-		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(
+		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
 			function (string $owner, string $agentId, string $prompt, string $organisation = '') use (&$seen): string {
 				$seen = [$owner, $agentId, $prompt, $organisation];
 				return 'agent output';
 			}
-		);
+		));
 
 		$scoring = $this->createMock(EvalScoringService::class);
 		$scoring->method('score')->willReturn(['passed' => true, 'errorMessage' => null, 'score' => null, 'judgeRationale' => null]);

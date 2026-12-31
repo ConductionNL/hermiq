@@ -42,7 +42,7 @@ final class SseDataLine {
 	 *
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-2
 	 */
-	public static function encode(array $payload): string {
+	public function encode(array $payload): string {
 		return 'data: ' . json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n\n";
 	}//end encode()
 
