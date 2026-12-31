@@ -93,6 +93,13 @@ final class ScheduleWhenControllerTest extends TestCase {
 		);
 	}//end controller()
 
+	/**
+	 * Typing "every weekday at eight" reads back as a weekday 08:00 rule with the next three weekday dates.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#scenario-a-team-lead-schedules-a-weekday-digest
+	 */
 	public function testAWeekdayDigestReadsBackWithItsNextThreeRuns(): void {
 		$response = $this->controller()->parse(text: 'every weekday at eight', locale: 'en');
 
