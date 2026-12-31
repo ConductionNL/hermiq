@@ -155,6 +155,8 @@ class TalkRoomBindingTest extends TestCase {
 	 * it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-delivery/spec.md#scenario-a-scheduled-report-binds-its-session-to-the-room
 	 */
 	public function testBindingByUuidLoadsTheSessionThenBindsIt(): void {
 		$this->objects->expects($this->once())->method('find')
