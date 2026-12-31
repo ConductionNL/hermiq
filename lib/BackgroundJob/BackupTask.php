@@ -26,6 +26,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\BackgroundJob;
 
+use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Service\Backup\BackupWriter;
 use OCP\AppFramework\Utility\ITimeFactory;
@@ -75,12 +76,8 @@ class BackupTask extends TimedJob {
 	 */
 	protected function run($argument): void {
 		$settings = $this->settings->get();
-		$now = $this->time->getDateTime('now');
-		$today = $now->format('Y-m-d');
-		if ($settings->enabled === false
-			|| (int)$now->format('G') !== $settings->hour
-			|| $this->settings->lastRunDate() === $today
-		) {
+		$today = $this->dueDate(settings: $settings);
+		if ($today === null) {
 			return;
 		}
 
@@ -96,4 +93,25 @@ class BackupTask extends TimedJob {
 			$this->logger->error('Hermiq nightly backup failed: ' . $e->getMessage(), ['exception' => $e, 'app' => 'hermiq']);
 		}
 	}//end run()
+
+	/**
+	 * Today's date when the nightly backup is due now, else null: backups on,
+	 * this is the configured hour, and it has not run today yet.
+	 *
+	 * @param BackupSettings $settings The backup settings.
+	 *
+	 * @return string|null Today's date (Y-m-d), or null when not due.
+	 */
+	private function dueDate(BackupSettings $settings): ?string {
+		$now = $this->time->getDateTime('now');
+		$today = $now->format('Y-m-d');
+		if ($settings->enabled === false
+			|| (int)$now->format('G') !== $settings->hour
+			|| $this->settings->lastRunDate() === $today
+		) {
+			return null;
+		}
+
+		return $today;
+	}//end dueDate()
 }//end class

@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -177,6 +178,7 @@ class ToolGrantResolverTest extends TestCase {
 	 *
 	 * @spec openspec/changes/agent-tool-governance-and-disclosure/tasks.md#task-1
 	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-a-hint-less-curated-tool-fails-closed
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testEmptyGrantsResolveToNoToolsAtAll(): void {
 		$resolver = new ToolGrantResolver();
@@ -199,6 +201,8 @@ class ToolGrantResolverTest extends TestCase {
 	 * turned a scoping change into 99 failing agents on this instance alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testAnUnconfiguredAgentIsToollessButNotReportedAsBroken(): void {
 		$resolver = new ToolGrantResolver();
@@ -364,10 +368,12 @@ class ToolGrantResolverTest extends TestCase {
 	private function hermiqCatalog(): array {
 		$provider = new HermiqToolProvider(
 			$this->createMock(IUserSession::class),
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),
@@ -551,6 +557,8 @@ class ToolGrantResolverTest extends TestCase {
 	 * Grants that named tools but produced none are reported as broken.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testResolvesToNothingFlagsConfiguredGrantsThatMatchedNothing(): void {
 		$resolver = new ToolGrantResolver();
@@ -624,6 +632,33 @@ class ToolGrantResolverTest extends TestCase {
 		$this->assertSame(['hermiq.sendMail'], $resolver->baseToolIds(grants: $grants));
 
 	}//end testAWaiverOnAnArgumentScopedGrantDoesNotCorruptTheConstraint()
+
+	/**
+	 * An argument-scoped grant resolves to the curated tool's own catalogue id,
+	 * once, and the catalogue gains no second entry for the narrowed form.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/hydra-console-agent-leaves/specs/agent-tool-governance/spec.md#scenario-an-argument-scoped-grant-resolves-to-the-underlying-tool
+	 */
+	public function testAnArgumentScopedGrantResolvesToTheUnderlyingTool(): void {
+		$schema  = ['type' => 'object', 'properties' => ['flowId' => ['type' => 'string'], 'label' => ['type' => 'string']]];
+		$catalog = [
+			['name' => 'openregister_runFlow', 'mcpId' => 'openregister.runFlow', 'inputSchema' => $schema],
+			['name' => 'hermiq_sendMail', 'mcpId' => 'hermiq.sendMail'],
+		];
+
+		$resolved = (new ToolGrantResolver())->resolve(
+			grants: ['openregister.runFlow?flowId=A&label=in:needs-input,retry:queued', 'openregister.runFlow?flowId=B'],
+			catalog: $catalog
+		);
+
+		$this->assertSame(['openregister.runFlow'], $resolved, 'Two narrowed grants name one catalogue tool, once, and nothing else.');
+		$this->assertCount(2, $catalog, 'The catalogue is not extended with a narrowed entry.');
+		$entry = array_values(array_filter($catalog, static fn (array $tool): bool => $tool['mcpId'] === $resolved[0]));
+		$this->assertSame([$schema], array_column($entry, 'inputSchema'), 'The resolved id carries the declared input schema.');
+
+	}//end testAnArgumentScopedGrantResolvesToTheUnderlyingTool()
 
 	/**
 	 * A waiver on a bare exact-id grant still resolves to the tool itself.
@@ -807,4 +842,23 @@ class ToolGrantResolverTest extends TestCase {
 		);
 
 	}//end testAWaivedWildcardIsRefused()
+
+	/**
+	 * The resolver keeps no helper that hands out the catalog under default-deny
+	 * (the removed whole-catalog path), and takes no configuration that could
+	 * widen an empty grant list; the classification helper stays.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-no-unreachable-code-may-grant-tools
+	 */
+	public function testNoWholeCatalogHelperSurvivesAndClassificationStays(): void {
+		$class = new \ReflectionClass(ToolGrantResolver::class);
+
+		$this->assertFalse($class->hasMethod('applyDefaultDeny'), 'The whole-catalog helper must be removed, not left unreachable.');
+		$this->assertTrue($class->hasMethod('isWriteOrDestructive'), 'Wildcard expansion and the approval gate still classify through it.');
+		$constructor = $class->getConstructor();
+		$this->assertSame(0, ($constructor?->getNumberOfParameters() ?? 0), 'No injected configuration can widen what an empty grant list resolves to.');
+
+	}//end testNoWholeCatalogHelperSurvivesAndClassificationStays()
 }//end class

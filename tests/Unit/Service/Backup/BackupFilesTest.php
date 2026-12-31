@@ -27,15 +27,16 @@ use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Only backup files in the backup folder are listed and read.
- *
- * @covers \OCA\Hermiq\Service\Backup\BackupFiles
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Service\Backup\BackupFiles::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 final class BackupFilesTest extends TestCase {
 
 	/**
@@ -118,6 +119,27 @@ final class BackupFilesTest extends TestCase {
 			$list
 		);
 	}//end testTheListIsNewestFirstWithEachManifest()
+
+	/**
+	 * Backups made in the same minute are listed by name, whatever order the folder returns them in.
+	 *
+	 * @return void
+	 */
+	public function testBackupsOfTheSameMinuteAreListedByName(): void {
+		$reader = $this->reader(
+			[
+				$this->file('hermiq-backup-tilburg-2026-09-28-0200.json.gz', self::backup('tilburg')),
+				$this->file('hermiq-backup-breda-2026-09-28-0200.json.gz', self::backup('breda')),
+			]
+		);
+
+		$names = array_column($reader->list(settings: new BackupSettings(ownerUid: 'admin')), 'name');
+
+		$this->assertSame(
+			['hermiq-backup-breda-2026-09-28-0200.json.gz', 'hermiq-backup-tilburg-2026-09-28-0200.json.gz'],
+			$names
+		);
+	}//end testBackupsOfTheSameMinuteAreListedByName()
 
 	/**
 	 * Reading returns the manifest and the objects.

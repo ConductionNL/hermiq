@@ -4,7 +4,7 @@ This directory contains Newman/Postman test collections for API integration test
 
 ## Enabling in CI
 
-In `.github/workflows/code-quality.yml`, set:
+In `.github/workflow-sync.yml` (under `quality:`), set:
 
 ```yaml
 enable-newman: true

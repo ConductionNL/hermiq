@@ -16,11 +16,10 @@ namespace OCA\Hermiq\Tests\Unit\Service\TraceExport;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\TraceExport\TraceExporter;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\TraceExport\TraceExporter
- */
+#[CoversClass(\OCA\Hermiq\Service\TraceExport\TraceExporter::class)]
 final class TraceExporterCoverageTest extends TestCase {
 
 	/**

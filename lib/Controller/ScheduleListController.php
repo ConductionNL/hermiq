@@ -43,6 +43,8 @@ use Throwable;
  * Lists the schedules the caller may see.
  *
  * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-every-schedule-a-person-may-see-is-on-one-page-req-sched-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ScheduleListController extends Controller {
 

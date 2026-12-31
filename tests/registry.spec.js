@@ -91,7 +91,8 @@ function parseRegistry(srcPath) {
 	//    There were none until the registry began importing a shared component
 	//    (CnFlowSidebar) from @conduction/nextcloud-vue rather than declaring its
 	//    own. The stub is the same: this spec reads the registry's METADATA, and
-	//    never calls a component.
+	//    never calls a component. The stub is callable because the registry also
+	//    imports lazyComponent and calls it once per entry.
 	src = src.replace(
 		/import\s+\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g,
 		(_, names) => {
@@ -105,7 +106,10 @@ function parseRegistry(srcPath) {
 						.trim(),
 				)
 				.filter(Boolean)
-				.map((n) => `const ${n} = { __vueStub: true }`)
+				.map(
+					(n) =>
+						`const ${n} = Object.assign(() => ({ __vueStub: true }), { __vueStub: true })`,
+				)
 				.join('; ')
 		},
 	)

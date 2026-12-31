@@ -33,6 +33,7 @@ bump is inert on every existing install with no error anywhere
 - THEN both `Agent.version` and `info.version` are strictly greater than their
   prior values
 - AND `applicationSlug` is never added to the `Agent` schema's `required` list
+- @e2e exclude covered by AgentEngineSchemasShapeTest::testApplicationSlugIsOptionalOnTheAgentSchema (phpunit)
 
 ### Requirement: The seeded Hydra Triage agent declares its owning application
 The system MUST set `applicationSlug` to `hydra-console` on the "Hydra Triage"

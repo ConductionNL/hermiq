@@ -58,24 +58,24 @@ final class AgentEnsembleGuardListenerTest extends TestCase {
 	 * @return AgentEnsembleGuardListener
 	 */
 	private function guard(): AgentEnsembleGuardListener {
-		$agents = $this->createMock(originalClassName: AgentObjectMatcherInterface::class);
+		$agents = $this->createMock(type: AgentObjectMatcherInterface::class);
 		$agents->method('isAgent')->willReturnCallback(static fn (ObjectEntity $o): bool => (string)$o->getSchema() === 'agent');
 
-		$policies = $this->createMock(originalClassName: EffectiveModelPolicy::class);
+		$policies = $this->createMock(type: EffectiveModelPolicy::class);
 		$policies->method('isAllowed')->willReturnCallback(
 			function (string $organisation, string $provider, string $model): bool {
 				$this->askedFor[] = $organisation;
 				return $provider === 'ollama';
 			}
 		);
-		$organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$organisations = $this->createMock(type: OrganisationMapper::class);
 		$organisations->method('getActiveOrganisationWithFallback')->willReturnCallback(
 			static fn (string $userId): ?string => $userId === 'alice' ? 'org-1' : null
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return new AgentEnsembleGuardListener(

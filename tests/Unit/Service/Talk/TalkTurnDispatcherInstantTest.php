@@ -38,21 +38,23 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
 use OCP\TaskProcessing\IManager as ITaskProcessingManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Path selection and the non-blocking hand-off.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkTurnDispatcher
- * @covers \OCA\Hermiq\Service\Talk\TalkPostResponseRunner
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnExecutor
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnClaims
- * @uses \OCA\Hermiq\Service\Talk\TalkInstantPath
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-turns-execute-immediately-with-claim-based-exactly-once-semantics
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkTurnDispatcher::class)]
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkPostResponseRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnExecutor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnClaims::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkInstantPath::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkTurnDispatcherInstantTest extends TestCase {
 
 	/**
@@ -251,4 +253,34 @@ final class TalkTurnDispatcherInstantTest extends TestCase {
 			budgetSeconds: 0
 		);
 	}//end testThePostResponseRunnerRunsTheWorkAndContainsFailures()
+
+	/**
+	 * Two quick messages to one agent: the second hand-off waits for the first,
+	 * so the second's instant run steps aside while the first is not done, and
+	 * the queued job runs it afterwards.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/instant-talk/spec.md#scenario-two-quick-messages-to-one-agent-answer-in-order
+	 */
+	public function testTheSecondQuickMessageWaitsForTheFirst(): void {
+		$cache      = new InMemoryMemcache();
+		$dispatcher = $this->dispatcher(cache: $cache);
+
+		$this->assertSame('instant', $this->handOff(dispatcher: $dispatcher, turnId: 'turn-1'));
+		$this->assertSame('instant', $this->handOff(dispatcher: $dispatcher, turnId: 'turn-2'));
+		$this->assertArrayNotHasKey('after', $this->enqueued[0]);
+		$this->assertSame('turn-1', $this->enqueued[1]['after']);
+		$this->assertGreaterThan(time(), $this->enqueued[1]['afterUntil']);
+
+		// The second instant run comes first: it must not answer before the first.
+		($this->deferred[1])();
+		$this->assertSame(0, $this->ran);
+		$this->assertNull($cache->get('done-turn-2'));
+		$this->assertSame(0, $cache->get('instant-running'), 'A turn that steps aside frees its slot.');
+
+		($this->deferred[0])();
+		$this->assertSame(1, $this->ran);
+		$this->assertSame('1', $cache->get('done-turn-1'));
+	}//end testTheSecondQuickMessageWaitsForTheFirst()
 }//end class

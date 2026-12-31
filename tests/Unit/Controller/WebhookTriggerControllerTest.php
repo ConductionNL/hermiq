@@ -39,6 +39,7 @@ use OCA\Hermiq\BackgroundJob\WebhookAgentRunJob;
 use OCA\Hermiq\Service\WebhookSecretService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use PHPUnit\Framework\TestCase;
@@ -398,4 +399,20 @@ class WebhookTriggerControllerTest extends TestCase {
 
 		$this->assertSame((string)file_get_contents('php://input'), $reader->invoke($controller));
 	}//end testTheRealBodyReaderReadsPhpInput()
+
+	/**
+	 * The public trigger is throttled per caller, so a caller over the limit is answered
+	 * 429 by Nextcloud's rate limiter until the window resets.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-webhook-trigger/spec.md
+	 */
+	public function testTheTriggerIsRateLimitedForAnonymousCallers(): void {
+		$limits = (new \ReflectionMethod(WebhookTriggerController::class, 'trigger'))->getAttributes(AnonRateLimit::class);
+
+		$this->assertCount(1, $limits);
+		$this->assertSame(['limit' => 30, 'period' => 60], $limits[0]->getArguments());
+
+	}//end testTheTriggerIsRateLimitedForAnonymousCallers()
 }//end class

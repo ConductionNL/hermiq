@@ -17,12 +17,14 @@ a cross-user credential leak wearing the costume of a cache hit.
 - **WHEN** user `bob` starts a turn on agent `A`
 - **THEN** `bob`'s turn MUST NOT be dispatched to `alice`'s process
 - **AND** a separate process MUST be created or `bob`'s turn MUST take the cold path
+- @e2e exclude covered by ProviderFactoryPoolKeyTest::testASecondUserGetsAnotherProcess (phpunit)
 
 #### Scenario: An unattributable turn takes the cold path
 
 - **GIVEN** a turn whose acting user cannot be resolved
 - **WHEN** dispatch is attempted
 - **THEN** it MUST NOT be routed to any pooled process
+- @e2e exclude covered by ProviderFactoryPoolKeyTest::testAnUnattributableTurnIsNeverPooled (phpunit)
 
 ### Requirement: No conversation state MUST cross conversations
 
@@ -55,12 +57,14 @@ exactly like a normal answer, so the isolation MUST be demonstrated, not assumed
 - **GIVEN** a pooled process that has seen messages `m1..m3` of its conversation
 - **WHEN** the next turn's history is `m1..m5`
 - **THEN** only `m4..m5` MUST be written to the process
+- @e2e exclude covered by pool.test.js 'a pooled hit is sent only the messages after the process's last turn' (exapp/llm-runner, node --test)
 
 #### Scenario: An edited history takes a fresh process
 
 - **GIVEN** a pooled process that has seen messages `m1..m3`
 - **WHEN** the next turn's history changes `m2` (edit, regenerate or delete)
 - **THEN** the pooled process MUST be discarded and the turn MUST run on a freshly spawned process
+- @e2e exclude covered by pool.test.js 'an edited history is not a strict extension: the process is discarded and a fresh one spawned' (exapp/llm-runner, node --test)
 
 ### Requirement: A pooled process MUST hold no run token between turns
 
@@ -75,12 +79,14 @@ token between turns. No token lifetime is widened for the pool. Decided 29 Nov 2
 - **GIVEN** a pooled process whose turn has ended
 - **WHEN** it opens an MCP or egress connection before the next turn starts
 - **THEN** the connection MUST be refused
+- @e2e exclude covered by relay.test.js 'between turns a pooled process has no egress: CONNECT is refused 407' and 'MCP requests carry the current turn's bearer upstream, never the process secret' (401 after endTurn) (exapp/llm-runner, node --test)
 
 #### Scenario: The next turn's token reaches the pooled process
 
 - **GIVEN** a pooled process started by a turn whose token has been consumed
 - **WHEN** the next turn of its conversation is dispatched with a fresh token
 - **THEN** the process's tool calls in that turn MUST authenticate with the fresh token
+- @e2e exclude covered by ProviderFactoryCliTurnTest::testAGovernedPooledTurnConsumesItsFreshToken (phpunit)
 
 ### Requirement: A grant change MUST invalidate that agent's pooled processes
 
@@ -100,12 +106,14 @@ the scope.
 - **WHEN** the next turn runs
 - **THEN** the tool MUST NOT be callable
 - **AND** the turn MUST use a process built from the current grants
+- @e2e exclude covered by AgentPoolInvalidationListenerTest::testARevokedToolReapsTheAgentsProcesses (phpunit)
 
 #### Scenario: Invalidation is not deferred to idle reaping
 
 - **GIVEN** an agent whose grants change while a pooled process is warm and in use
 - **WHEN** the next turn arrives before any idle timeout
 - **THEN** the stale process MUST already have been invalidated
+- @e2e exclude covered by AgentPoolInvalidationListenerTest::testARevokedToolReapsTheAgentsProcesses (phpunit)
 
 ### Requirement: Pooling MUST NOT be able to fail a turn that would otherwise succeed
 
@@ -122,12 +130,14 @@ not also trade away reliability.
 - **WHEN** a turn is dispatched to it
 - **THEN** the turn MUST complete via a freshly spawned process
 - **AND** the failure MUST be recorded, because a pool that silently never hits is indistinguishable from one that is working
+- @e2e exclude covered by pool.test.js 'a process that dies before answering falls back cold, and the fallback is counted' (exapp/llm-runner, node --test)
 
 #### Scenario: Pool exhaustion does not queue indefinitely
 
 - **GIVEN** the pool is at its bound
 - **WHEN** another turn arrives
 - **THEN** it MUST take the cold path rather than wait without limit
+- @e2e exclude covered by pool.test.js 'the pool is bounded: a full pool of busy processes sends the next turn cold' (exapp/llm-runner, node --test)
 
 ### Requirement: The saving MUST be measured, before and after
 
@@ -152,3 +162,4 @@ appeared to be. That precedent is the reason this requirement exists.
 - **WHEN** the metrics are read
 - **THEN** the hit rate MUST be visible as zero
 - **AND** it MUST NOT be reportable as a latency improvement
+- @e2e exclude covered by pool.test.js 'a pool that never hits reads a zero hit rate' (exapp/llm-runner, node --test)

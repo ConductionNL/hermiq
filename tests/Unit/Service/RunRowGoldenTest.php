@@ -33,6 +33,8 @@ use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
@@ -40,17 +42,18 @@ use Random\Randomizer;
 /**
  * Golden comparison of the run rows.
  *
- * @covers \OCA\Hermiq\Service\AnalyticsService
- * @uses   \OCA\Hermiq\Service\AgentFeedbackStats
- * @uses   \OCA\Hermiq\Service\RunCompareService
- * @uses   \OCA\Hermiq\Service\RunComparator
- * @uses \OCA\Hermiq\Service\ComparedRun
- * @uses \OCA\Hermiq\Service\RunLookup
- * @uses \OCA\Hermiq\Service\CodeSandbox\CodeRunRows
- * @uses \OCA\Hermiq\Service\RunAuditScope
  *
  * @spec openspec/specs/run-analytics/spec.md#requirement-a-cross-agent-run-list-on-the-same-tenant-boundary-as-the-metrics
  */
+#[CoversClass(\OCA\Hermiq\Service\AnalyticsService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentFeedbackStats::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunCompareService::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunComparator::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComparedRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunLookup::class)]
+#[UsesClass(\OCA\Hermiq\Service\CodeSandbox\CodeRunRows::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunRecordRows::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunAuditScope::class)]
 class RunRowGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/run-rows.json';
@@ -158,12 +161,12 @@ class RunRowGoldenTest extends TestCase {
 			$page[] = $agent;
 		}
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnSelf();
 		$objectService->method('searchObjectsPaginated')->willReturn(['results' => $page, 'total' => count($page)]);
 
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturn($runs);
 
 		return new AnalyticsService(objectService: $objectService, auditTrailMapper: $mapper);

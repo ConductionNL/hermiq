@@ -1,0 +1,66 @@
+{
+  "change": "exapp-stage-workload",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2596,
+  "feature_branch": "feature/2596/exapp-stage-workload",
+  "created": "2026-12-24",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "1. `POST /stage` on the runner ExApp — clone, run an allowlisted command,",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "2. The remote-only-ref checkout — try the ref as given, fall back to",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "3. `StageDispatchService` — the AppAPI transport. Both AppAPI traps",
+      "status": "done"
+    },
+    {
+      "id": 4,
+      "title": "4. `hermiq.workload-step` — the flow node, contributed beside",
+      "status": "done"
+    },
+    {
+      "id": 5,
+      "title": "5. Tests. Runner: 10 (allowlist-before-clone, remote-only ref, sha,",
+      "status": "done"
+    },
+    {
+      "id": 6,
+      "title": "6. Mechanism proved against the RUNNING sidecar, not a mock: cloned",
+      "status": "done"
+    },
+    {
+      "id": 7,
+      "title": "7. Attribution (hydra-flows-first-port 5.1) — an owner from config or the",
+      "status": "done"
+    },
+    {
+      "id": 8,
+      "title": "8. Live-verified in OpenRegister's palette and end to end through AppAPI:",
+      "status": "done"
+    },
+    {
+      "id": 9,
+      "title": "9. Live-verify `hermiq.workload-step` in OpenRegister's palette and run",
+      "status": "done"
+    },
+    {
+      "id": 10,
+      "title": "10. The forge credential for a PRIVATE clone. ⚠️ The brokered `github`",
+      "status": "pending"
+    },
+    {
+      "id": 11,
+      "title": "11. The egress fence — the CONTROL IS DECIDED, the deployment is not.",
+      "status": "pending"
+    }
+  ]
+}

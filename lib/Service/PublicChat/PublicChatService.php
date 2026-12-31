@@ -30,6 +30,7 @@ namespace OCA\Hermiq\Service\PublicChat;
 use LLPhant\Chat\Enums\ChatRole;
 use LLPhant\Chat\Message as LLPhantMessage;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\GuardrailPolicyService;
 use OCP\AppFramework\Utility\ITimeFactory;
 
@@ -134,33 +135,85 @@ class PublicChatService {
 		$input = $this->guardrails?->filterInput(policy: $policy, text: $question) ?? ['text' => $question, 'blocked' => false];
 		if (($input['blocked'] ?? false) === true) {
 			// The refused question is not kept.
-			return new PublicAnswer(answer: self::BLOCKED_REPLY, sources: [], conversationToken: $conversation['token'], disclosure: $disclosure);
+			return $this->blockedAnswer(conversation: $conversation, disclosure: $disclosure);
 		}
 
-		$question = (string)$input['text'];
-		$sources  = $this->retrieval->retrieve(
-			scope: $this->retrieval->scopeFor(channel: $channel, requested: $sourceScope),
-			question: $question,
-			organisation: $organisation
-		);
+		$turn = ['question' => (string)$input['text'], 'locale' => $locale, 'agent' => $agent, 'policy' => $policy, 'disclosure' => $disclosure];
 
-		$reply = $this->responses->generateResponse(
-			userMessage: $question,
-			context: self::contextOf(sources: $sources, locale: $locale),
-			messageHistory: self::historyOf(turns: $conversation['turns']),
-			agent: $agent,
-			selectedTools: [],
-			channel: null,
-			cnAiContext: [],
-			contextPreamble: '',
-			trace: null,
-			dryRun: false
-		);
+		return $this->completeExchange(channel: $channel, conversation: $conversation, turn: $turn + ['scope' => $sourceScope]);
+	}//end answer()
 
-		$output = $this->guardrails?->filterOutput(policy: $policy, text: $reply) ?? ['text' => $reply];
-		$reply  = (string)($output['text'] ?? '');
-		// Each source names where it was read from, so a sibling app can admit and label it by its kind (REQ-PUBCHAT-005).
-		$links = array_map(
+	/**
+	 * Answer from the retrieved sources, record the exchange and return it.
+	 *
+	 * @param array<string, mixed> $channel      The channel.
+	 * @param array<string, mixed> $conversation The visit's conversation.
+	 * @param array<string, mixed> $turn         The question, requested scope, locale, agent, policy, disclosure.
+	 *
+	 * @return PublicAnswer
+	 */
+	private function completeExchange(array $channel, array $conversation, array $turn): PublicAnswer {
+		$sources = $this->retrieval->retrieve(
+			scope: $this->retrieval->scopeFor(channel: $channel, requested: $turn['scope']),
+			question: $turn['question'],
+			organisation: (string)($channel['tenantId'] ?? '')
+		);
+		$reply   = $this->reply(
+			question: $turn['question'],
+			ask: ['sources' => $sources, 'locale' => $turn['locale'], 'turns' => $conversation['turns'], 'agent' => $turn['agent'],
+				'policy' => $turn['policy']]
+		);
+		$links   = self::linksOf(sources: $sources);
+
+		$conversation = $this->withExchange(
+			conversation: $conversation,
+			exchange: ['question' => $turn['question'], 'reply' => $reply, 'links' => $links]
+		);
+		$this->store->saveConversation(channel: $channel, conversation: $conversation);
+
+		return new PublicAnswer(answer: $reply, sources: $links, conversationToken: $conversation['token'], disclosure: $turn['disclosure']);
+	}//end completeExchange()
+
+	/**
+	 * The canned answer for a question the input guardrail refused.
+	 *
+	 * @param array<string, mixed> $conversation The visit's conversation.
+	 * @param string               $disclosure   The channel's disclosure.
+	 *
+	 * @return PublicAnswer
+	 */
+	private function blockedAnswer(array $conversation, string $disclosure): PublicAnswer {
+		return new PublicAnswer(answer: self::BLOCKED_REPLY, sources: [], conversationToken: $conversation['token'], disclosure: $disclosure);
+	}//end blockedAnswer()
+
+	/**
+	 * The agent's reply to the (filtered) question, after the output guardrail.
+	 *
+	 * @param string               $question The question.
+	 * @param array<string, mixed> $ask      The sources, locale, earlier turns, agent and guardrail policy.
+	 *
+	 * @return string The reply.
+	 */
+	private function reply(string $question, array $ask): string {
+		$responseRun = new ResponseTurnRun(userMessage: $question, context: self::contextOf(sources: $ask['sources'], locale: $ask['locale']));
+		$responseRun->messageHistory = self::historyOf(turns: $ask['turns']);
+		$responseRun->agent = $ask['agent'];
+		$reply = $this->responses->generateResponse(run: $responseRun);
+
+		$output = $this->guardrails?->filterOutput(policy: $ask['policy'], text: $reply) ?? ['text' => $reply];
+		return (string)($output['text'] ?? '');
+	}//end reply()
+
+	/**
+	 * The source links of an answer. Each names where it was read from, so a sibling
+	 * app can admit and label it by its kind (REQ-PUBCHAT-005).
+	 *
+	 * @param array<int, array<string, mixed>> $sources The retrieved sources.
+	 *
+	 * @return array<int, array<string, mixed>> The links.
+	 */
+	private static function linksOf(array $sources): array {
+		return array_map(
 			static fn (array $source): array => [
 				'title'    => $source['title'],
 				'url'      => $source['url'],
@@ -169,14 +222,22 @@ class PublicChatService {
 			],
 			$sources
 		);
+	}//end linksOf()
 
+	/**
+	 * The conversation with this question and its reply appended, both stamped now.
+	 *
+	 * @param array<string, mixed> $conversation The conversation.
+	 * @param array<string, mixed> $exchange     The question, the reply and its links.
+	 *
+	 * @return array<string, mixed> The conversation.
+	 */
+	private function withExchange(array $conversation, array $exchange): array {
 		$at = $this->time->getDateTime()->format(DATE_ATOM);
-		$conversation['turns'][] = ['role' => 'user', 'content' => $question, 'at' => $at];
-		$conversation['turns'][] = ['role' => 'assistant', 'content' => $reply, 'at' => $at, 'sources' => $links];
-		$this->store->saveConversation(channel: $channel, conversation: $conversation);
-
-		return new PublicAnswer(answer: $reply, sources: $links, conversationToken: $conversation['token'], disclosure: $disclosure);
-	}//end answer()
+		$conversation['turns'][] = ['role' => 'user', 'content' => $exchange['question'], 'at' => $at];
+		$conversation['turns'][] = ['role' => 'assistant', 'content' => $exchange['reply'], 'at' => $at, 'sources' => $exchange['links']];
+		return $conversation;
+	}//end withExchange()
 
 	/**
 	 * The disclosure a channel shows before the first message.

@@ -136,4 +136,33 @@ class Schema {
 	public function setSlug(?string $slug): void {
 		$this->slug = $slug;
 	}//end setSlug()
+
+	/**
+	 * Whether any property declares an authorization block.
+	 *
+	 * @return bool
+	 */
+	public function hasPropertyAuthorization(): bool {
+		return false;
+	}//end hasPropertyAuthorization()
+
+	/**
+	 * The authorization block of one property.
+	 *
+	 * @param string $propertyName The property name.
+	 *
+	 * @return array<string,mixed>|null
+	 */
+	public function getPropertyAuthorization(string $propertyName): ?array {
+		return null;
+	}//end getPropertyAuthorization()
+
+	/**
+	 * Every property that declares an authorization block, keyed by name.
+	 *
+	 * @return array<string,array<string,mixed>>
+	 */
+	public function getPropertiesWithAuthorization(): array {
+		return [];
+	}//end getPropertiesWithAuthorization()
 }//end class

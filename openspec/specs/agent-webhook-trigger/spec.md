@@ -14,12 +14,16 @@ system stores only a SHA-256 hash of the secret.
 
 #### Scenario: Creating a webhook secret for the first time
 
+@e2e exclude covered by WebhookSecretServiceTest::testCreateGeneratesSecretAndPersistsOnlyHash (phpunit)
+
 - **GIVEN** an agent with no `AgentWebhook` configured
 - **WHEN** the agent's owner requests a new webhook secret
 - **THEN** the system MUST generate a secret, persist only its SHA-256 hash,
   and return the plaintext secret exactly once in the response
 
 #### Scenario: Rotating an existing webhook secret
+
+@e2e exclude covered by WebhookSecretServiceTest::testRotateInvalidatesPreviousSecretImmediately (phpunit)
 
 - **GIVEN** an agent with an active webhook secret
 - **WHEN** the agent's owner rotates the secret
@@ -28,6 +32,8 @@ system stores only a SHA-256 hash of the secret.
   with the previous secret
 
 #### Scenario: Revoking a webhook secret
+
+@e2e exclude covered by WebhookSecretServiceTest::testRevokeDisablesWithoutDeletingConfig (phpunit)
 
 - **GIVEN** an agent with an active, enabled webhook secret
 - **WHEN** the agent's owner revokes it
@@ -41,6 +47,7 @@ system stores only a SHA-256 hash of the secret.
 - **WHEN** user B calls create/rotate/revoke/status for user A's agent
 - **THEN** the system MUST respond as if the agent does not exist (404), not
   with a 403, so user B cannot confirm the agent's existence
+- @e2e exclude covered by AgentWebhookControllerTest::testNonOwnerGets404OnEveryEndpoint (phpunit)
 
 ### Requirement: The public trigger endpoint authenticates by secret, not session
 
@@ -53,6 +60,8 @@ response, so the endpoint cannot be used to enumerate valid agent ids.
 
 #### Scenario: A valid secret is accepted
 
+@e2e exclude covered by WebhookSecretServiceTest::testVerifyAndLoadAcceptsCorrectSecret (phpunit)
+
 - **GIVEN** an agent with an enabled webhook secret
 - **WHEN** a request is sent to its trigger endpoint with the correct secret
   in the `X-Hermiq-Webhook-Secret` header
@@ -61,12 +70,16 @@ response, so the endpoint cannot be used to enumerate valid agent ids.
 
 #### Scenario: An invalid secret is rejected
 
+@e2e exclude covered by WebhookSecretServiceTest::testVerifyAndLoadRejectsEveryFailureModeIdentically (phpunit)
+
 - **GIVEN** an agent with an enabled webhook secret
 - **WHEN** a request is sent with an incorrect or missing secret
 - **THEN** the system MUST respond `401 Unauthorized` with a generic error
 - **AND** MUST NOT enqueue any run
 
 #### Scenario: A disabled webhook is rejected identically to a wrong secret
+
+@e2e exclude covered by WebhookSecretServiceTest::testVerifyAndLoadRejectsEveryFailureModeIdentically (phpunit)
 
 - **GIVEN** an agent whose webhook has been revoked (`enabled: false`)
 - **WHEN** a request is sent to its trigger endpoint with the secret that was
@@ -76,6 +89,8 @@ response, so the endpoint cannot be used to enumerate valid agent ids.
   "revoked" from "never valid"
 
 #### Scenario: An unknown agent id is rejected identically to a wrong secret
+
+@e2e exclude covered by WebhookSecretServiceTest::testVerifyAndLoadRejectsEveryFailureModeIdentically (phpunit)
 
 - **GIVEN** an agent id that does not exist
 - **WHEN** a request is sent to its trigger endpoint with any secret
@@ -96,6 +111,7 @@ a request without (or lying about) `Content-Length` cannot bypass the cap.
 - **WHEN** a request arrives with a body larger than 64 KiB
 - **THEN** the system MUST respond `413 Request Entity Too Large`
 - **AND** MUST NOT enqueue a run or invoke the agent
+- @e2e exclude covered by WebhookTriggerControllerTest::testOversizedActualBodyRejectedWithoutHonestContentLength (phpunit)
 
 ### Requirement: The trigger endpoint is rate-limited
 
@@ -108,6 +124,7 @@ using Nextcloud's built-in per-IP request limiting.
 - **WHEN** a caller exceeds it within the configured window
 - **THEN** the system MUST respond `429 Too Many Requests` for subsequent
   requests until the window resets
+- @e2e exclude covered by WebhookTriggerControllerTest::testTheTriggerIsRateLimitedForAnonymousCallers (phpunit)
 
 ### Requirement: A triggered run reuses the existing governed dispatch rails
 
@@ -122,6 +139,8 @@ request is enqueued as a background job and the endpoint returns
 
 #### Scenario: An engaged kill-switch halts a webhook-triggered run
 
+@e2e exclude covered by WebhookAgentRunServiceTest::testKillSwitchHaltsRunBeforeAgent (phpunit)
+
 - **GIVEN** the triggered agent's organisation has an engaged `TenantControl`
   kill-switch
 - **WHEN** the enqueued webhook run is processed
@@ -130,6 +149,8 @@ request is enqueued as a background job and the endpoint returns
   MUST be recorded against the agent object
 
 #### Scenario: A webhook configured to require approval gates the run
+
+@e2e exclude covered by WebhookAgentRunServiceTest::testApprovalGateEnsuresPendingWithRedactedContext (phpunit)
 
 - **GIVEN** an `AgentWebhook` with `requiresApproval: true`
 - **WHEN** a valid, unthrottled, correctly-sized request triggers it
@@ -149,6 +170,7 @@ request is enqueued as a background job and the endpoint returns
   `WebhookAgentRunService::run(payload: webhookContext, bypassApprovalGate: true)`
 - **AND** it MUST NOT touch `ScheduleService::runNow()` or
   `FlowAgentRunService::run()`
+- @e2e exclude covered by ApprovalServiceTest::testApproveWebhookSourceTypeRunsWebhookAgentRunServiceBypassed (phpunit)
 
 #### Scenario: The agent turn reuses ScheduleService's engine-routed dispatch
 
@@ -158,6 +180,7 @@ request is enqueued as a background job and the endpoint returns
   with the resolved agent's own `owner` as the acting user
 - **AND** it MUST NOT invoke `ChatService`/the in-app `Engine` directly nor
   re-implement impersonation or engine-selection logic
+@e2e exclude an internal call path; covered by WebhookAgentRunServiceTest::testHappyPathRunsAgentAndAudits (runAgentAsOwner with the agent owner as the acting user) (phpunit)
 
 ### Requirement: The webhook payload becomes run input, redacted before persistence
 
@@ -169,6 +192,8 @@ redaction path) before it is written to any persisted record — the
 itself (redacting the agent's own input would defeat the endpoint's purpose).
 
 #### Scenario: A successful run's audit entry is redacted
+
+@e2e exclude covered by WebhookAgentRunServiceTest::testAuditRedactsPayloadWhileAgentReceivesRawInput (phpunit)
 
 - **GIVEN** a webhook payload containing an API-key-shaped token
 - **WHEN** the run completes and its `agent-run` AuditTrail entry is written

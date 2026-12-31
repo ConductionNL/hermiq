@@ -42,6 +42,8 @@ use RuntimeException;
  * Set, read and stop a standing goal.
  *
  * @spec openspec/changes/agents-standing-goal/specs/agent-schedule/spec.md#requirement-a-person-can-give-an-agent-a-standing-goal-with-a-check-req-aggoal-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class GoalController extends Controller {
 

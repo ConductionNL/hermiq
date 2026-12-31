@@ -56,6 +56,7 @@ FORCED import so existing installs gain both.
 - WHEN the bumped register is force-imported on upgrade
 - THEN the existing `Skill` MUST remain valid without modification
 - AND its `lastAcceptedVersionAt` MUST read as absent with no backfill
+- @e2e exclude covered by SkillDraftSchemaShapeTest::testAnExistingSkillStaysValidWithoutLastAcceptedVersionAt (phpunit)
 
 #### Scenario: The upgraded register exposes the SkillDraft schema
 
@@ -63,6 +64,7 @@ FORCED import so existing installs gain both.
 - WHEN the repair step runs the forced configuration import
 - THEN the `agentskilldraft` schema MUST exist with the properties and enums above
 - AND only `skillId` MUST be listed as required
+- @e2e exclude covered by SkillDraftSchemaShapeTest::testTheRegisterExposesTheSkillDraftSchema (phpunit)
 
 ### Requirement: Consolidation proposes a draft version and never edits the active skill
 
@@ -91,6 +93,7 @@ is open.
   `baseVersionId`
 - AND the active skill's `frontmatter`, `body`, and `files` MUST be byte-identical to
   before the job ran
+- @e2e exclude covered by SkillConsolidationServiceTest::testThresholdProposalCreatesDraftWithProvenanceAndNeverWritesTheSkill (phpunit)
 
 #### Scenario: An open draft suppresses new proposals
 
@@ -99,8 +102,12 @@ is open.
   `POST /api/skills/{id}/propose-improvement`
 - THEN no second draft MUST be created
 - AND the manual call MUST return the existing open draft
+- @e2e exclude covered by SkillConsolidationServiceTest::testOpenDraftSuppressesTriggersAndManualReturnsPointer (phpunit)
 
 #### Scenario: A linked eval regression triggers a proposal
+
+@e2e exclude covered by SkillConsolidationServiceTest::testRunPassProposesOnALinkedRegression (phpunit)
+
 
 - GIVEN a skill linked to an EvalDataset via `skillRefs` and no open draft
 - WHEN an eval run for that dataset completes with `regressionGateResult` `failed`
@@ -124,6 +131,7 @@ attempt MUST be recorded.
 - WHEN the consolidation job runs
 - THEN no `ProviderFactory` call MUST be made and no draft MUST be created
 - AND the blocked attempt MUST be auditable
+- @e2e exclude covered by SkillConsolidationServiceTest::testKillSwitchBlocksConsolidationWithAuditedAttempt (phpunit)
 
 #### Scenario: Budget hard cap blocks the paired eval
 
@@ -131,6 +139,7 @@ attempt MUST be recorded.
 - WHEN the pre-qualification eval would run
 - THEN no eval case MUST execute
 - AND the draft MUST remain in `proposed` (gates are evidence, never bypassed)
+- @e2e exclude covered by SkillConsolidationServiceTest::testBlockedPairedEvalKeepsDraftProposed (phpunit)
 
 ### Requirement: Every draft is content-scanned with learnings treated as instruction content
 
@@ -152,12 +161,14 @@ self-modified draft (stricter than the install quarantine path). A draft MUST NO
 - THEN the draft MUST transition to `discarded` with the verdict in its audit note
 - AND no endpoint MUST exist that forces this draft onward (unlike
   `skill.override-scan-verdict` on the install path)
+- @e2e exclude covered by SkillConsolidationServiceTest::testDangerousScanVerdictDiscardsWithNoOverride (phpunit)
 
 #### Scenario: Scan unavailability fails closed
 
 - GIVEN the content scan service is unavailable
 - WHEN pre-qualification runs for a `proposed` draft
 - THEN the draft MUST remain in `proposed` and MUST NOT reach `awaiting-approval`
+- @e2e exclude covered by SkillConsolidationServiceTest::testScanUnavailabilityFailsClosed (phpunit)
 
 ### Requirement: A paired draft-vs-active eval gates the draft, and a worse draft is auto-discarded
 
@@ -179,6 +190,7 @@ MUST NOT grant or write any L5 evidence (`levelEvidence.l5` remains owned by
 - THEN the draft MUST transition to `discarded` with both rates in the audit note
 - AND the skill's `files['learnings.md']` MUST be unchanged (entries retained)
 - AND no `Approval` object MUST be created
+- @e2e exclude covered by SkillConsolidationServiceTest::testStrictlyWorseEvalAutoDiscardsRetainingLearnings (phpunit)
 
 #### Scenario: No linked evals yields an honestly-flagged draft
 
@@ -187,6 +199,7 @@ MUST NOT grant or write any L5 evidence (`levelEvidence.l5` remains owned by
 - THEN the draft MUST reach `awaiting-approval` with `noEvalEvidence: true`
 - AND the review surface MUST state there is no eval evidence
 - AND accepting it MUST NOT write `levelEvidence.l5`
+- @e2e exclude covered by SkillConsolidationServiceTest::testNoLinkedDatasetFlagsNoEvalEvidence (phpunit)
 
 ### Requirement: Draft acceptance runs through the Approval state machine behind action authorization
 
@@ -228,6 +241,7 @@ yield 404 before any action check.
 - AND the skill's `frontmatter`/`body`/`files` MUST equal the draft's proposed content,
   written as a NEW version (prior versions unchanged)
 - AND `Skill.lastAcceptedVersionAt` MUST be stamped
+- @e2e exclude covered in part by tests/Unit/Service/SkillDraftApplyGoldenTest.php::testApplyDraftMatchesTheRecordedFixture (phpunit: applying a draft writes its proposed content as the skill and stamps lastAcceptedVersionAt, against a recorded fixture); the accept endpoint and the Approval reaching approved are not asserted here
 
 #### Scenario: Edit-then-accept records human curation
 
@@ -236,12 +250,14 @@ yield 404 before any action check.
 - WHEN the accepted version is inspected
 - THEN it MUST carry the reviewer's edited content, not the original LLM output
 - AND the draft MUST record `editedBeforeAccept: true` and the editor
+- @e2e exclude covered in part by tests/Unit/Service/SkillDraftEditGoldenTest.php::testEditMatchesTheRecordedFixture (phpunit: editing a draft changes its proposed content and records the edit, against a recorded fixture); that the accepted version carries the edited content is not asserted
 
 #### Scenario: Rejecting can mark learnings as bad for future proposals
 
 - GIVEN a reviewer rejecting a draft while marking one driving learnings entry as bad
 - WHEN the skill's next consolidation runs after the threshold is reached again
 - THEN the new draft's provenance MUST NOT include the marked entry as a driving entry
+- @e2e exclude covered by SkillConsolidationServiceTest::testRejectedLearningRefsNeverDriveTheNextProposal (phpunit)
 
 #### Scenario: An unauthorized caller cannot decide a draft
 
@@ -249,6 +265,7 @@ yield 404 before any action check.
 - WHEN the caller posts to `/api/skill-drafts/{id}/accept`
 - THEN the system MUST respond `403 Forbidden`
 - AND the draft, its Approval, and the skill MUST be unchanged
+- @e2e exclude covered by SkillDraftControllerTest::testUnauthorizedReviewerIs403WithNothingChanged (phpunit)
 
 #### Scenario: Approving from the generic approval inbox applies the draft
 
@@ -258,8 +275,12 @@ yield 404 before any action check.
   through the versioned write path
 - AND `Skill.lastAcceptedVersionAt` MUST be stamped and the draft MUST become
   `accepted`
+- @e2e exclude covered by ApprovalServiceTest::testApproveSkillDraftSourceTypeAppliesTheDraft and SkillConsolidationServiceTest::testApplyDraftWritesVersionedContentAndCarriesComputedFields (phpunit)
 
 #### Scenario: Denying from the generic approval inbox rejects the draft
+
+@e2e exclude covered by SkillConsolidationServiceTest::testReconciliationRejectsMissedDenialWithSkillUnchanged (phpunit)
+
 
 - GIVEN a draft's linked `Approval` pending in the generic approval inbox
 - WHEN an approver denies it there
@@ -274,6 +295,7 @@ yield 404 before any action check.
 - THEN the `Approval` MUST be rejected as invalid and MUST NOT reach any approval
   surface
 - AND the draft MUST remain awaiting a valid `Approval`
+- @e2e exclude covered by ApprovalServiceTest::testSkillDraftApprovalWithoutFullPayloadIsInvalid and SkillConsolidationServiceTest::testRunPassKeepsTheDraftWhenTheApprovalIsRejectedAsInvalid (phpunit)
 
 #### Scenario: Editing the draft invalidates prior gate evidence
 
@@ -284,6 +306,7 @@ yield 404 before any action check.
   pre-qualification MUST re-run over the edited content
 - AND the linked `Approval` MUST NOT be approvable from any surface until the re-run
   scan (and paired eval, when a dataset is linked) passes
+- @e2e exclude covered by SkillConsolidationServiceTest::testEditInvalidatesEvidenceAndRequiresRequalification (phpunit)
 
 ### Requirement: Skills have version history, diff, and rollback mirroring agent-versioning
 
@@ -302,19 +325,25 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 
 #### Scenario: Rolling back restores content as a new version
 
+
 - GIVEN a skill whose current body differs from version V's body
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
 - THEN the skill's `frontmatter`/`body`/`files` MUST match version V's values
 - AND a brand-new version MUST be recorded, with version V's history entry unchanged
+- @e2e exclude covered by tests/Unit/Service/SkillVersionServiceTest.php::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit: the body is restored from the chosen version and exactly one new write is made) and ::testRollbackUnknownVersionThrowsWithoutWriting (an unknown version writes nothing)
 
 #### Scenario: Rollback leaves non-versioned fields alone
+
 
 - GIVEN the skill's `state`, `maturityLevel`, and `publishedAt` changed since version V
 - WHEN the owner rolls back to version V
 - THEN `state`, `maturityLevel`, `levelEvidence`, and the GitHub provenance fields MUST
   retain their CURRENT values
+- @e2e exclude covered by tests/Unit/Service/SkillVersionServiceTest.php::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit: state, maturityLevel, levelEvidence, githubOwner and publishedAt keep their current values after the rollback)
 
 #### Scenario: Diff covers only the versioned field set
+
+@e2e exclude covered by SkillVersionServiceTest::testDiffCoversOnlyVersionedFields (phpunit)
 
 - GIVEN two versions differing in `body` and in `state`
 - WHEN the diff between them is requested
@@ -334,8 +363,11 @@ pin.
 - GIVEN an agent with skill S installed, S currently at version V
 - WHEN a scheduled run completes and S is then accepted to a new version W
 - THEN the completed run's audit entry MUST pin S at version V, not W
+- @e2e exclude covered by ScheduleServiceTest::testTheRunEntryPinsSkillVersionsAsOfRunStart and SkillVersionServiceTest::testPinsForAMomentResolvesTheVersionCurrentThen (phpunit)
 
 #### Scenario: A pin failure is never fatal
+
+@e2e exclude covered by SkillVersionServiceTest::testVersionPinLookupsAreNeverFatal (phpunit)
 
 - GIVEN the version lookup fails during a run's audit write
 - WHEN the run completes
@@ -358,6 +390,7 @@ explicit human action.
 - THEN SkillDetail MUST show a rollback suggestion targeting version V
 - AND the accepting reviewer MUST receive a notification
 - AND no rollback MUST occur without an explicit rollback request
+@e2e exclude covered by tests/vitest/skill-memory-schedule.spec.js 'suggests a rollback only after a failed regression gate on a linked dataset since the last accept' (vitest)
 
 ### Requirement: An accepted version behind the published copy raises an explicit republish signal
 
@@ -377,6 +410,7 @@ The system MUST NEVER republish automatically. A successful republish restamps
 - THEN the catalog row and SkillDetail MUST show the "published copy is behind" badge
 - AND the publisher MUST receive a notification
 - AND no GitHub call MUST be made without an explicit Republish
+- @e2e exclude a published skill needs a real GitHub repository; covered by SkillConsolidationServiceTest::testBehindNotificationFiresOncePerNewlyBehindTransition (publisher notified once), tests/vitest/skillRowActionsMounted.spec.js 'shows when the accepted version is newer than the published copy' and tests/vitest/skill-memory-schedule.spec.js (the badge on the catalog row and SkillDetail), and RepublishIsNeverAutomaticTest::testNoUnattendedCodePathRepublishesASkill (no unattended GitHub call) (phpunit, vitest)
 
 #### Scenario: Republish clears the badge through the authorized path
 
@@ -384,6 +418,7 @@ The system MUST NEVER republish automatically. A successful republish restamps
 - WHEN the caller triggers Republish
 - THEN the current active version MUST be pushed to the skill's own provenance repo
 - AND `publishedAt` MUST be restamped, clearing the badge
+- @e2e exclude a republish pushes to a real GitHub repository; covered by SkillVersionControllerTest::testRepublishTargetsTheProvenanceRepoWithStrippedSelection (pushes to the stamped provenance repo and restamps publishedAt) and SkillVersionControllerRepublishGoldenTest::testActionRefusedIs403 (the publish action guard) (phpunit)
 
 ### Requirement: Every draft state transition is audited
 
@@ -400,6 +435,7 @@ draft lineage is reconstructable.
 - WHEN an auditor reads the skill's audit entries
 - THEN an entry MUST show the transition to `discarded`, the acting principal (the
   consolidation job), both pass rates, and the timestamp
+- @e2e exclude covered by SkillConsolidationServiceTest::testAnAutoDiscardIsReconstructableFromTheAuditTrail (phpunit)
 
 ### Requirement: The SkillDetail review surface presents diff, provenance, and verdicts with three actions
 
@@ -439,6 +475,9 @@ only.
 - AND deciding it MUST exercise the real accept/reject path
 
 #### Scenario: Re-running the seed never duplicates
+
+@e2e exclude covered by SeedSkillDraftExampleTest::testAnExistingDraftIsKept (phpunit)
+
 
 - GIVEN the seeded draft exists (in any state, including already decided)
 - WHEN the repair step runs again on upgrade

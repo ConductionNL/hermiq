@@ -35,8 +35,10 @@ use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\Run\OccurrenceClaim;
 use OCA\Hermiq\Service\Run\RunConcurrencySettings;
 use OCA\Hermiq\Service\RunDoneNotifier;
+use OCA\Hermiq\Service\Schedule\RunAuditWriter;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
+use OCA\Hermiq\Tests\Support\OwnerRunArgs;
 use OCA\OpenRegister\Db\AuditTrail;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -53,6 +55,8 @@ use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -62,30 +66,32 @@ use Throwable;
 /**
  * ScheduleService: the tick's never-fatal side steps, the worker's claim and limit
  * fallbacks, the lost-worker sweep, the offboarding lookup and the run-audit lookups.
- *
- * @covers \OCA\Hermiq\Service\ScheduleService
- * @uses \OCA\Hermiq\Service\Run\OccurrenceClaim
- * @uses \OCA\Hermiq\Service\Run\RunConcurrencySettings
- * @uses \OCA\Hermiq\Service\TenantKillSwitch
- * @uses \OCA\Hermiq\Service\DepartmentSwitch
- * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses \OCA\Hermiq\Service\RedactionService
- * @uses \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses \OCA\Hermiq\Service\Schedule\CoarseStepTimeline
- * @uses \OCA\Hermiq\Service\Schedule\RunAuditRecord
- * @uses \OCA\Hermiq\Service\Schedule\DispatchOptions
- * @uses \OCA\Hermiq\Service\Schedule\FailedAttempt
- * @uses \OCA\Hermiq\Service\Schedule\GateSkip
- * @uses \OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser
- * @uses \OCA\Hermiq\Service\Engine\DelegationContext
- * @uses \OCA\Hermiq\Service\EngineRequiredException
- * @uses \OCA\Hermiq\Service\ComparedRun
- * @uses \OCA\Hermiq\Service\RunComparator
  */
+#[CoversClass(\OCA\Hermiq\Service\ScheduleService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Run\OccurrenceClaim::class)]
+#[UsesClass(\OCA\Hermiq\Service\Run\RunConcurrencySettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\TenantKillSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\DepartmentSwitch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\CoarseStepTimeline::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\RunAuditRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\DispatchOptions::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\FailedAttempt::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\GateSkip::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\ScheduleRecordNormaliser::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DelegationContext::class)]
+#[UsesClass(\OCA\Hermiq\Service\EngineRequiredException::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComparedRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\RunComparator::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\OwnerRunRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\ReplayPayload::class)]
+#[UsesClass(\OCA\Hermiq\Service\Schedule\RunAuditWriter::class)]
 class ScheduleServiceTailCoverageTest extends TestCase {
 
 	/**
@@ -278,7 +284,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			$this->deletes[] = (string)$deletion->uuid;
 			return true;
 		});
-		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request, bool $advisory = false): array {
+		$this->objectService->method('lockObject')->willReturnCallback(function (LockRequest $request): array {
 			$this->locks[] = 'lock:' . $request->identifier;
 			return ['uuid' => $request->identifier];
 		});
@@ -352,19 +358,21 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 			config: $config,
 			logger: $logger,
 			deliveryService: $this->createMock(DeliveryService::class),
-			auditTrailMapper: $audit,
+			runAuditWriter: new RunAuditWriter(
+				auditTrailMapper: $audit,
+				agentVersionService: $this->createMock(AgentVersionService::class),
+				skillVersionService: $this->createMock(SkillVersionService::class),
+				retentionPolicy: $retention,
+			),
 			redactionService: new RedactionService($config),
 			approvalService: $this->approvalService,
 			appConfig: $appConfig,
 			engine: $this->createMock(Engine::class),
 			budgetService: $budget,
 			guardrailPolicyService: $this->createMock(GuardrailPolicyService::class),
-			agentVersionService: $this->createMock(AgentVersionService::class),
-			skillVersionService: $this->createMock(SkillVersionService::class),
 			delegationContext: new DelegationContext(),
 			jobList: $this->createMock(IJobList::class),
 			runDoneNotifier: $notifier,
-			retentionPolicy: $retention,
 			occurrenceClaim: ($withClaim === true) ? new OccurrenceClaim(objectService: $this->objectService, logger: $logger) : null,
 			runConcurrency: ($withClaim === true) ? new RunConcurrencySettings(appConfig: $appConfig) : null,
 		);
@@ -566,7 +574,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 	 */
 	public function testADryRunWithoutTheEngineIsRefused(): void {
 		$this->expectException(EngineRequiredException::class);
-		$this->service()->runAgentAsOwner(owner: 'alice', agentId: 'agent-1', prompt: 'p', dryRun: true);
+		$this->service()->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-1', prompt: 'p', dryRun: true));
 	}//end testADryRunWithoutTheEngineIsRefused()
 
 	/**
@@ -613,7 +621,7 @@ class ScheduleServiceTailCoverageTest extends TestCase {
 
 		$thrown = null;
 		try {
-			$this->service()->runAgentAsOwner(owner: 'alice', agentId: 'agent-1', prompt: 'p');
+			$this->service()->runAgentAsOwner(request: OwnerRunArgs::request(owner: 'alice', agentId: 'agent-1', prompt: 'p'));
 		} catch (Throwable $e) {
 			// The run itself cannot go on without the agent; only the fallback is under test.
 			$thrown = $e;

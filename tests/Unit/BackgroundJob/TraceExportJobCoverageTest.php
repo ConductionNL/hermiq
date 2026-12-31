@@ -20,6 +20,7 @@ namespace OCA\Hermiq\Tests\Unit\BackgroundJob;
 use OCA\Hermiq\BackgroundJob\TraceExportJob;
 use OCA\Hermiq\Kernel\Contracts\TraceExportDeliveryInterface;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -27,9 +28,8 @@ use RuntimeException;
 
 /**
  * Failure path of delivering a trace export.
- *
- * @covers \OCA\Hermiq\BackgroundJob\TraceExportJob
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\TraceExportJob::class)]
 class TraceExportJobCoverageTest extends TestCase {
 
 	public function testAFailingDeliveryIsLoggedNotThrown(): void {

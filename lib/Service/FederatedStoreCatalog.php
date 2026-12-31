@@ -55,6 +55,8 @@ use Psr\Log\LoggerInterface;
  *
  * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
  * @spec openspec/changes/archive/2026-11-29-store-through-federated-config/tasks.md#task-3-4
+ *
+ * @psalm-api Reached through GitHubTemplateCatalogServiceInterface, so psalm sees no caller of its public methods.
  */
 class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	/**
@@ -450,10 +452,10 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 		string $kind,
 		string $owner,
 		string $repo,
-		?string $ref,
-		?string $actingUserId,
-		?string $credentialId = null,
-	): ?string {
+		string|null $ref,
+		string|null $actingUserId,
+		string|null $credentialId = null,
+	): string|null {
 		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
 			return null;
 		}
@@ -498,9 +500,9 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 		string $kind,
 		string $owner,
 		string $repo,
-		?string $ref,
-		?string $actingUserId,
-		?string $credentialId = null,
+		string|null $ref,
+		string|null $actingUserId,
+		string|null $credentialId = null,
 	): array {
 		$packageFile = $this->packageFileFor(kind: $kind);
 		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
@@ -575,10 +577,10 @@ class FederatedStoreCatalog implements GitHubTemplateCatalogServiceInterface {
 	public function fetchBundle(
 		string $owner,
 		string $repo,
-		?string $ref,
-		?string $actingUserId,
-		?string $credentialId = null,
-	): ?array {
+		string|null $ref,
+		string|null $actingUserId,
+		string|null $credentialId = null,
+	): array|null {
 		if ($this->validRepo(owner: $owner, repo: $repo, ref: $ref) === false) {
 			return null;
 		}

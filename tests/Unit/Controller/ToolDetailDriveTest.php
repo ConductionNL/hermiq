@@ -26,6 +26,8 @@ require_once __DIR__ . '/ChatStreamControllerTest.php';
 
 use OCA\Hermiq\Controller\ChatController;
 use OCA\Hermiq\Controller\McpRunController;
+use OCA\Hermiq\Controller\McpRunImpersonation;
+use OCA\Hermiq\Controller\McpRunToolCatalogue;
 use OCA\Hermiq\Service\AgentAccessService;
 use OCA\Hermiq\Service\ApprovalService;
 use OCA\Hermiq\Service\Engine\ContextAssembler;
@@ -43,9 +45,12 @@ use OCA\Hermiq\Service\Llm\RunTokenService;
 use OCA\Hermiq\Service\RedactionService;
 use OCA\Hermiq\Service\ToolAccessRequestService;
 use OCA\Hermiq\Service\ToolSearchService;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
+use OCA\Hermiq\Tests\Support\ToolSurfaceArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
-use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
+use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -59,56 +64,77 @@ use OCP\IUser;
 use OCP\IUserManager;
 use OCP\IUserSession;
 use OCP\Security\Bruteforce\IThrottler;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
-use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 
 /**
  * The blocking send, the SSE stream and the cli replay under a conversation's
  * output policy. The conversation belongs to `org-1`, which redacts; the agent
  * belongs to `org-2`, which filters nothing.
- *
- * @covers \OCA\Hermiq\Controller\ChatController
- * @covers \OCA\Hermiq\Controller\ChatStreamController
- * @uses   \OCA\Hermiq\Service\Chat\SessionSubject
- * @covers \OCA\Hermiq\Controller\McpRunController
- * @covers \OCA\Hermiq\Service\Engine\Engine
- * @covers \OCA\Hermiq\Service\Engine\ToolLoop
- * @covers \OCA\Hermiq\Service\Engine\StreamYieldChannel
- * @covers \OCA\Hermiq\Service\GuardrailPolicyService
- * @covers \OCA\Hermiq\Service\Engine\RunStepBus
- * @covers \OCA\Hermiq\Service\Engine\TurnGuardrail
- * @uses   \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @uses   \OCA\Hermiq\Service\Engine\TurnGuard
- * @uses   \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses   \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses   \OCA\Hermiq\Service\Chat\ChatRefusalFrame
- * @uses   \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses   \OCA\Hermiq\Service\RedactionService
- * @uses   \OCA\Hermiq\Service\AgentAccessService
- * @uses   \OCA\Hermiq\Service\Workspace\RepoEffectingGrants
- * @uses \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
- * @uses   \OCA\Hermiq\Service\Redaction\AssignmentRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\CredentialRedactor
- * @uses   \OCA\Hermiq\Service\Redaction\VendorKeyRedactor
- * @uses \OCA\Hermiq\Controller\Mcp\ToolCallRequest
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
- * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
- * @uses \OCA\Hermiq\Service\Engine\ToolStep
- * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
- * @uses \OCA\Hermiq\Service\Redaction\FormBodyRedactor
- * @uses \OCA\Hermiq\Service\Redaction\PhoneRedactor
- * @uses \OCA\Hermiq\Service\Redaction\TokenMasker
- * @uses \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses \OCA\Hermiq\Service\ComputerUse\ComputerActionRecord
- * @uses \OCA\Hermiq\Service\Engine\FacadeCall
- * @uses \OCA\Hermiq\Service\Engine\ToolCallReporter
- * @uses \OCA\Hermiq\Service\Engine\ToolDispatch
- * @uses \OCA\Hermiq\Service\ToolSearchService
  */
+#[CoversClass(\OCA\Hermiq\Controller\ChatController::class)]
+#[CoversClass(\OCA\Hermiq\Controller\ChatStreamController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
+#[CoversClass(\OCA\Hermiq\Controller\McpRunController::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\Engine::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolLoop::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[CoversClass(\OCA\Hermiq\Service\GuardrailPolicyService::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\RunStepBus::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunProviderRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatRefusalFrame::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\RedactionService::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentAccessService::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\RepoEffectingGrants::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FunctionInfoBuilder::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\AssignmentRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\CredentialRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\VendorKeyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Mcp\ToolCallRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenance::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextUsageMeter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStep::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnReasoning::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\FormBodyRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\PhoneRedactor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Redaction\TokenMasker::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\ComputerUse\ComputerActionRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\FacadeCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCallReporter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolDispatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\ToolSearchService::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunShapes::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\GrantArgumentConstraints::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RunArgumentInjector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolTraceExtra::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolStepRecord::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DryRunPreview::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\HeldMessageDraft::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatErrorResponses::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatTurnFollowUp::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunImpersonation::class)]
+#[UsesClass(\OCA\Hermiq\Controller\McpRunToolCatalogue::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatCliWarmer::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\ChatFeedbackStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnEnvelopeParts::class)]
 final class ToolDetailDriveTest extends TestCase {
 
 	private const SECRET = 'sk-probeAAAABBBBCCCCDDDD';
@@ -304,7 +330,7 @@ final class ToolDetailDriveTest extends TestCase {
 		$controller = new class($request, $tokens, $this->objects(), $facade, new ToolGrantResolver(), $toolLoop, $this->createMock(ToolSearchService::class), $userManager, $this->createMock(IUserSession::class), $this->createMock(IThrottler::class), $bus, new NullLogger(), $this->guardrail(), $body) extends McpRunController {
 			// phpcs:ignore
 			public function __construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, $guardrail, private string $rawBody) {
-				parent::__construct($request, $tokens, $objects, $facade, $grant, $toolLoop, $search, $userManager, $userSession, $throttler, $bus, $logger, null, null, $guardrail);
+				parent::__construct($request, $tokens, $objects, new McpRunToolCatalogue(toolRegistryFacade: $facade, grantResolver: $grant), $toolLoop, $search, new McpRunImpersonation(userManager: $userManager, userSession: $userSession), $throttler, $bus, $logger, null, null, $guardrail);
 			}
 
 			// phpcs:ignore
@@ -328,12 +354,12 @@ final class ToolDetailDriveTest extends TestCase {
 	private function engine(callable $inTurn): Engine {
 		$responseHandler = $this->createMock(ResponseGenerationHandler::class);
 		$responseHandler->lastUsage = [];
-		$responseHandler->method('generateResponse')->willReturnCallback(
+		$responseHandler->method('generateResponse')->willReturnCallback(ResponseTurnArgs::spread(
 			static function (string $text, array $context, array $history, ?ObjectEntity $agent, array $tools, ?StreamYieldChannel $channel) use ($inTurn): string {
 				$inTurn($channel);
 				return 'done';
 			}
-		);
+		));
 		$contextHandler = $this->createMock(ContextRetrievalHandler::class);
 		$contextHandler->method('retrieveContext')->willReturn(['text' => '', 'sources' => []]);
 		$historyHandler = $this->createMock(MessageHistoryHandler::class);
@@ -440,7 +466,7 @@ final class ToolDetailDriveTest extends TestCase {
 				$appConfig = $this->createMock(IAppConfig::class);
 				$appConfig->method('getValueInt')->willReturn(30);
 				$loop = new ToolLoop($facade, new NullLogger(), new ToolGrantResolver(), new ToolSearchService(), $this->createMock(ApprovalService::class), $appConfig, $this->guardrail());
-				$infos = $loop->buildFunctionInfos(functions: [$this->descriptor()], channel: $channel, organisation: 'org-2');
+				$infos = $loop->buildFunctionInfos(run: ToolSurfaceArgs::request(functions: [$this->descriptor()], channel: $channel, organisation: 'org-2'));
 				$modelRead = (string)$infos[0]->callWithArguments(['q' => 'find ' . self::SECRET]);
 				$cli = $this->cliCall(bus: $bus, resultJson: $this->rawResult());
 				$sentCli = $cli['sent'];

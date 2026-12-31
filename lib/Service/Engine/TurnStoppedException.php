@@ -34,4 +34,15 @@ use RuntimeException;
  * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-agent-stops-after-the-tool-calls-its-owner-allows-req-agoff-005
  */
 class TurnStoppedException extends RuntimeException {
+
+	/**
+	 * Whether the turn stopped at the agent's own tool call limit, not because the agent was switched off.
+	 *
+	 * @return boolean
+	 *
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
+	 */
+	public function isToolCallLimit(): bool {
+		return $this->getMessage() === TurnGuard::LIMIT_REACHED;
+	}//end isToolCallLimit()
 }//end class

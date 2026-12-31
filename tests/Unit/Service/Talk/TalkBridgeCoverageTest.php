@@ -27,6 +27,7 @@ use OCA\Talk\Chat\ReactionManager;
 use OCA\Talk\Participant;
 use OCA\Talk\Room;
 use OCP\Talk\IBroker;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -34,9 +35,8 @@ use RuntimeException;
 
 /**
  * Guarded Talk calls: true on success, false or null (never an exception) on failure.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkBridge
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
 final class TalkBridgeCoverageTest extends TestCase {
 
 	/**
@@ -49,9 +49,9 @@ final class TalkBridgeCoverageTest extends TestCase {
 	 * @return TalkBridge
 	 */
 	private function bridge(array $services, bool $backend = true, ?LoggerInterface $logger = null): TalkBridge {
-		$broker = $this->createMock(originalClassName: IBroker::class);
+		$broker = $this->createMock(type: IBroker::class);
 		$broker->method('hasBackend')->willReturn($backend);
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($services): object {
 				if (isset($services[$id]) === true) {
@@ -65,7 +65,7 @@ final class TalkBridgeCoverageTest extends TestCase {
 		return new TalkBridge(
 			talkBroker: $broker,
 			container: $container,
-			logger: ($logger ?? $this->createMock(originalClassName: LoggerInterface::class))
+			logger: ($logger ?? $this->createMock(type: LoggerInterface::class))
 		);
 	}//end bridge()
 
@@ -121,7 +121,7 @@ final class TalkBridgeCoverageTest extends TestCase {
 	public function testEditMessageEditsAsTheBot(): void {
 		$room = new Room();
 		$comment = new \stdClass();
-		$chat = $this->createMock(originalClassName: ChatManager::class);
+		$chat = $this->createMock(type: ChatManager::class);
 		$chat->expects($this->once())->method('getComment')->with($room, '42')->willReturn($comment);
 		$chat->expects($this->once())->method('editMessage')->with(
 			$room,
@@ -154,7 +154,7 @@ final class TalkBridgeCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testEditMessageFailureReturnsFalse(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('info');
 		$bridge = $this->bridge(services: ['OCA\\Talk\\Manager' => $this->rooms(room: null)], logger: $logger);
 
@@ -171,9 +171,9 @@ final class TalkBridgeCoverageTest extends TestCase {
 			$this->bridge(services: [], backend: false)->removeReaction(roomToken: 't', messageId: '1', reaction: 'x')
 		);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('debug');
-		$reactions = $this->createMock(originalClassName: ReactionManager::class);
+		$reactions = $this->createMock(type: ReactionManager::class);
 		$reactions->method('deleteReactionMessage')->willThrowException(new RuntimeException('nope'));
 		$bridge = $this->bridge(
 			services: ['OCA\\Talk\\Manager' => $this->rooms(room: new Room()), ReactionManager::class => $reactions],
@@ -288,7 +288,7 @@ final class TalkBridgeCoverageTest extends TestCase {
 		$this->assertFalse($bridge->isAgentBotIn(roomToken: 't', agentId: ' '));
 		$this->assertFalse($this->bridge(services: [], backend: false)->isAgentBotIn(roomToken: 't', agentId: 'a1'));
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('debug');
 		$this->assertFalse($this->bridge(services: [], logger: $logger)->isAgentBotIn(roomToken: 't', agentId: 'a1'));
 	}//end testIsAgentBotIn()

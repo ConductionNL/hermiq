@@ -136,20 +136,20 @@ final class RunInstalledToolServiceTest extends TestCase {
 	 * @return RunInstalledToolService
 	 */
 	private function service(): RunInstalledToolService {
-		$runCode = $this->createMock(originalClassName: RunCodeTool::class);
+		$runCode = $this->createMock(type: RunCodeTool::class);
 		$runCode->method('featureEnabled')->willReturnCallback(fn (): bool => $this->featureOn);
 
-		$scope = $this->createMock(originalClassName: WorkspaceRunScope::class);
+		$scope = $this->createMock(type: WorkspaceRunScope::class);
 		$scope->method('current')->willReturn(
 			['runId' => 'run-1', 'agentId' => 'agent-1', 'userId' => 'alice', 'conversationId' => 'conv-1', 'workspaceKey' => self::KEY]
 		);
 
-		$workspaces = $this->createMock(originalClassName: ServerSideWorkspaceProvider::class);
+		$workspaces = $this->createMock(type: ServerSideWorkspaceProvider::class);
 		$workspaces->method('root')->willReturn('/w/repo');
 		$workspaces->method('toolLayerStore')->willReturn($this->store);
 		$workspaces->method('installedTools')->willReturnCallback(fn (): array => $this->installed);
 
-		$transfer = $this->createMock(originalClassName: WorkspaceTransfer::class);
+		$transfer = $this->createMock(type: WorkspaceTransfer::class);
 		$transfer->method('pack')->willReturn([['name' => 'aanvragen.csv', 'content' => "a,b\n"]]);
 		$transfer->method('writeBack')->willReturnCallback(
 			function (string $workspaceKey, array $sent, mixed $returned): array {
@@ -172,7 +172,7 @@ final class RunInstalledToolServiceTest extends TestCase {
 	 * @return CodeSandboxClient
 	 */
 	private function client(): CodeSandboxClient {
-		$client = $this->createMock(originalClassName: CodeSandboxClient::class);
+		$client = $this->createMock(type: CodeSandboxClient::class);
 		$client->method('runInstalled')->willReturnCallback(
 			function (array $call, array $files, callable $layer, ?string $uid): array {
 				if ($this->clientFailure !== null) {

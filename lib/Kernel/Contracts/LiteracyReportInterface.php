@@ -49,6 +49,17 @@ interface LiteracyReportInterface {
 	public function csv(string $organisation): string;
 
 	/**
+	 * The article 4 status and the counts it rests on.
+	 *
+	 * @param string $organisation The organisation.
+	 *
+	 * @return array{status: string, detail: string} The status and the counts.
+	 *
+	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-the-ai-act-article-4-control-reads-its-status-from-completions-req-ailit-003
+	 */
+	public function evidence(string $organisation): array;
+
+	/**
 	 * Completion per person who did at least one lesson in the organisation.
 	 *
 	 * @param string $organisation The organisation.

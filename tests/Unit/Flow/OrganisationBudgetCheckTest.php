@@ -30,6 +30,8 @@ use OCA\OpenRegister\Db\FlowRun;
 use OCA\OpenRegister\Db\FlowRunMapper;
 use OCA\OpenRegister\Service\Flow\FlowOversightRegistry;
 use OCA\OpenRegister\Service\Flow\RegisterFlowOversightEvent;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -39,11 +41,11 @@ use RuntimeException;
 /**
  * Veto semantics: scoped to hermiq hops, per organisation, read from the run row.
  *
- * @covers \OCA\Hermiq\Flow\OrganisationBudgetCheck
- * @uses   \OCA\Hermiq\Listener\FlowOversightRegistrationListener
  *
  * @spec openspec/specs/multi-tenant-ops/spec.md#requirement-per-scope-budget-guardrails-soft-threshold-and-hard-cap
  */
+#[CoversClass(\OCA\Hermiq\Flow\OrganisationBudgetCheck::class)]
+#[UsesClass(\OCA\Hermiq\Listener\FlowOversightRegistrationListener::class)]
 class OrganisationBudgetCheckTest extends TestCase {
 
 	/**

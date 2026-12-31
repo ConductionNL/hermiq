@@ -19,15 +19,15 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Talk;
 
 use OCA\Hermiq\Service\Talk\TalkPostResponseRunner;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * The post-response runner.
- *
- * @covers \OCA\Hermiq\Service\Talk\TalkPostResponseRunner
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkPostResponseRunner::class)]
 final class TalkPostResponseRunnerTest extends TestCase {
 
 	/**
@@ -47,7 +47,7 @@ final class TalkPostResponseRunnerTest extends TestCase {
 	 */
 	public function testTheWorkRuns(): void {
 		$ran = 0;
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->never())->method('error');
 
 		(new TalkPostResponseRunner(logger: $logger))->runAfterResponse(
@@ -67,7 +67,7 @@ final class TalkPostResponseRunnerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFailureIsLogged(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('error')->with(
 			$this->stringContains('queued job recovers it'),
 			$this->callback(static fn (array $c): bool => $c['error'] === 'model down')
@@ -88,7 +88,7 @@ final class TalkPostResponseRunnerTest extends TestCase {
 	 */
 	public function testDeferDoesNotRunTheWorkNow(): void {
 		$ran = false;
-		(new TalkPostResponseRunner(logger: $this->createMock(originalClassName: LoggerInterface::class)))->defer(
+		(new TalkPostResponseRunner(logger: $this->createMock(type: LoggerInterface::class)))->defer(
 			work: static function () use (&$ran): void {
 				$ran = true;
 			},

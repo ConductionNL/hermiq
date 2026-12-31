@@ -78,6 +78,29 @@ class SkillSerializerTest extends TestCase {
 	}//end testFromPackageExtractsNameAndDescription()
 
 	/**
+	 * One matching pair of single or double quotes is stripped; a lone or
+	 * mismatched quote is kept as written.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/skills-catalog/tasks.md#task-2-1
+	 */
+	public function testOnlyAMatchingQuotePairIsStripped(): void {
+		$serializer = new SkillSerializer();
+		$cases = [
+			"'Mijn vaardigheid'" => 'Mijn vaardigheid',
+			'"' => '"',
+			"\"half'" => "\"half'",
+			'plain' => 'plain',
+		];
+		foreach ($cases as $written => $expected) {
+			$parsed = $serializer->fromPackage(package: "---\nname: {$written}\ndescription: x\n---\n# Body\n");
+			$this->assertSame($expected, $parsed['name'], 'name: ' . $written);
+		}
+
+	}//end testOnlyAMatchingQuotePairIsStripped()
+
+	/**
 	 * A package with no frontmatter fence is treated as an all-body skill.
 	 *
 	 * @return void
@@ -386,4 +409,28 @@ class SkillSerializerTest extends TestCase {
 		);
 
 	}//end testTheWireFormBecomesADirectoryMapAndUnsafePathsAreLogged()
+
+	/**
+	 * A directory-form package whose SKILL.md frontmatter carries comments and an
+	 * unusual key order comes back out byte for byte, with the same auxiliary files.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skills-marketplace/spec.md
+	 */
+	public function testDirectoryFormKeepsFrontmatterAndFilesByteForByte(): void {
+		$serializer = new SkillSerializer();
+
+		$input = [
+			'SKILL.md'                   => "---\n# hand-written, keep this comment\nversion: 2.0.0\ndescription: Open a PR with local checks\nname: Create PR\n---\nFollow references/local-checks.md\n",
+			'references/local-checks.md' => "1. composer check:strict\n",
+			'learnings.md'               => "- 2026-07-31: CI differs from the container\n",
+		];
+
+		$output = $serializer->toPackageFiles(skill: $serializer->fromPackageFiles(files: $input));
+
+		$this->assertSame($input['SKILL.md'], $output['SKILL.md'], 'SKILL.md must come back byte for byte');
+		$this->assertSame($input, $output, 'the auxiliary file set must keep its names and contents');
+
+	}//end testDirectoryFormKeepsFrontmatterAndFilesByteForByte()
 }//end class

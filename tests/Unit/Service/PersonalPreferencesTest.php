@@ -19,11 +19,10 @@ namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\PersonalPreferences;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\PersonalPreferences
- */
+#[CoversClass(\OCA\Hermiq\Service\PersonalPreferences::class)]
 class PersonalPreferencesTest extends TestCase {
 
 	/**

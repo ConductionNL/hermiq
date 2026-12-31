@@ -144,22 +144,7 @@ class RestorePlanner {
 		$installed = (string)($descriptor['info']['version'] ?? '');
 
 		if ($point->kind === RestorePoint::KIND_BACKUP) {
-			$backup = $this->files->read(settings: $settings, name: $point->file);
-			$point = $point->withOrganisation(organisation: (string)($backup['manifest']['organisation'] ?? ''));
-			$version = (string)($backup['manifest']['registerVersion'] ?? '');
-			$plan = $this->emptyPlan(point: $point, registerVersion: $version);
-			if ($version !== '' && $installed !== '' && version_compare($version, $installed, '>') === true) {
-				$plan['refused'] = 'This backup was written by register version ' . $version
-					. ', newer than the installed ' . $installed . '. Update hermiq before restoring it.';
-				return $plan;
-			}
-
-			if ($point->organisation === '') {
-				$plan['refused'] = 'This backup names no organisation.';
-				return $plan;
-			}
-
-			return $this->planBackup(plan: $plan, point: $point, backup: $backup, descriptor: $descriptor);
+			return $this->planFromFile(point: $point, settings: $settings, descriptor: $descriptor);
 		}
 
 		$plan = $this->emptyPlan(point: $point, registerVersion: $installed);
@@ -167,6 +152,37 @@ class RestorePlanner {
 
 		return $this->planMoment(plan: $plan, point: $point, slugs: $slugs, properties: $this->propertiesBySlug(descriptor: $descriptor));
 	}//end plan()
+
+	/**
+	 * The plan of a restore from a backup file, refused when the file cannot be restored here.
+	 *
+	 * @param RestorePoint         $point      The backup's point.
+	 * @param BackupSettings       $settings   The backup settings (the folder).
+	 * @param array<string, mixed> $descriptor The register descriptor.
+	 *
+	 * @return array<string, mixed> The plan.
+	 *
+	 * @throws \RuntimeException When the backup file cannot be read.
+	 */
+	private function planFromFile(RestorePoint $point, BackupSettings $settings, array $descriptor): array {
+		$installed = (string)($descriptor['info']['version'] ?? '');
+		$backup    = $this->files->read(settings: $settings, name: $point->file);
+		$point     = $point->withOrganisation(organisation: (string)($backup['manifest']['organisation'] ?? ''));
+		$version   = (string)($backup['manifest']['registerVersion'] ?? '');
+		$plan      = $this->emptyPlan(point: $point, registerVersion: $version);
+		if ($version !== '' && $installed !== '' && version_compare($version, $installed, '>') === true) {
+			$plan['refused'] = 'This backup was written by register version ' . $version
+				. ', newer than the installed ' . $installed . '. Update hermiq before restoring it.';
+			return $plan;
+		}
+
+		if ($point->organisation === '') {
+			$plan['refused'] = 'This backup names no organisation.';
+			return $plan;
+		}
+
+		return $this->planBackup(plan: $plan, point: $point, backup: $backup, descriptor: $descriptor);
+	}//end planFromFile()
 
 	/**
 	 * Compare a backup file with the organisation's objects now.
@@ -366,41 +382,70 @@ class RestorePlanner {
 	 * @return array<string, mixed> The plan.
 	 */
 	private function planMoment(array $plan, RestorePoint $point, array $slugs, array $properties): array {
-		$at = $point->at;
 		foreach ($slugs as $slug) {
-			$counts = $this->emptyCounts();
-			$declared = ($properties[$slug] ?? []);
-			foreach (($this->liveObjects(slug: $slug, organisation: $point->organisation) ?? []) as $uuid => $object) {
-				$ignored = [];
-				$now = $this->restorable(data: $object->getObject(), properties: $declared, dropped: $ignored);
-				$entries = $this->changeEntries(uuid: (string)$uuid);
-				$state = $this->stateAt(live: $now, entries: $entries, at: $at);
-				if ($state === 'createdAfter') {
-					$counts['createdAfter']++;
-					$plan['createdAfter'][] = ['schema' => $slug, 'uuid' => (string)$uuid];
-					continue;
-				}
-
-				if ($state === null) {
-					$counts['noHistory']++;
-					continue;
-				}
-
-				if (self::same(left: $state, right: $now) === true) {
-					$counts['unchanged']++;
-					continue;
-				}
-
-				$counts['changed']++;
-				$plan['writes'][] = ['schema' => $slug, 'uuid' => (string)$uuid, 'object' => $state];
-			}//end foreach
-
-			$counts['notRestorable'] = [];
-			$plan['schemas'][$slug] = $counts;
-		}//end foreach
+			$plan = $this->planSchemaAt(plan: $plan, point: $point, slug: $slug, declared: ($properties[$slug] ?? []));
+		}
 
 		return $plan;
 	}//end planMoment()
+
+	/**
+	 * Rebuild every live object of one schema at the point's moment.
+	 *
+	 * @param array<string, mixed> $plan     The plan so far.
+	 * @param RestorePoint         $point    The point.
+	 * @param string               $slug     The schema slug.
+	 * @param list<string>         $declared The properties the schema declares.
+	 *
+	 * @return array<string, mixed> The plan, with the schema's counts and writes added.
+	 */
+	private function planSchemaAt(array $plan, RestorePoint $point, string $slug, array $declared): array {
+		$counts = $this->emptyCounts();
+		foreach (($this->liveObjects(slug: $slug, organisation: $point->organisation) ?? []) as $uuid => $object) {
+			[$kind, $state] = $this->momentChange(uuid: (string)$uuid, object: $object, declared: $declared, at: $point->at);
+			$counts[$kind]++;
+			if ($kind === 'createdAfter') {
+				$plan['createdAfter'][] = ['schema' => $slug, 'uuid' => (string)$uuid];
+			}
+
+			if ($kind === 'changed') {
+				$plan['writes'][] = ['schema' => $slug, 'uuid' => (string)$uuid, 'object' => $state];
+			}
+		}
+
+		$plan['schemas'][$slug] = ($counts + ['notRestorable' => []]);
+
+		return $plan;
+	}//end planSchemaAt()
+
+	/**
+	 * What a restore to a moment does to one live object.
+	 *
+	 * @param string                 $uuid     The object's uuid.
+	 * @param ObjectEntity           $object   The live object.
+	 * @param list<string>           $declared The properties its schema declares.
+	 * @param DateTimeImmutable|null $at       The moment.
+	 *
+	 * @return array{0: string, 1: array<string, mixed>|null} The kind (createdAfter, noHistory, unchanged or changed) and the state to write.
+	 */
+	private function momentChange(string $uuid, ObjectEntity $object, array $declared, ?DateTimeImmutable $at): array {
+		$ignored = [];
+		$now = $this->restorable(data: $object->getObject(), properties: $declared, dropped: $ignored);
+		$state = $this->stateAt(live: $now, entries: $this->changeEntries(uuid: $uuid), at: $at);
+		if ($state === null) {
+			return ['noHistory', null];
+		}
+
+		if ($state === 'createdAfter') {
+			return ['createdAfter', null];
+		}
+
+		if (self::same(left: $state, right: $now) === true) {
+			return ['unchanged', null];
+		}
+
+		return ['changed', $state];
+	}//end momentChange()
 
 	/**
 	 * An object's content at a moment, from its change entries.
@@ -537,7 +582,7 @@ class RestorePlanner {
 	 *
 	 * @return array<string, ObjectEntity>|null The objects, or null when the schema could not be read.
 	 */
-	private function liveObjects(string $slug, string $organisation, array &$foreign=[]): ?array {
+	private function liveObjects(string $slug, string $organisation, array &$foreign=[]): array|null {
 		$objects = [];
 		try {
 			for ($page = 0; $page < self::MAX_PAGES; $page++) {

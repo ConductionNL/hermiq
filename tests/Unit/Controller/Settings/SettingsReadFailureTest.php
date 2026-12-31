@@ -30,6 +30,8 @@ use OCA\Hermiq\Service\WebResearch\WebResearchSettingsHandler;
 use OCP\AppFramework\Http;
 use OCP\IAppConfig;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -38,12 +40,11 @@ use RuntimeException;
 /**
  * A settings read that fails answers 500 with a fixed message and logs the cause;
  * a blank LLM credential reference is dropped from the patch.
- *
- * @covers \OCA\Hermiq\Controller\Settings\LlmSettingsController
- * @covers \OCA\Hermiq\Controller\Settings\WebResearchSettingsController
- * @covers \OCA\Hermiq\Controller\Settings\ReportSimilaritySettingsController
- * @uses   \OCA\Hermiq\Service\Llm\ModelCapabilityRegistry
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\LlmSettingsController::class)]
+#[CoversClass(\OCA\Hermiq\Controller\Settings\WebResearchSettingsController::class)]
+#[CoversClass(\OCA\Hermiq\Controller\Settings\ReportSimilaritySettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ModelCapabilityRegistry::class)]
 class SettingsReadFailureTest extends TestCase {
 
 	/**
@@ -70,12 +71,12 @@ class SettingsReadFailureTest extends TestCase {
 	 *
 	 * @return void
 	 */
-	private function expectErrorLog(string $message): void {
+	private function expectLoggedError(string $message): void {
 		$this->logger->expects($this->once())->method('error')->with(
 			$message,
 			$this->callback(static fn (array $context): bool => $context['error'] === 'store down')
 		);
-	}//end expectErrorLog()
+	}//end expectLoggedError()
 
 	/**
 	 * The LLM config read failing answers 500 without the cause.
@@ -85,7 +86,7 @@ class SettingsReadFailureTest extends TestCase {
 	public function testLlmReadFailure(): void {
 		$handler = $this->createMock(LlmSettingsHandler::class);
 		$handler->method('getLLMSettingsOnly')->willThrowException(new RuntimeException('store down'));
-		$this->expectErrorLog(message: '[LlmSettingsController] Failed to read hermiq.llm config');
+		$this->expectLoggedError(message: '[LlmSettingsController] Failed to read hermiq.llm config');
 
 		$response = (new LlmSettingsController(
 			request: $this->createMock(IRequest::class),
@@ -106,7 +107,7 @@ class SettingsReadFailureTest extends TestCase {
 	public function testWebResearchReadFailure(): void {
 		$handler = $this->createMock(WebResearchSettingsHandler::class);
 		$handler->method('getWebResearchSettingsOnly')->willThrowException(new RuntimeException('store down'));
-		$this->expectErrorLog(message: '[WebResearchSettingsController] Failed to read hermiq.webResearch config');
+		$this->expectLoggedError(message: '[WebResearchSettingsController] Failed to read hermiq.webResearch config');
 
 		$response = (new WebResearchSettingsController(
 			request: $this->createMock(IRequest::class),
@@ -126,7 +127,7 @@ class SettingsReadFailureTest extends TestCase {
 	public function testReportSimilarityReadFailure(): void {
 		$settings = $this->createMock(ReportSimilaritySettings::class);
 		$settings->method('all')->willThrowException(new RuntimeException('store down'));
-		$this->expectErrorLog(message: '[ReportSimilaritySettingsController] Failed to read the grouping settings');
+		$this->expectLoggedError(message: '[ReportSimilaritySettingsController] Failed to read the grouping settings');
 
 		$response = (new ReportSimilaritySettingsController(
 			request: $this->createMock(IRequest::class),

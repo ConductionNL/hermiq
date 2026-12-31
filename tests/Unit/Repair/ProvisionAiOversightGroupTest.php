@@ -66,6 +66,8 @@ class ProvisionAiOversightGroupTest extends TestCase {
 	 * A missing group is created, with no members.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
 	 */
 	public function testMissingGroupIsCreated(): void {
 		$this->groupManager->method('groupExists')->with(AiOversightAccess::OVERSIGHT_GROUP)->willReturn(false);
@@ -86,6 +88,8 @@ class ProvisionAiOversightGroupTest extends TestCase {
 	 * Running again over an existing group changes nothing.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/ai-oversight/spec.md#requirement-an-advisory-record-is-readable-only-through-its-subject
 	 */
 	public function testExistingGroupIsLeftAlone(): void {
 		$this->groupManager->method('groupExists')->willReturn(true);

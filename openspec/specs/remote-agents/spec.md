@@ -20,6 +20,7 @@ Hermiq MUST expose `hermiq.askRemoteAgent` with reach `external`, `destructiveHi
 - GIVEN an agent granted `hermiq.askRemoteAgent?remoteAgent=kvk-assistent`
 - WHEN the model asks another remote agent
 - THEN the call is refused with `grant_constraint_violated`, and nothing leaves the instance
+- @e2e exclude needs a remote agent behind integriq; covered by FlowHandoffsTest::testAskRemoteAgentIsExternalAndHonoursAGrantForOneAgent (another agent is refused with grant_constraint_violated) (phpunit)
 
 #### Scenario: An approval before the task leaves
 - GIVEN an organisation whose guardrail policy classifies `hermiq.askRemoteAgent` as `confirm`

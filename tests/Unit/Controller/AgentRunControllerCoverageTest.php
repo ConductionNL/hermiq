@@ -34,6 +34,7 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -41,9 +42,8 @@ use RuntimeException;
 
 /**
  * Edge-path coverage for the run-on-object endpoint.
- *
- * @covers \OCA\Hermiq\Controller\AgentRunController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentRunController::class)]
 class AgentRunControllerCoverageTest extends TestCase {
 
 	private IRequest&MockObject $request;

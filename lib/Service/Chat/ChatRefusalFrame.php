@@ -82,6 +82,26 @@ class ChatRefusalFrame {
 				code: AgentSwitchedOffException::ERROR_CODE,
 				message: $this->l10n->t('This agent is switched off.')
 			),
+			// Chat-about-a-document: the scope is malformed or cannot be opened.
+			$cause instanceof TurnScopeException => $this->frame(
+				code: $cause->errorCode(),
+				message: $this->scopeMessage(cause: $cause)
+			),
+			default => $this->complianceFrame(cause: $cause),
+		};
+	}//end forCause()
+
+	/**
+	 * The error frame for a compliance refusal, or null when the cause is none.
+	 *
+	 * @param Throwable $cause One exception in the failure's chain.
+	 *
+	 * @return array<string, string>|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-2
+	 */
+	private function complianceFrame(Throwable $cause): ?array {
+		return match (true) {
 			// Compliance-ai-literacy: the person is sent to the course.
 			$cause instanceof LiteracyRequiredException => $this->frame(
 				code: LiteracyRequiredException::ERROR_CODE,
@@ -92,14 +112,9 @@ class ChatRefusalFrame {
 				code: DataUseViolationException::ERROR_CODE,
 				message: $this->l10n->t('This assistant cannot answer: your organisation only allows AI providers that never train on its data.')
 			),
-			// Chat-about-a-document: the scope is malformed or cannot be opened.
-			$cause instanceof TurnScopeException => $this->frame(
-				code: $cause->errorCode(),
-				message: $this->scopeMessage(cause: $cause)
-			),
 			default => null,
 		};
-	}//end forCause()
+	}//end complianceFrame()
 
 	/**
 	 * The sentence for a refused scope.

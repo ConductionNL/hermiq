@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/**
+/*!
  * Golden test for the three grant and context readers: flattenGrants(),
  * parseVerbAndSubject() and buildAgentContext() (through its allowlist).
  *

@@ -104,14 +104,29 @@ class AgentEnsembleGuardListener implements IEventListener {
 		try {
 			$this->referenceModels->normalise(raw: $data[self::FIELD], organisation: $this->organisationOf(agent: $agent));
 		} catch (InvalidArgumentException $e) {
-			$event->setErrors([self::FIELD => $e->getMessage()]);
-			$event->stopPropagation();
-			$this->logger->info(
-				'[AgentEnsembleGuardListener] Refused an agent ensemble: {message}',
-				['message' => $e->getMessage(), 'agent' => (string)$agent->getUuid()]
-			);
+			$this->refuse(event: $event, agent: $agent, message: $e->getMessage());
 		}
 	}//end handle()
+
+	/**
+	 * Refuse the write: put the error on the event and stop it.
+	 *
+	 * @param ObjectCreatingEvent|ObjectUpdatingEvent $event   The pre-save event.
+	 * @param ObjectEntity                            $agent   The agent being written.
+	 * @param string                                  $message Why the ensemble is refused.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-an-agent-owner-can-switch-on-ensemble-answers-req-mens-001
+	 */
+	private function refuse(ObjectCreatingEvent|ObjectUpdatingEvent $event, ObjectEntity $agent, string $message): void {
+		$event->setErrors([self::FIELD => $message]);
+		$event->stopPropagation();
+		$this->logger->info(
+			'[AgentEnsembleGuardListener] Refused an agent ensemble: {message}',
+			['message' => $message, 'agent' => (string)$agent->getUuid()]
+		);
+	}//end refuse()
 
 	/**
 	 * The object being written.

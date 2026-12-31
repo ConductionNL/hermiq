@@ -396,7 +396,7 @@ final class CustomToolInvokerTest extends TestCase {
 				'deadlineHours'   => 48,
 			]
 		);
-		$this->webhookHandoffs = $this->createMock(originalClassName: WebhookHandoffs::class);
+		$this->webhookHandoffs = $this->createMock(type: WebhookHandoffs::class);
 		$this->webhookHandoffs->expects($this->once())->method('open')
 			->willReturnCallback(
 				function (FlowTurn $turn, string $label, string $target, ?int $deadlineHours): array {
@@ -431,7 +431,7 @@ final class CustomToolInvokerTest extends TestCase {
 	public function testAWaitingToolWhoseCallFailsClosesItsHandoff(): void {
 		$this->tool    = self::bagTool(target: ['method' => 'POST', 'path' => '/webhook/bag', 'waitForCallback' => true]);
 		$this->callLog = ['statusCode' => 502, 'response' => ['body' => 'down']];
-		$this->webhookHandoffs = $this->createMock(originalClassName: WebhookHandoffs::class);
+		$this->webhookHandoffs = $this->createMock(type: WebhookHandoffs::class);
 		$this->webhookHandoffs->method('open')->willReturn(['handoffId' => 'h-1', 'hermiqResultUrl' => 'https://nc/r', 'hermiqResultToken' => 't']);
 		$this->webhookHandoffs->expects($this->once())->method('abandon')->with('h-1', 'The system answered with status 502.')->willReturn(true);
 
@@ -457,7 +457,7 @@ final class CustomToolInvokerTest extends TestCase {
 	 */
 	public function testAWaitingToolOutsideAConversationCallsNothing(): void {
 		$this->tool = self::bagTool(target: ['method' => 'POST', 'path' => '/webhook/bag', 'waitForCallback' => true]);
-		$this->webhookHandoffs = $this->createMock(originalClassName: WebhookHandoffs::class);
+		$this->webhookHandoffs = $this->createMock(type: WebhookHandoffs::class);
 		$this->webhookHandoffs->expects($this->never())->method('open');
 
 		$withoutTurn = self::IN_A_TURN;
@@ -487,7 +487,7 @@ final class CustomToolInvokerTest extends TestCase {
 		$this->tool = self::bagTool(
 			target: ['method' => 'POST', 'path' => '/webhook/bag', 'bodyTemplate' => '[{{input.huisnummer}}]', 'waitForCallback' => true]
 		);
-		$this->webhookHandoffs = $this->createMock(originalClassName: WebhookHandoffs::class);
+		$this->webhookHandoffs = $this->createMock(type: WebhookHandoffs::class);
 		$this->webhookHandoffs->method('open')->willReturn(['handoffId' => 'h-1', 'hermiqResultUrl' => 'https://nc/r', 'hermiqResultToken' => 't']);
 
 		$this->invoker()->invoke(

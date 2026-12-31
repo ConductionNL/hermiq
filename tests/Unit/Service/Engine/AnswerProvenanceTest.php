@@ -58,7 +58,7 @@ final class AnswerProvenanceTest extends TestCase {
 		$trace->endStep(token: $trace->startStep(type: 'tool', name: 'web.fetch'), outcome: 'ok', extra: ['target' => 'https://example.org/x']);
 		$trace->endStep(token: $trace->startStep(type: 'llm', name: 'LLM generation'), outcome: 'ok');
 		$trace->endStep(token: $trace->startStep(type: 'guardrail', name: 'Output filter'), outcome: 'redacted');
-		$trace->recordProviderDisclosure(
+		$trace->providerRecord()->recordDisclosure(
 			[
 				'feature' => 'chat-companion',
 				'provider' => 'anthropic',

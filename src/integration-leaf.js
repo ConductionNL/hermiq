@@ -47,9 +47,11 @@
 // a module of our own is the same registry.
 import { registerIntegration } from '@conduction/nextcloud-vue/dist/esm/integrations/registry.js'
 import { translate as t } from '@nextcloud/l10n'
-import { createApp } from 'vue'
-import CnAgentChatTab from './components/CnAgentChatTab/CnAgentChatTab.vue'
-import CnAgentRunsWidget from './components/CnAgentRunsWidget/CnAgentRunsWidget.vue'
+
+// Vue and the two leaf components are NOT imported here. This bundle runs on every
+// Nextcloud page, and most pages never mount an agent leaf; the parts load as one
+// async chunk on the first mount (PERF-HANDOFF, every-page scripts). publicPath is
+// 'auto' (webpack.config.js), so the chunk resolves under custom_apps too.
 
 /**
  * Per-element registry of the Vue 3 app instances this leaf has mounted, so
@@ -61,16 +63,6 @@ import CnAgentRunsWidget from './components/CnAgentRunsWidget/CnAgentRunsWidget.
  * @type {Map<Element, import('vue').App>}
  */
 const mountedApps = new Map()
-
-/**
- * Surfaces that render the per-object run-history widget rather than the chat.
- * The host forwards `surface` on the mount props (CnLeafMountHost): the object
- * sidebar tab carries `single-entity` (hermiq#44's blank surface → the chat),
- * while the detail-page and dashboard widget grids carry these.
- *
- * @type {string[]}
- */
-const WIDGET_SURFACES = ['detail-page', 'app-dashboard', 'user-dashboard']
 
 /**
  * The render surfaces this leaf targets — the SAME set, in the same order, as the
@@ -87,45 +79,71 @@ const WIDGET_SURFACES = ['detail-page', 'app-dashboard', 'user-dashboard']
 const SURFACES = ['user-dashboard', 'app-dashboard', 'detail-page', 'single-entity']
 
 /**
- * Pick the root component for a mount, off the host-forwarded `surface`.
+ * Elements whose mount is waiting for the parts chunk. An unmount before the chunk
+ * arrives removes the element here, so the late mount does nothing.
  *
- * @param {string} [surface] The render surface the host is mounting into.
- * @return {object} The Vue component to root at the element.
+ * @type {Set<Element>}
  */
-function componentForSurface(surface) {
-	return WIDGET_SURFACES.includes(surface) ? CnAgentRunsWidget : CnAgentChatTab
+const pendingMounts = new Set()
+
+/** @type {Promise<object>|null} The parts chunk, loaded once. */
+let partsLoad = null
+
+/**
+ * Load Vue and the leaf components, once.
+ *
+ * @return {Promise<object>} The parts module (`createLeafApp`).
+ */
+function loadParts() {
+	if (partsLoad === null) {
+		partsLoad = import(
+			/* webpackChunkName: "agent-leaf-parts" */ './integration-leaf-parts.js'
+		)
+	}
+	return partsLoad
 }
 
 /**
  * Mount hand-off (renderMode 'mount'). The host hands us a bare, host-owned
  * element already in the DOM; we root Hermiq's OWN Vue 3 app at it with the
  * forwarded object context as root props, so the leaf renders under its own
- * framework even though the host runs Vue 2.7. Idempotent per element.
+ * framework even though the host runs Vue 2.7. Idempotent per element. The app
+ * is created once the parts chunk has loaded.
  *
  * @param {Element} el    Host-owned container element to root the app at.
  * @param {object}  props Forwarded context: { register, schema, objectId, surface, integrationContext, … }.
- * @return {void}
+ * @return {Promise<void>} Settles when the app is mounted (or the mount was dropped).
  */
 function mount(el, props) {
-	if (el === undefined || el === null || mountedApps.has(el) === true) {
-		return
+	if (
+		el === undefined
+		|| el === null
+		|| mountedApps.has(el) === true
+		|| pendingMounts.has(el) === true
+	) {
+		return Promise.resolve()
 	}
-	const app = createApp(componentForSurface(props && props.surface), {
-		...(props || {}),
+	pendingMounts.add(el)
+	return loadParts().then(({ createLeafApp }) => {
+		if (pendingMounts.delete(el) === false) {
+			return
+		}
+		const app = createLeafApp(props && props.surface, { ...(props || {}) })
+		app.mount(el)
+		mountedApps.set(el, app)
 	})
-	app.mount(el)
-	mountedApps.set(el, app)
 }
 
 /**
  * Teardown hand-off. Destroy the Vue 3 app instance rooted at `el` and release
- * the map entry so a mount/unmount cycle leaks no instance. Guarded against a
- * double-unmount and an unknown element.
+ * the map entry so a mount/unmount cycle leaks no instance; a mount still waiting
+ * for its chunk is dropped. Guarded against a double-unmount and an unknown element.
  *
- * @param {Element} el The container element previously passed to `mount`.
+ * @param {Element} el The element a previous `mount` rooted an app at.
  * @return {void}
  */
 function unmount(el) {
+	pendingMounts.delete(el)
 	const app = mountedApps.get(el)
 	if (app === undefined) {
 		return

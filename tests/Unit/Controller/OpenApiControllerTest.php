@@ -26,15 +26,15 @@ use OCA\Hermiq\Controller\OpenApiController;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use stdClass;
 
 /**
  * The served document, its version, and the missing-document answer.
- *
- * @covers \OCA\Hermiq\Controller\OpenApiController
  */
+#[CoversClass(\OCA\Hermiq\Controller\OpenApiController::class)]
 class OpenApiControllerTest extends TestCase {
 
 	/**
@@ -97,6 +97,13 @@ class OpenApiControllerTest extends TestCase {
 		$this->assertSame(404, $this->controller($this->dir)->show()->getStatus());
 	}//end testAFileWithoutAnInfoObjectIs404()
 
+	/**
+	 * The document shipped with the app is served.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/api-contract/spec.md#requirement-the-api-publishes-its-own-openapi-document
+	 */
 	public function testTheShippedDocumentIsServed(): void {
 		$response = $this->controller(dirname(__DIR__, 3))->show();
 		$data     = $response->getData();

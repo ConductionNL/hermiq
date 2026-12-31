@@ -29,22 +29,24 @@ use OCA\Hermiq\Service\PublicChat\PublicAnswer;
 use OCA\Hermiq\Service\PublicChat\PublicChannelStore;
 use OCA\Hermiq\Service\PublicChat\PublicChatRefusedException;
 use OCA\Hermiq\Service\PublicChat\PublicChatService;
+use OCA\Hermiq\Service\PublicChat\PublicChatTurn;
 use OCP\AppFramework\Http\Attribute\AnonRateLimit;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Attribute\UserRateLimit;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Controller\PublicChatController
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicAnswer
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChatRefusedException
- * @uses   \OCA\Hermiq\Service\PublicChat\PublicChannelStore
- */
+#[CoversClass(\OCA\Hermiq\Controller\PublicChatController::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicAnswer::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChannelStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\PublicChat\PublicChatTurn::class)]
 class PublicChatControllerTest extends TestCase {
 
 	/**
@@ -93,7 +95,7 @@ class PublicChatControllerTest extends TestCase {
 			return ($outcome ?? new PublicAnswer(answer: 'Monday.', sources: [['title' => 'Waste', 'url' => 'https://www.example.nl/waste']], conversationToken: 'Conv0123456789abcdef', disclosure: 'AI.'));
 		});
 
-		return new PublicChatController($request, $store, $chat, ($logger ?? $this->createMock(LoggerInterface::class)));
+		return new PublicChatController($request, $store, new PublicChatTurn($chat, ($logger ?? $this->createMock(LoggerInterface::class))));
 	}//end controller()
 
 	/**

@@ -23,16 +23,17 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Flow;
 
 use OCA\Hermiq\Flow\WorkloadStageRun;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Rendering of a workload stage from flow configuration.
- *
- * @covers \OCA\Hermiq\Flow\WorkloadStageRun
- * @uses   \OCA\Hermiq\Flow\ItemPlaceholders
- * @uses   \OCA\Hermiq\Service\StageRequest
- * @uses   \OCA\Hermiq\Service\StageOptions
  */
+#[CoversClass(\OCA\Hermiq\Flow\WorkloadStageRun::class)]
+#[UsesClass(\OCA\Hermiq\Flow\ItemPlaceholders::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\StageOptions::class)]
 final class WorkloadStageRunTest extends TestCase {
 
 	private const ITEM = [

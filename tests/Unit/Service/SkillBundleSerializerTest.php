@@ -115,6 +115,26 @@ class SkillBundleSerializerTest extends TestCase {
 	}//end testTraversalCharactersCannotReachAPath()
 
 	/**
+	 * Each path marker on its own (a slash, a backslash, a `..`) is enough to refuse the name.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-many-skills-publish-to-a-single-repository
+	 */
+	public function testEachPathMarkerAloneRefusesTheName(): void {
+		foreach (['reports/weekly', 'reports\\weekly', 'weekly..digest'] as $name) {
+			$dropped = null;
+			$this->serializer()->toBundle(
+				skills: [['name' => $name, 'frontmatter' => 'name: x', 'body' => "x\n", 'files' => []]],
+				dropped: $dropped
+			);
+
+			self::assertSame('invalid_name', (((array)$dropped)[0]['reason'] ?? null), $name);
+		}
+
+	}//end testEachPathMarkerAloneRefusesTheName()
+
+	/**
 	 * Two names folding onto one directory is reported, never silently merged.
 	 *
 	 * @return void

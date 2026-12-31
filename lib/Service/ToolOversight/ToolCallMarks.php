@@ -111,15 +111,13 @@ class ToolCallMarks {
 		$marks = $this->marksOf(agent: $agent);
 		$marks[$callId] = $mark;
 
-		// The whole agent is written, as the grant write does: the save
-		// replaces the object, so a partial payload would drop its other fields.
-		$payload = $agent->getObject();
-		unset($payload['@self']);
-		foreach ($payload as $key => $value) {
-			if ($value === null || $value === []) {
-				unset($payload[$key]);
-			}
-		}
+		// The whole agent is written, as the grant write does: the save replaces
+		// the object, so a partial payload would drop its other fields.
+		$payload = array_filter(
+			$agent->getObject(),
+			static fn (mixed $value, mixed $key): bool => $key !== '@self' && $value !== null && $value !== [],
+			ARRAY_FILTER_USE_BOTH
+		);
 
 		$payload[self::PROPERTY] = array_values($marks);
 		$this->objectService->saveObject(
@@ -165,8 +163,10 @@ class ToolCallMarks {
 	 * @param ObjectEntity $agent The agent.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/verify-row-scenarios/specs/agent-tool-governance/spec.md#requirement-per-agent-tool-invocation-oversight-surface-ai-act-art-12-14
 	 */
-	private function marksOf(ObjectEntity $agent): array {
+	public function marksOf(ObjectEntity $agent): array {
 		$stored = ($agent->getObject()[self::PROPERTY] ?? []);
 		if (is_array($stored) === false) {
 			return [];

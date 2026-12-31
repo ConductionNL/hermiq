@@ -222,8 +222,8 @@ class AnalyticsServiceTest extends TestCase {
 	 */
 	public function testARunMentioningTwoVisibleAgentsIsCountedOnce(): void {
 		$run = $this->runEntry(objectUuid: 's1', status: 'ok', durationMs: 100, agentId: 'agentA');
-		$run->setUuid(uuid: 'run-1');
-		$run->setChanged(changed: ['status' => 'ok', 'durationMs' => 100, 'agentId' => 'agentA', 'delegatedTo' => 'agentB']);
+		$run->setUuid('run-1');
+		$run->setChanged(['status' => 'ok', 'durationMs' => 100, 'agentId' => 'agentA', 'delegatedTo' => 'agentB']);
 
 		$both = [$this->schedule(uuid: 's1', agentId: 'agentA'), $this->schedule(uuid: 's2', agentId: 'agentB')];
 		$m    = $this->service(schedules: $both, runs: [$run])->computeAnalytics();
@@ -523,6 +523,54 @@ class AnalyticsServiceTest extends TestCase {
 		$this->assertSame([], $byId['run-before']['providerDisclosure']);
 
 	}//end testARunRowShowsTheDataUseTermInForce()
+
+	/**
+	 * A run row reads the residency recorded on the run, so relabelling the
+	 * provider later does not rewrite what earlier runs say.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#requirement-every-run-must-record-the-feature-the-provider-and-the-residency-in-force
+	 */
+	public function testARunRowKeepsTheResidencyRecordedAtRunTime(): void {
+		$schedules = [$this->schedule('s1', 'agentA')];
+
+		$earlier = $this->runEntry('s1', 'ok', 100, 'agentA');
+		$earlier->setUuid('run-while-eu');
+		$earlier->setChanged(
+			[
+				'status' => 'ok',
+				'agentId' => 'agentA',
+				'providerDisclosure' => [
+					'provider' => 'local-llm',
+					'model' => 'llama3',
+					'residency' => 'eu',
+					'location' => 'Amsterdam',
+				],
+			]
+		);
+		$later = $this->runEntry('s1', 'ok', 100, 'agentA');
+		$later->setUuid('run-after-relabel');
+		$later->setChanged(
+			[
+				'status' => 'ok',
+				'agentId' => 'agentA',
+				'providerDisclosure' => [
+					'provider' => 'local-llm',
+					'model' => 'llama3',
+					'residency' => 'outside-eu',
+					'location' => 'Virginia',
+				],
+			]
+		);
+
+		$byId = array_column($this->service($schedules, [$earlier, $later])->listRuns()['results'], null, 'id');
+
+		$this->assertSame('eu', $byId['run-while-eu']['providerDisclosure']['residency']);
+		$this->assertSame('Amsterdam', $byId['run-while-eu']['providerDisclosure']['location']);
+		$this->assertSame('outside-eu', $byId['run-after-relabel']['providerDisclosure']['residency']);
+
+	}//end testARunRowKeepsTheResidencyRecordedAtRunTime()
 
 	/**
 	 * A run that fell back shows both attempts in order and every provider that received the prompt.

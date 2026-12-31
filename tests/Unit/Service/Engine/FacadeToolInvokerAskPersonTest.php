@@ -29,19 +29,20 @@ use OCA\Hermiq\Service\Engine\FacadeToolInvoker;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\Engine\TurnStoppedException;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 /**
  * The tool registry is the boundary; the invoker, the question, the turn guard and the trace are real.
- *
- * @covers \OCA\Hermiq\Service\Engine\FacadeToolInvoker
- * @covers \OCA\Hermiq\Service\Engine\AskPersonQuestion
- * @covers \OCA\Hermiq\Service\Engine\AskPersonCall
- * @covers \OCA\Hermiq\Service\Engine\TurnGuard
- * @covers \OCA\Hermiq\Service\Engine\RunTraceCollector
- * @uses \OCA\Hermiq\Controller\ChatStreamController
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\FacadeToolInvoker::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\AskPersonQuestion::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\AskPersonCall::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\TurnGuard::class)]
+#[CoversClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Controller\ChatStreamController::class)]
 class FacadeToolInvokerAskPersonTest extends TestCase {
 
 	/**

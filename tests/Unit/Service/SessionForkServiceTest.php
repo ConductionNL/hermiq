@@ -238,7 +238,7 @@ class SessionForkServiceTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/tasks.md
 	 */
 	public function testANotFoundExceptionIsNotFound(): void {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('find')->willThrowException(new DoesNotExistException('not found in any magic table'));
 		$objects->expects($this->never())->method('saveObject');
 

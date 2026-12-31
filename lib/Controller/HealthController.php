@@ -46,6 +46,8 @@ use Psr\Log\LoggerInterface;
  * blackbox exporter, K8s liveness/readiness) can poll without auth.
  *
  * @spec openspec/specs/observability/spec.md
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class HealthController extends Controller {
 	/**

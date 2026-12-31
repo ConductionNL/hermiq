@@ -274,19 +274,33 @@ class PromptVariableResolver {
 		}
 
 		foreach ($candidates as $candidate) {
-			if ($candidate === '') {
-				continue;
-			}
-
-			try {
-				return new DateTimeZone($candidate);
-			} catch (Throwable) {
-				continue;
+			$zone = $this->zoneNamed(name: $candidate);
+			if ($zone !== null) {
+				return $zone;
 			}
 		}
 
 		return new DateTimeZone('UTC');
 	}//end zoneOf()
+
+	/**
+	 * The time zone a name gives, or null when the name is empty or unknown.
+	 *
+	 * @param string $name The time zone name.
+	 *
+	 * @return DateTimeZone|null
+	 */
+	private function zoneNamed(string $name): ?DateTimeZone {
+		if ($name === '') {
+			return null;
+		}
+
+		try {
+			return new DateTimeZone($name);
+		} catch (Throwable) {
+			return null;
+		}
+	}//end zoneNamed()
 
 	/**
 	 * The organisation's name, or an empty string when it cannot be read.

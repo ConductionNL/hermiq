@@ -39,16 +39,17 @@ use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Lesson list, CSV download and unauthenticated answers of LiteracyController.
  *
- * @covers \OCA\Hermiq\Controller\LiteracyController
  *
  * @spec openspec/specs/compliance-control-packs/spec.md#requirement-an-organisation-admin-sees-completion-and-may-require-the-course-req-ailit-002
  */
+#[CoversClass(\OCA\Hermiq\Controller\LiteracyController::class)]
 final class LiteracyControllerPathsTest extends TestCase {
 
 	/**

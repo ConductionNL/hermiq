@@ -36,18 +36,19 @@ use OCA\OpenRegister\Service\ObjectService;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The preview counts what a restore would change and writes nothing.
- *
- * @covers \OCA\Hermiq\Service\Backup\RestorePlanner
- * @uses   \OCA\Hermiq\Service\Backup\RestorePoint
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
- * @uses   \OCA\Hermiq\Service\Backup\BackupWriter
- * @uses   \OCA\Hermiq\Service\Backup\BackupFiles
  */
+#[CoversClass(\OCA\Hermiq\Service\Backup\RestorePlanner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\RestorePoint::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupWriter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupFiles::class)]
 final class RestorePlannerTest extends TestCase {
 
 	private const FILE = 'hermiq-backup-tilburg-2026-09-28-0200.json.gz';

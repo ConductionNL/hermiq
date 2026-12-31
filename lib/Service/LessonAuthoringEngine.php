@@ -43,6 +43,8 @@ use Throwable;
 /**
  * Gate-then-execute lesson authoring via the configured LLM provider.
  *
+ * @psalm-api Reached through LessonAuthoringEngineInterface, so psalm sees no caller of its public methods.
+ *
  * @spec openspec/specs/lesson-authoring/spec.md
  */
 class LessonAuthoringEngine implements LessonAuthoringEngineInterface {
@@ -524,7 +526,7 @@ class LessonAuthoringEngine implements LessonAuthoringEngineInterface {
 	 *
 	 * @spec openspec/specs/lesson-authoring/spec.md#requirement-req-005-suggest-questions-for-a-lesson
 	 */
-	private function parseQuestions(string $raw, int $limit): ?array {
+	private function parseQuestions(string $raw, int $limit): array|null {
 		$lines = preg_split('/\R/u', $raw);
 		if ($lines === false) {
 			$lines = [];

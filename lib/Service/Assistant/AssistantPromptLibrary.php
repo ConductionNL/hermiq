@@ -56,6 +56,8 @@ use Throwable;
  * Reads, administers and switches off the assistant's prompt library.
  *
  * @spec openspec/specs/ai-feature-admin-surface/spec.md#requirement-the-prompts-the-assistant-offers-must-be-administered-objects
+ *
+ * @psalm-api Reached through AssistantPromptLibraryInterface, so psalm sees no caller of its public methods.
  */
 class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 
@@ -262,19 +264,7 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 * @spec exclude the body of the former upsert(); covered by its tests
 	 */
 	private function write(?string $id, array $payload, bool $administered): array {
-		$data = [];
-		if ($id !== null && $id !== '') {
-			$existing = $this->find(id: $id);
-			if ($existing !== null) {
-				$data = $existing->getObject();
-			}
-
-			// An administrator edits a prompt that exists; the shipped seed may create one by id.
-			if ($existing === null && $administered === true) {
-				throw new AssistantPromptRefusedException(message: 'No such prompt.', httpStatus: 404);
-			}
-		}
-
+		$data = $this->existingData(id: $id, administered: $administered);
 		$this->refuseInvalid(payload: $payload);
 		$data = $this->applyPayload(data: $data, payload: $payload);
 		if (trim((string)($data['label'] ?? '')) === '' || trim((string)($data['prompt'] ?? '')) === '') {
@@ -305,6 +295,38 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	}//end write()
 
 	/**
+	 * The stored data of the prompt being written, or [] when it is new.
+	 *
+	 * @param string|null $id           The prompt id, or null/'' for a new one.
+	 * @param boolean     $administered Whether an administrator is editing.
+	 *
+	 * @return array<string, mixed> The stored fields.
+	 *
+	 * @throws AssistantPromptRefusedException When an administrator edits a prompt that does not exist.
+	 *
+	 * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
+	 *
+	 * @spec exclude extracted from write(); covered by its tests
+	 */
+	private function existingData(string|null $id, bool $administered): array {
+		if ($id === null || $id === '') {
+			return [];
+		}
+
+		$existing = $this->find(id: $id);
+		if ($existing !== null) {
+			return $existing->getObject();
+		}
+
+		// An administrator edits a prompt that exists; the shipped seed may create one by id.
+		if ($administered === true) {
+			throw new AssistantPromptRefusedException(message: 'No such prompt.', httpStatus: 404);
+		}
+
+		return [];
+	}//end existingData()
+
+	/**
 	 * Disable every prompt, wholesale or within one scope, in a single act, and
 	 * record who did it and when.
 	 *
@@ -317,43 +339,51 @@ class AssistantPromptLibrary implements AssistantPromptLibraryInterface {
 	 */
 	public function disableAll(?string $usageScope, string $actor): int {
 		$disabled = 0;
-
 		foreach ($this->objects() as $object) {
-			$data = $object->getObject();
-
-			if (($data['enabled'] ?? true) === false) {
-				continue;
+			if ($this->inScopeAndEnabled(data: $object->getObject(), usageScope: $usageScope) === true) {
+				$disabled += $this->switchOff(object: $object);
 			}
-
-			$scope = trim((string)($data['usageScope'] ?? ''));
-			if ($usageScope !== null && $scope !== $usageScope) {
-				continue;
-			}
-
-			$data['enabled'] = false;
-			$data['administered'] = true;
-
-			try {
-				$this->objectService->saveObject(
-					object: $data,
-					options: new ObjectSaveOptions(
-						target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG),
-						uuid: (string)$object->getUuid()
-					)
-				);
-				$disabled++;
-			} catch (Throwable $e) {
-				$this->logger->warning(
-					'Hermiq could not disable an assistant prompt: ' . $e->getMessage(),
-					['exception' => $e, 'prompt' => (string)$object->getUuid()]
-				);
-			}
-		}//end foreach
+		}
 
 		$this->recordDisableAll(usageScope: $usageScope, actor: $actor, disabled: $disabled);
 
 		return $disabled;
 	}//end disableAll()
+
+	/**
+	 * Whether a prompt is still on and, when a scope is given, in that scope.
+	 *
+	 * @param array<string, mixed> $data       The prompt.
+	 * @param string|null          $usageScope The scope to disable, or null for every prompt.
+	 *
+	 * @return bool Whether disable-all switches it off.
+	 */
+	private function inScopeAndEnabled(array $data, ?string $usageScope): bool {
+		$scope = trim((string)($data['usageScope'] ?? ''));
+
+		// Without a scope every prompt is in scope.
+		return ($data['enabled'] ?? true) !== false && ($usageScope ?? $scope) === $scope;
+	}//end inScopeAndEnabled()
+
+	/**
+	 * Store one prompt as switched off by an administrator; a failure is logged.
+	 *
+	 * @param ObjectEntity $object The prompt.
+	 *
+	 * @return int 1 when it was stored, else 0.
+	 */
+	private function switchOff(ObjectEntity $object): int {
+		$uuid   = (string)$object->getUuid();
+		$target = new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SCHEMA_SLUG);
+		$data   = ['enabled' => false, 'administered' => true] + $object->getObject();
+		try {
+			$this->objectService->saveObject(object: $data, options: new ObjectSaveOptions(target: $target, uuid: $uuid));
+			return 1;
+		} catch (Throwable $e) {
+			$this->logger->warning('Hermiq could not disable an assistant prompt: ' . $e->getMessage(), ['exception' => $e, 'prompt' => $uuid]);
+			return 0;
+		}
+	}//end switchOff()
 
 	/**
 	 * Install a consuming app's initial library. A prompt an administrator has

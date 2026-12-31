@@ -26,15 +26,15 @@ use OCA\Hermiq\Settings\AdminSettings;
 use OCP\AppFramework\Http\Attribute\AuthorizedAdminSetting;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\IRequest;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
 /**
  * The remote agent routes are admin settings, and a refused registration says why.
- *
- * @covers \OCA\Hermiq\Controller\RemoteAgentController
  */
+#[CoversClass(\OCA\Hermiq\Controller\RemoteAgentController::class)]
 class RemoteAgentControllerTest extends TestCase {
 
 	/**

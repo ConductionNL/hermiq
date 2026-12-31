@@ -35,13 +35,13 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @coversNothing Guards declarative register files and info.xml, not a PHP class.
- *
  * @spec openspec/specs/flow-authoring/spec.md#requirement-a-flow-is-stored-once-by-openregister-req-fa-002
  */
+#[CoversNothing]
 class AgentFlowRetirementTest extends TestCase {
 
 	/**

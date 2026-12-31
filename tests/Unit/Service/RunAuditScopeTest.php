@@ -49,10 +49,10 @@ class RunAuditScopeTest extends TestCase {
 	 */
 	private function entry(string $uuid, string $agentId, string $created): AuditTrail {
 		$log = new AuditTrail();
-		$log->setUuid(uuid: $uuid);
-		$log->setAction(action: 'run');
-		$log->setChanged(changed: ['agentId' => $agentId]);
-		$log->setCreated(created: new DateTime(datetime: $created));
+		$log->setUuid($uuid);
+		$log->setAction('run');
+		$log->setChanged(['agentId' => $agentId]);
+		$log->setCreated(new DateTime(datetime: $created));
 		return $log;
 	}//end entry()
 
@@ -68,7 +68,7 @@ class RunAuditScopeTest extends TestCase {
 
 		$byAgent = ['agentA' => [$old, $shared], 'agentB' => [$new, $shared]];
 		$calls   = new \ArrayObject();
-		$mapper  = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper  = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			static function (
 				?int $limit=null,
@@ -104,7 +104,7 @@ class RunAuditScopeTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoAgentsMeansNoQuery(): void {
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->expects($this->never())->method('findAll');
 
 		$this->assertSame(expected: [], actual: (new RunAuditScope(auditTrailMapper: $mapper))->logsOf(agentIds: []));

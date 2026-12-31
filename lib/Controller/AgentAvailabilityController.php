@@ -38,6 +38,8 @@ use RuntimeException;
  * The availability endpoint of one agent.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-agent-can-be-switched-off-and-on-without-deleting-it-req-agoff-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentAvailabilityController extends Controller {
 
@@ -95,26 +97,64 @@ class AgentAvailabilityController extends Controller {
 	 */
 	#[NoAdminRequired]
 	public function update(string $id): JSONResponse {
-		$uid = (string)($this->userSession->getUser()?->getUID() ?? '');
-		$active = $this->request->getParam('active');
 		try {
 			$agent = $this->availability->switchAgent(
 				$id,
-				($active === true || $active === 'true' || $active === '1' || $active === 1),
-				(string)($this->request->getParam('reason') ?? ''),
-				$uid
+				$this->asksToSwitchOn(),
+				$this->askedReason(),
+				$this->currentUid()
 			);
 		} catch (RuntimeException $e) {
-			$status = (int)$e->getCode();
-			if (in_array($status, [Http::STATUS_BAD_REQUEST, Http::STATUS_FORBIDDEN, Http::STATUS_NOT_FOUND], true) === false) {
-				$status = Http::STATUS_INTERNAL_SERVER_ERROR;
-			}
-
-			return new JSONResponse(['error' => $e->getMessage()], $status);
+			return $this->failure(e: $e);
 		}
 
 		return new JSONResponse($this->shape(agent: $agent));
 	}//end update()
+
+	/**
+	 * The signed-in user's id, or an empty string.
+	 *
+	 * @return string The uid.
+	 */
+	private function currentUid(): string {
+		return (string)($this->userSession->getUser()?->getUID() ?? '');
+	}//end currentUid()
+
+	/**
+	 * Whether the request asks to switch the agent on.
+	 *
+	 * @return bool True for a truthy "active" parameter.
+	 */
+	private function asksToSwitchOn(): bool {
+		$active = $this->request->getParam('active');
+
+		return in_array($active, [true, 'true', '1', 1], true);
+	}//end asksToSwitchOn()
+
+	/**
+	 * The reason the request gives, or an empty string.
+	 *
+	 * @return string The reason.
+	 */
+	private function askedReason(): string {
+		return (string)($this->request->getParam('reason') ?? '');
+	}//end askedReason()
+
+	/**
+	 * The error response for a refused switch: 400, 403 or 404, else 500.
+	 *
+	 * @param RuntimeException $e The refusal.
+	 *
+	 * @return JSONResponse The error response.
+	 */
+	private function failure(RuntimeException $e): JSONResponse {
+		$status = (int)$e->getCode();
+		if (in_array($status, [Http::STATUS_BAD_REQUEST, Http::STATUS_FORBIDDEN, Http::STATUS_NOT_FOUND], true) === false) {
+			$status = Http::STATUS_INTERNAL_SERVER_ERROR;
+		}
+
+		return new JSONResponse(['error' => $e->getMessage()], $status);
+	}//end failure()
 
 	/**
 	 * The switch state as the page reads it.

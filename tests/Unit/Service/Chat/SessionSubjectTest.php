@@ -26,16 +26,17 @@ use OCA\Hermiq\Service\Chat\SessionSubject;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 
 /**
  * Tests for SessionSubject.
  *
- * @covers \OCA\Hermiq\Service\Chat\SessionSubject
  *
  * @spec openspec/changes/session-about-a-subject/specs/session-surface/spec.md#requirement-a-session-may-name-the-record-it-is-about
  */
+#[CoversClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
 class SessionSubjectTest extends TestCase {
 
 	/**

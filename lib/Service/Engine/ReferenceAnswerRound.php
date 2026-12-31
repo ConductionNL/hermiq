@@ -116,7 +116,7 @@ final class ReferenceAnswerRound {
 	 *
 	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-a-merging-model-req-mens-007
 	 */
-	public function mergeDriver(ResponseTurnRun $run, array $instance): ?ChatDriver {
+	public function mergeDriver(ResponseTurnRun $run, array $instance): ChatDriver|null {
 		$named = ($instance['mergeModel'] ?? null);
 		$merge = ['provider' => self::textOf(entry: $named, key: 'provider'), 'model' => self::textOf(entry: $named, key: 'model')];
 		$own = $run->progress->driver;
@@ -126,7 +126,7 @@ final class ReferenceAnswerRound {
 
 		$driver = $this->resolve(run: $run, reference: $merge);
 		if ($driver === null) {
-			$run->trace?->recordEnsembleNote(note: self::mergeRefusedNote(step: $this->lastRefusal), outcome: 'skipped');
+			$run->trace?->recordNote(type: 'ensemble', note: self::mergeRefusedNote(step: $this->lastRefusal), outcome: 'skipped');
 			return null;
 		}
 
@@ -181,6 +181,24 @@ final class ReferenceAnswerRound {
 			return [];
 		}
 
+		$references = self::completeReferences(
+			entries: self::configuredReferences(agentData: $agentData, instance: $instance)
+		);
+
+		return array_slice($references, 0, self::MAX_REFERENCES);
+	}//end referencesOf()
+
+	/**
+	 * The agent's own reference list, else the instance default; [] when neither is a list.
+	 *
+	 * @param array<string, mixed> $agentData The agent object data.
+	 * @param array<string, mixed> $instance  The instance model defaults.
+	 *
+	 * @return array<mixed> The raw reference entries.
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	private static function configuredReferences(array $agentData, array $instance): array {
 		$own = ($agentData['ensemble']['referenceModels'] ?? []);
 		if (is_array($own) === false || $own === []) {
 			$own = ($instance['referenceModels'] ?? []);
@@ -190,17 +208,30 @@ final class ReferenceAnswerRound {
 			return [];
 		}
 
+		return $own;
+	}//end configuredReferences()
+
+	/**
+	 * The entries that name both a provider and a model, as {provider, model}.
+	 *
+	 * @param array<mixed> $entries The raw reference entries.
+	 *
+	 * @return list<array{provider: string, model: string}>
+	 *
+	 * @spec openspec/specs/model-ensemble/spec.md#requirement-the-instance-names-default-reference-models-req-mens-006
+	 */
+	private static function completeReferences(array $entries): array {
 		$references = [];
-		foreach ($own as $entry) {
+		foreach ($entries as $entry) {
 			$provider = self::textOf(entry: $entry, key: 'provider');
-			$model = self::textOf(entry: $entry, key: 'model');
+			$model    = self::textOf(entry: $entry, key: 'model');
 			if ($provider !== '' && $model !== '') {
 				$references[] = ['provider' => $provider, 'model' => $model];
 			}
 		}
 
-		return array_slice($references, 0, self::MAX_REFERENCES);
-	}//end referencesOf()
+		return $references;
+	}//end completeReferences()
 
 	/**
 	 * The reference models this turn asks, or none while the instance switched ensembles off.
@@ -343,7 +374,7 @@ final class ReferenceAnswerRound {
 			| DataUseViolationException | ProviderUnavailableException $refusal
 		) {
 			$this->lastRefusal = (self::REFUSALS[$refusal::class] ?? ProviderCallFailedException::UNAVAILABLE);
-			$run->trace?->recordProviderAttempt(
+			$run->trace?->providerRecord()->recordAttempt(
 				provider: $reference['provider'],
 				model: $reference['model'],
 				outcome: 'skipped',
@@ -370,7 +401,7 @@ final class ReferenceAnswerRound {
 		try {
 			$reply = ($this->answer)($driver);
 		} catch (Exception $failure) {
-			$run->trace?->recordProviderAttempt(
+			$run->trace?->providerRecord()->recordAttempt(
 				provider: $driver->provider,
 				model: $driver->model,
 				outcome: 'failed',
@@ -381,7 +412,7 @@ final class ReferenceAnswerRound {
 			return null;
 		}
 
-		$run->trace?->recordProviderAttempt(
+		$run->trace?->providerRecord()->recordAttempt(
 			provider: $driver->provider,
 			model: $driver->model,
 			outcome: 'answered',
@@ -389,7 +420,7 @@ final class ReferenceAnswerRound {
 			durationMs: self::elapsedMs(startedAt: $startedAt),
 			received: true
 		);
-		$run->trace?->recordReferenceAnswer(provider: $driver->provider, model: $driver->model, text: (string)$reply['text']);
+		$run->trace?->providerRecord()->recordReferenceAnswer(provider: $driver->provider, model: $driver->model, text: (string)$reply['text']);
 
 		return ['text' => (string)$reply['text'], 'usage' => (array)$reply['usage']];
 	}//end ask()
@@ -408,19 +439,20 @@ final class ReferenceAnswerRound {
 	 */
 	private function noteRound(ResponseTurnRun $run, int $asked, int $answered, bool $budgetReached): void {
 		if ($asked > 0) {
-			$run->trace?->recordEnsembleNote(note: sprintf('Asked %d %s', $asked, self::models(count: $asked)), outcome: 'ok');
+			$run->trace?->recordNote(type: 'ensemble', note: sprintf('Asked %d %s', $asked, self::models(count: $asked)), outcome: 'ok');
 		}
 
 		if ($budgetReached === true) {
-			$run->trace?->recordEnsembleNote(
-				note: sprintf('Budget reached: answered from %d %s', $answered, self::models(count: $answered)),
+			$run->trace?->recordNote(
+			type: 'ensemble',
+			note: sprintf('Budget reached: answered from %d %s', $answered, self::models(count: $answered)),
 				outcome: 'stopped'
 			);
 			return;
 		}
 
 		if ($answered === 0) {
-			$run->trace?->recordEnsembleNote(note: 'No reference model answered: answered by the agent\'s own model alone', outcome: 'skipped');
+			$run->trace?->recordNote(type: 'ensemble', note: 'No reference model answered: answered by the agent\'s own model alone', outcome: 'skipped');
 		}
 	}//end noteRound()
 
@@ -447,6 +479,6 @@ final class ReferenceAnswerRound {
 	 * @return int
 	 */
 	private static function elapsedMs(float $startedAt): int {
-		return max(0, (int)round((microtime(true) - $startedAt) * 1000));
+		return max(0, (int)round((microtime(true) - $startedAt) * 1000.0));
 	}//end elapsedMs()
 }//end class

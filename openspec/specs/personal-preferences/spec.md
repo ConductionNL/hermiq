@@ -22,6 +22,7 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **WHEN** Pieter sets "Taal van antwoorden" to "Nederlands, B1" in the settings dialog
 - **THEN** reading the preference as Pieter returns "Nederlands, B1"
 - **AND** reading the same preference as Anouk returns her own value, or none
+- @e2e exclude needs two signed-in people; covered by PersonalPreferencesTest::testAValueIsReadForThePerson (pieter reads his nl-B1, anouk her own empty value) and ::testTheStoredKeyMatchesTheEndpoint (phpunit)
 
 
 #### Scenario: The preferences open in the settings dialog
@@ -62,7 +63,7 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **WHEN** that person starts a run that calls the tool
 - **THEN** the run still asks for approval
 
-@e2e exclude needs an administrator-configured approval policy on a tool; covered by a unit test of the approval check.
+@e2e exclude needs an administrator-configured approval policy on a tool; covered by FacadeToolInvokerAskBeforeSendTest::testSwitchedOffKeepsRequiredApprovals (phpunit: with the preference off a mail tool that needs no approval sends, and one an administrator set to confirm still answers approval_required)
 
 #### Scenario: A notification when a run is done
 - **GIVEN** a person who switched on "Melding als een run klaar is"
@@ -70,3 +71,17 @@ Rows: `op-preferences`. Board: `hermiq/HmMySettings`.
 - **THEN** they receive a Nextcloud notification naming the agent and the result
 
 @e2e exclude needs a run that really finishes against a model; covered by RunDoneNotifierTest::testTheOwnerWhoAskedIsToldTheAgentAndTheResult and ::testNobodyWhoLeftItOffIsNotified.
+
+### Requirement: The page carries the person's stored preferences (REQ-PREF-003)
+
+For a signed-in person, hermiq's page SHALL carry every preference that person stored for hermiq as the initial state `user_preferences`, shaped `{values: {<stored key>: <value>}}`, each key as `GET /api/preferences/{key}` stores it without `pref_`, with `values` always a JSON object. A key never set MUST be absent. Signed out, nothing MUST be carried, so the shell asks the preferences endpoint as before.
+
+@e2e exclude initial-state payload with no visible surface of its own; DashboardControllerTest::testThePageCarriesEveryStoredPreference asserts the carried values, the empty object and the signed-out case.
+
+#### Scenario: Stored preferences travel with the page
+- **GIVEN** a signed-in person with a stored saved-view menu and list columns
+- **WHEN** the hermiq page renders
+- **THEN** `user_preferences.values` holds both under their stored keys
+- **AND** nextcloud-vue answers those reads without `GET /api/preferences/{key}`
+
+@e2e exclude initial state, not a browser interaction; the page side is covered by DashboardControllerTest::testThePageCarriesEveryStoredPreference (phpunit), which asserts `user_preferences.values` holds both stored keys. The library answering those reads without a request is nextcloud-vue's test, not this repo's.

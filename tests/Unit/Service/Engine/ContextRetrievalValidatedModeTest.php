@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ContextRetrievalHandler;
+use OCA\Hermiq\Service\Engine\RetrievalSources;
 use OCA\Hermiq\Service\Graph\GraphContextRetriever;
 use OCA\Hermiq\Service\KnowledgeBase\KnowledgeBaseRetrieval;
 use OCA\Hermiq\Service\RetrievalScope\FileScopeResolver;
@@ -22,15 +23,16 @@ use OCA\Hermiq\Service\RetrievalScope\ValidatedFileSet;
 use OCA\Hermiq\Service\RetrievalScope\ValidatedMode;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\ContextRetrievalHandler
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses \OCA\Hermiq\Service\Chat\TurnScope
- * @uses \OCA\Hermiq\Service\Engine\RetrievalSourceCollector
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ContextRetrievalHandler::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RetrievalSourceCollector::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\RetrievalSources::class)]
 class ContextRetrievalValidatedModeTest extends TestCase {
 
 	/**
@@ -69,7 +71,7 @@ class ContextRetrievalValidatedModeTest extends TestCase {
 		$agent->setUuid('agent-uuid');
 		$agent->setObject($agentData + ['name' => 'Informatiepunt', 'views' => ['view-1'], 'ragSearchMode' => 'graph', 'graphEnabled' => true]);
 
-		$handler = new ContextRetrievalHandler($this->createMock(ObjectService::class), new NullLogger(), $graph, null, $resolver, null, $validated, $knowledgeBases);
+		$handler = new ContextRetrievalHandler(objectService: $this->createMock(ObjectService::class), logger: new NullLogger(), sources: new RetrievalSources(graphRetriever: $graph, fileScope: $resolver, validatedFiles: $validated, knowledgeBases: $knowledgeBases));
 
 		return $handler->retrieveContext(query: 'openingstijden', agent: $agent, selectedViews: ['extra-view'], ragSettings: $ragSettings);
 	}//end retrieve()

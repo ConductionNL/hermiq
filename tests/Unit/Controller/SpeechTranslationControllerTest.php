@@ -138,7 +138,9 @@ final class SpeechTranslationControllerTest extends TestCase {
 
 		$history = $this->createMock(MessageHistoryHandlerInterface::class);
 		$history->method('storeMessage')->willReturnCallback(
-			function (string $conversationId, string $role, string $content, ?array $sources = null, ?array $context = null, ?string $authorId = null, ?string $authorDisplayName = null, array $attachments = [], ?array $provenance = null, ?array $retrievalScope = null, ?array $translation = null): ObjectEntity {
+			function (string $conversationId, string $role, string $content, ?string $authorId = null, ?string $authorDisplayName = null, ?string $channel = null, ?string $reasoning = null, bool $reasoningWithheld = false, array $extras = []): ObjectEntity {
+				$attachments = ($extras['attachments'] ?? []);
+				$translation = ($extras['translation'] ?? null);
 				$this->stored[] = compact('conversationId', 'role', 'content', 'authorId', 'attachments', 'translation');
 				$turn = new ObjectEntity();
 				$turn->setUuid('turn-' . count($this->stored));
@@ -235,6 +237,18 @@ final class SpeechTranslationControllerTest extends TestCase {
 		$this->assertSame([], $this->translated);
 		$this->assertSame(404, $this->controller()->translate(targetLanguage: 'nl', fileId: 41, sessionId: 'nope')->getStatus());
 	}//end testASessionTheCallerMayNotAddToIsA403()
+
+	/**
+	 * The lowest file id is still a Files lookup: an unknown one is a 404, never an upload read.
+	 *
+	 * @return void
+	 */
+	public function testFileIdOneIsLookedUpInFiles(): void {
+		$response = $this->controller()->translate(targetLanguage: 'nl', fileId: 1);
+
+		$this->assertSame(expected: 404, actual: $response->getStatus());
+		$this->assertSame(expected: [], actual: $this->translated);
+	}//end testFileIdOneIsLookedUpInFiles()
 
 	/**
 	 * No voice: the answer is the text with the notice, and no file is written.

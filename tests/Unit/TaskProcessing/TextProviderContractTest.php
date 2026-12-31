@@ -33,6 +33,7 @@ use OCA\Hermiq\TaskProcessing\Text2TextReformulationProvider;
 use OCP\TaskProcessing\Exception\ProcessingException;
 use OCP\TaskProcessing\TaskTypes\TextToTextReformulation;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +49,7 @@ use RuntimeException;
 #[CoversClass(AbstractTextProvider::class)]
 #[CoversClass(Text2TextReformulationProvider::class)]
 #[CoversClass(ContextAgentProvider::class)]
-#[CoversClass(EmptyOptionalShapesTrait::class)]
+#[CoversTrait(EmptyOptionalShapesTrait::class)]
 class TextProviderContractTest extends TestCase {
 	/**
 	 * The LLM seam.
@@ -64,7 +65,7 @@ class TextProviderContractTest extends TestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
-		$this->factory = $this->createMock(originalClassName: ProviderFactory::class);
+		$this->factory = $this->createMock(type: ProviderFactory::class);
 	}//end setUp()
 
 	/**
@@ -130,7 +131,7 @@ class TextProviderContractTest extends TestCase {
 		$cause = new RuntimeException('quota exceeded');
 		$this->factory->method('generateText')->willThrowException($cause);
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())
 			->method('warning')
 			->with(
@@ -158,12 +159,44 @@ class TextProviderContractTest extends TestCase {
 	}//end testGenerationFailureIsLoggedAndWrapped()
 
 	/**
+	 * A provider asks for generation with the nextcloud driver banned, so a
+	 * refused driver fails the task as a ProcessingException instead of
+	 * calling TaskProcessing again.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/taskprocessing-provide-text2text/spec.md#scenario-the-nextcloud-driver-is-refused-for-provider-backed-generation
+	 */
+	public function testProviderGenerationBansTheNextcloudDriver(): void {
+		$asked = [];
+		$this->factory->expects($this->once())
+			->method('generateText')
+			->willReturnCallback(
+				static function (...$args) use (&$asked): string {
+					$asked = $args;
+					throw new RuntimeException('The nextcloud driver is not allowed here.');
+				}
+			);
+
+		$provider = new Text2TextReformulationProvider(providerFactory: $this->factory, logger: new NullLogger());
+
+		try {
+			$provider->process('alice', ['input' => 'x'], static fn (float $p): bool => true);
+			$this->fail(message: 'Expected a ProcessingException');
+		} catch (ProcessingException $e) {
+			$this->assertStringContainsString(needle: 'nextcloud driver is not allowed', haystack: $e->getMessage());
+		}
+
+		$this->assertFalse(condition: $asked[2] ?? true, message: 'generateText must be called with allowNextcloud: false');
+	}//end testProviderGenerationBansTheNextcloudDriver()
+
+	/**
 	 * The context agent provider names itself and reports completion once.
 	 *
 	 * @return void
 	 */
 	public function testContextAgentIdentityAndProgress(): void {
-		$service = $this->createMock(originalClassName: ContextAgentInteractionService::class);
+		$service = $this->createMock(type: ContextAgentInteractionService::class);
 		$service->method('interact')->willReturn(['output' => 'o', 'conversation_token' => 't', 'actions' => '{}']);
 
 		$seen     = [];
@@ -202,7 +235,7 @@ class TextProviderContractTest extends TestCase {
 	 */
 	#[DataProvider('confirmations')]
 	public function testContextAgentConfirmationParsing(mixed $slot, ?int $expected): void {
-		$service = $this->createMock(originalClassName: ContextAgentInteractionService::class);
+		$service = $this->createMock(type: ContextAgentInteractionService::class);
 		$service->expects($this->once())
 			->method('interact')
 			->with('dave', 'hi', $expected, 'conv-2')
@@ -224,7 +257,7 @@ class TextProviderContractTest extends TestCase {
 	 * @return void
 	 */
 	public function testContextAgentDefaultsMissingSlotsToEmpty(): void {
-		$service = $this->createMock(originalClassName: ContextAgentInteractionService::class);
+		$service = $this->createMock(type: ContextAgentInteractionService::class);
 		$service->expects($this->once())
 			->method('interact')
 			->with(null, '', null, '')
@@ -243,7 +276,7 @@ class TextProviderContractTest extends TestCase {
 	public function testOptionalShapesAreEmpty(): void {
 		$providers = [
 			new Text2TextReformulationProvider(providerFactory: $this->factory, logger: new NullLogger()),
-			new ContextAgentProvider(interactionService: $this->createMock(originalClassName: ContextAgentInteractionService::class)),
+			new ContextAgentProvider(interactionService: $this->createMock(type: ContextAgentInteractionService::class)),
 		];
 
 		foreach ($providers as $provider) {

@@ -286,8 +286,27 @@ class ImageGenerationService implements ImageGenerationServiceInterface {
 	 */
 	private function runTask(string $uid, string $prompt): string {
 		$task = new Task(TextToImage::ID, ['input' => $prompt, 'numberOfImages' => 1], AppIdentity::APP_ID, $uid);
+		$done = $this->runOrFail(task: $task);
+		$bytes = $this->files->outputBytes(output: $this->firstImage(done: $done));
+		if ($done->getStatus() !== Task::STATUS_SUCCESSFUL || $bytes === null || $bytes === '') {
+			throw new ImageGenerationException('task_failed', 'The image could not be created.');
+		}
+
+		return $bytes;
+	}//end runTask()
+
+	/**
+	 * Run the task through the task manager, refusing when it throws.
+	 *
+	 * @param Task $task The text-to-image task.
+	 *
+	 * @return Task The finished task.
+	 *
+	 * @throws ImageGenerationException When the task manager throws.
+	 */
+	private function runOrFail(Task $task): Task {
 		try {
-			$done = $this->taskManager->runTask($task);
+			return $this->taskManager->runTask($task);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[ImageGenerationService] The text-to-image task failed',
@@ -295,18 +314,21 @@ class ImageGenerationService implements ImageGenerationServiceInterface {
 			);
 			throw new ImageGenerationException('task_failed', 'The image could not be created.');
 		}
+	}//end runOrFail()
 
+	/**
+	 * The first image a finished text-to-image task returned, if any.
+	 *
+	 * @param Task $done The finished task.
+	 *
+	 * @return mixed
+	 */
+	private function firstImage(Task $done): mixed {
 		$images = ($done->getOutput()['images'] ?? []);
-		$first = null;
-		if (is_array($images) === true) {
-			$first = ($images[0] ?? null);
+		if (is_array($images) === false) {
+			return null;
 		}
 
-		$bytes = $this->files->outputBytes(output: $first);
-		if ($done->getStatus() !== Task::STATUS_SUCCESSFUL || $bytes === null || $bytes === '') {
-			throw new ImageGenerationException('task_failed', 'The image could not be created.');
-		}
-
-		return $bytes;
-	}//end runTask()
+		return ($images[0] ?? null);
+	}//end firstImage()
 }//end class

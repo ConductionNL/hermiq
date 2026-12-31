@@ -25,6 +25,8 @@ use OCA\Hermiq\Service\Talk\TalkBridge;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
 use OCP\Security\ISecureRandom;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -33,11 +35,11 @@ use RuntimeException;
 /**
  * Talk's bot state is the room's agent list.
  *
- * @covers \OCA\Hermiq\Service\Talk\TalkBotInstaller
- * @uses \OCA\Hermiq\Service\Talk\TalkBridge
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-a-room-may-host-several-agents-managed-by-talk-moderators
  */
+#[CoversClass(\OCA\Hermiq\Service\Talk\TalkBotInstaller::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
 final class TalkBotInstallerEnabledAgentsTest extends TestCase {
 
 	/**
@@ -196,6 +198,21 @@ final class TalkBotInstallerEnabledAgentsTest extends TestCase {
 
 		self::assertSame(['agent-a', 'agent-b'], $this->installer()->enabledAgentIds(roomToken: 'room-1'));
 	}//end testTheEnabledPerAgentBotsNameTheRoomsAgents()
+
+	/**
+	 * Two enabled rows of the same agent's bot name that agent once.
+	 *
+	 * @return void
+	 */
+	public function testAnAgentEnabledTwiceIsNamedOnce(): void {
+		$this->botUrls = [
+			1 => TalkBridge::botUrlFor(agentId: 'agent-a'),
+			2 => TalkBridge::botUrlFor(agentId: 'agent-b'),
+		];
+		$this->rows = [[1, 1], [2, 1], [1, 1]];
+
+		self::assertSame(['agent-a', 'agent-b'], $this->installer()->enabledAgentIds(roomToken: 'room-1'));
+	}//end testAnAgentEnabledTwiceIsNamedOnce()
 
 	/**
 	 * Without Talk, without a token, or when spreed cannot be read, no agents.

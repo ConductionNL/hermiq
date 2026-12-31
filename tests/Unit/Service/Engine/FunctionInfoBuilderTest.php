@@ -24,13 +24,13 @@ use LLPhant\Chat\FunctionInfo\FunctionInfo;
 use LLPhant\Chat\FunctionInfo\Parameter;
 use OCA\Hermiq\Service\Engine\FacadeToolInvoker;
 use OCA\Hermiq\Service\Engine\FunctionInfoBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for turning tool descriptors into LLPhant FunctionInfo objects.
- *
- * @covers \OCA\Hermiq\Service\Engine\FunctionInfoBuilder
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\FunctionInfoBuilder::class)]
 class FunctionInfoBuilderTest extends TestCase {
 
 	/**

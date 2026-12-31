@@ -21,15 +21,15 @@ use OCA\Hermiq\Service\RetrievalScope\FileSearchComparison;
 use OCA\Hermiq\Service\RetrievalScope\FileSearchQuery;
 use OCP\Files\Search\ISearchBinaryOperator;
 use OCP\IUser;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The file search query value objects handed to Nextcloud's file search.
- *
- * @covers \OCA\Hermiq\Service\RetrievalScope\FileSearchAnd
- * @covers \OCA\Hermiq\Service\RetrievalScope\FileSearchComparison
- * @covers \OCA\Hermiq\Service\RetrievalScope\FileSearchQuery
  */
+#[CoversClass(\OCA\Hermiq\Service\RetrievalScope\FileSearchAnd::class)]
+#[CoversClass(\OCA\Hermiq\Service\RetrievalScope\FileSearchComparison::class)]
+#[CoversClass(\OCA\Hermiq\Service\RetrievalScope\FileSearchQuery::class)]
 class FileSearchQueryTest extends TestCase {
 
 	/**

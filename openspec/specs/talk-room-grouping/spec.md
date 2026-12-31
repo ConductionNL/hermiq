@@ -37,21 +37,21 @@ tag for a user who already has one.
 - **GIVEN** a user with no Hermiq conversation tag
 - **WHEN** that user is bound into an agent room
 - **THEN** a Hermiq conversation tag MUST exist for that user afterwards
-@e2e Live: bind a user with no Hermiq tag into an agent room and assert the tag appears in their conversation list.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: A second bind reuses the tag
 
 - **GIVEN** a user who already has a Hermiq conversation tag
 - **WHEN** that user is bound into a second agent room
 - **THEN** no additional tag MUST be created
-@e2e Live: bind a second agent room for the same user and assert exactly one Hermiq tag exists.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: A concurrent create does not fail the bind
 
 - **WHEN** two binds for the same user race to create the tag
 - **THEN** exactly one tag MUST exist afterwards
 - **AND** neither bind MUST fail
-@e2e exclude Requires a deliberate race that cannot be driven through the UI; asserted by a unit test on the resolver's conflict handling.
+@e2e exclude Requires a deliberate race that cannot be driven through the UI; covered by tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testAConflictingCreateUsesTheRacedTag (phpunit: a create that conflicts re-reads the tag the race made, files the room under it and logs nothing)
 
 ### Requirement: A bound agent room is filed under each participant's Hermiq tag
 
@@ -65,14 +65,14 @@ MUST NOT reorder, rename, collapse or remove any of the user's tags.
 - **GIVEN** an agent room with two participants
 - **WHEN** the room is bound to a conversation
 - **THEN** the room MUST appear under the Hermiq tag for both participants
-@e2e Live: bind a two-participant agent room and assert both users see it grouped.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: Existing tags on the room are preserved
 
 - **GIVEN** a user who has already assigned their own tag to a room
 - **WHEN** Hermiq assigns its tag to that same room
 - **THEN** the user's existing tag MUST still be assigned
-@e2e Live: pre-assign a user tag to a room, trigger the bind, and assert both tags remain.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 ### Requirement: Grouping is per-user optional
 
@@ -86,7 +86,7 @@ Talk.
 - **GIVEN** a user who has disabled Hermiq tag grouping
 - **WHEN** that user is bound into an agent room
 - **THEN** no tag MUST be created and no assignment MUST be made for that user
-@e2e Live: disable the preference, bind the user into an agent room, and assert no Hermiq tag assignment appears.
+@e2e exclude covered by TalkRoomGroupingTest::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (phpunit)
 
 #### Scenario: Opting out leaves existing assignments alone
 
@@ -115,14 +115,14 @@ logged.
 - **WHEN** an agent room is bound
 - **THEN** the bind MUST succeed
 - **AND** grouping MUST be skipped without error
-@e2e exclude Requires an older Talk than the environment provides; asserted by unit test on the capability probe.
+@e2e exclude Requires an older Talk than the environment provides; covered in part by tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testUnsupportedOrEmptyTokenFilesNothing (phpunit: without tag support grouping files nothing and raises no error); that the bind itself still succeeds is the binding's own test and is not asserted here
 
 #### Scenario: A tag failure does not fail the bind
 
 - **GIVEN** a tag assignment that fails
 - **WHEN** an agent room is bound
 - **THEN** the bind MUST still succeed and the room MUST still function for chat
-@e2e exclude Requires an injected tag-API failure; asserted by unit test.
+@e2e exclude Requires an injected tag-API failure; covered in part by tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testAnUnreachableTagServiceIsLoggedPerUser and ::testAFailedCreateWithoutARaceIsLogged (phpunit: the failure is logged, grouping answers 0 and nothing is thrown); that the bind itself still succeeds is not asserted here
 
 ### Requirement: A room Hermiq creates for a session is filed at creation
 
@@ -138,7 +138,7 @@ session.
 - **GIVEN** a user with tag grouping enabled
 - **WHEN** that user creates a chat session whose room Hermiq creates
 - **THEN** the room MUST appear under that user's Hermiq tag without any message being sent
-@e2e Playwright: create a session with a Talk-enabled agent and assert the admin Talk-bridge surface reports the room as grouped for its owner.
+@e2e exclude covered by PHPUnit tests/Unit/Service/Talk/TalkSessionRoomTest.php::testARoomIsCreatedNamedAfterTheSessionAndTheBotEnabledInIt (the room is filed once, when it is created, before any message) and tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (each participant's tag list gains the Hermiq tag) (phpunit); the Talk tag itself is Talk's own table, with no screen of Hermiq's to assert it on
 
 #### Scenario: A grouping failure does not fail the session
 
@@ -160,7 +160,7 @@ participant MUST be left untouched.
 - **WHEN** a second user is added to that room
 - **THEN** the room MUST appear under the second user's Hermiq tag
 - **AND** the owner's tag assignments MUST be unchanged
-@e2e Playwright: add a second uid to a session's roster and assert the admin Talk-bridge surface reports the room grouped for both users.
+@e2e exclude covered by PHPUnit tests/Unit/Listener/TalkBotInvokeListenerGoldenTest.php::testAnExistingRoomIsFiledAgainForALateJoiner (the room is filed again before the next turn, so a user added later gets the tag) and tests/Unit/Service/Talk/TalkRoomGroupingTest.php::testEveryEnabledParticipantGetsTheTagAddedToTheirOwn (a tag a user already has is left alone, so the owner's assignments do not change) (phpunit)
 
 #### Scenario: A late joiner who opted out is not filed
 

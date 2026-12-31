@@ -51,7 +51,7 @@ final class VectorSearchTest extends TestCase {
 	 * @return LoggerInterface
 	 */
 	private function logger(): LoggerInterface {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('info')->willReturnCallback(function (string|\Stringable $message): void {
 			$this->logs['info'][] = (string)$message;
 		});
@@ -70,7 +70,7 @@ final class VectorSearchTest extends TestCase {
 	 * @return VectorSearch
 	 */
 	private function search(VectorSearchFacadeStub $facade): VectorSearch {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(VectorSearchFacadeStub::class)->willReturn($facade);
 
 		return new VectorSearch(container: $container, logger: $this->logger(), facadeClass: VectorSearchFacadeStub::class);
@@ -109,7 +109,7 @@ final class VectorSearchTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnAbsentFacadeIsTheKeywordTier(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->expects($this->never())->method('get');
 		$search = new VectorSearch(container: $container, logger: $this->logger(), facadeClass: 'OCA\\OpenRegister\\Service\\Search\\NoSuchFacade');
 
@@ -176,7 +176,7 @@ final class VectorSearchTest extends TestCase {
 	 * @return void
 	 */
 	public function testAFacadeTheContainerCannotBuildIsNotPresent(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(new RuntimeException('no service'));
 		$search = new VectorSearch(container: $container, logger: $this->logger(), facadeClass: VectorSearchFacadeStub::class);
 
@@ -191,7 +191,7 @@ final class VectorSearchTest extends TestCase {
 	 * @return VectorSearch
 	 */
 	private function overAnyFacade(object $facade): VectorSearch {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn($facade);
 
 		return new VectorSearch(container: $container, logger: $this->logger(), facadeClass: get_class($facade));

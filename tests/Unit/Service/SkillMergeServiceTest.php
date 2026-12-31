@@ -27,15 +27,16 @@ use OCA\Hermiq\Service\SkillMergeService;
 use OCA\Hermiq\Service\SkillService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 
 /**
  * Detection, approval, rejection, and that nothing is ever deleted.
- *
- * @covers \OCA\Hermiq\Service\SkillMergeService
  */
+#[CoversClass(\OCA\Hermiq\Service\SkillMergeService::class)]
+#[CoversClass(\OCA\Hermiq\Service\SkillDuplicateRule::class)]
 class SkillMergeServiceTest extends TestCase {
 
 	/**
@@ -135,6 +136,22 @@ class SkillMergeServiceTest extends TestCase {
 
 		return new SkillMergeService(objectService: $objects, skillService: $skills, logger: new NullLogger());
 	}//end service()
+
+	/**
+	 * A skill that is the survivor of a pending proposal is not paired again until that proposal is decided.
+	 *
+	 * @return void
+	 */
+	public function testTheSurvivorOfAPendingProposalIsNotProposedAgain(): void {
+		$this->skill(uuid: 'a', data: ['name' => 'Woo triage', 'body' => 'Sort requests.']);
+		$this->skill(uuid: 'b', data: ['name' => 'Minutes', 'mergeProposal' => ['survivor' => 'a', 'reason' => 'same-name']]);
+		$this->skill(uuid: 'c', data: ['name' => 'Woo triage', 'body' => 'Other words.']);
+
+		$summary = $this->service()->proposeMerges();
+
+		self::assertSame(['scanned' => 3, 'proposed' => 0], $summary);
+		self::assertArrayNotHasKey('mergeProposal', $this->skills['c']['data']);
+	}//end testTheSurvivorOfAPendingProposalIsNotProposedAgain()
 
 	/**
 	 * Two duplicate skills get one proposal naming the one that stays (the one

@@ -28,15 +28,16 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\BudgetService
- * @uses   \OCA\Hermiq\Service\BudgetLimits
- * @uses   \OCA\Hermiq\Service\BudgetScopes
- */
+#[CoversClass(\OCA\Hermiq\Service\BudgetService::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetLimits::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetScopes::class)]
+#[UsesClass(\OCA\Hermiq\Service\BudgetPayloadRules::class)]
 final class BudgetServiceCoverageTest extends TestCase {
 
 	/**
@@ -284,6 +285,86 @@ final class BudgetServiceCoverageTest extends TestCase {
 		$this->assertTrue($status['configured']);
 		$this->assertFalse($status['hardCapReached']);
 	}//end testStatusForScope()
+
+	/**
+	 * A dry-run still made a real LLM call: its tokens count toward the organisation's budget spend.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-dry-run-neutralises-side-effecting-tool-calls
+	 */
+	public function testADryRunsTokensStillCountTowardTheBudget(): void {
+		$budget = self::budget(organisation: 'org-a', payload: ['tokenLimit' => 100]);
+		$bySchema = self::usage(budget: $budget, tokens: 60);
+		$bySchema['__runs__'][0]->setChanged(['dryRun' => true, 'usage' => ['promptTokens' => 40, 'completionTokens' => 20]]);
+
+		$status = $this->service(bySchema: $bySchema)->status(budget: $budget);
+
+		$this->assertSame(60, $status['tokens']['used']);
+		$this->assertSame(60.0, $status['tokens']['percent']);
+	}//end testADryRunsTokensStillCountTowardTheBudget()
+
+	/**
+	 * An eval run's audit entry is anchored on the EvalRun itself, and its usage joins the organisation's sum with a schedule's:
+	 * one entry for a plain run, one holding both halves of a paired run, one holding the three halves of a per-skill run.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-eval-spend-rolls-into-the-organisation-s-budget-total
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-both-halves-tokens-land-in-one-budget-sum
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-per-skill-halves-all-land-in-one-budget-sum
+	 */
+	public function testEvalRunSpendJoinsTheOrganisationsBudgetSum(): void {
+		$cases = ['one run' => [400, 400], 'both halves of a paired run' => [1900, 1900], 'three halves of a per-skill run' => [2700, 2700]];
+		foreach ($cases as $label => [$tokens, $expected]) {
+			$budget = self::budget(organisation: 'org-a', payload: ['tokenLimit' => 100000]);
+			$bySchema = self::usage(budget: $budget, tokens: 0);
+			$evalRun = new ObjectEntity();
+			$evalRun->setUuid('eval-1');
+			$evalRun->setOrganisation('org-a');
+			$evalRun->setObject(['agentId' => 'agent-1']);
+			$bySchema['evalrun'] = [$evalRun];
+			$audit = new AuditTrail();
+			$audit->setAction('run');
+			$audit->setObjectUuid('eval-1');
+			$audit->setCreated(new DateTime('now'));
+			$audit->setChanged(['runId' => 'eval-1', 'usage' => ['promptTokens' => $tokens - 100, 'completionTokens' => 100]]);
+			$bySchema['__runs__'][] = $audit;
+
+			$status = $this->service(bySchema: $bySchema)->status(budget: $budget);
+
+			$this->assertSame($expected, $status['tokens']['used'], $label);
+		}
+
+		$other = self::budget(organisation: 'org-b', payload: ['tokenLimit' => 100000]);
+		$this->assertSame(0, $this->service(bySchema: $bySchema)->status(budget: $other)['tokens']['used'], 'Another organisation sees none of it.');
+	}//end testEvalRunSpendJoinsTheOrganisationsBudgetSum()
+
+	/**
+	 * The tokens of a skill-capture pass count toward the budget window beside the run's own: the pass records its usage as a `run` entry tagged `runType: skill-capture`, and the status adds it.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-learnings/spec.md#requirement-capture-is-budget-gated-and-budget-counted
+	 */
+	public function testACapturePassTokensCountTowardTheBudgetWindow(): void {
+		$budget = self::budget(organisation: 'org-a', payload: ['tokenLimit' => 100]);
+		$bySchema = self::usage(budget: $budget, tokens: 60);
+		$capture = clone $bySchema['__runs__'][0];
+		$capture->setChanged(['runType' => 'skill-capture', 'runId' => 'run-1', 'usage' => ['promptTokens' => 25, 'completionTokens' => 10]]);
+		$bySchema['__runs__'][] = $capture;
+
+		$status = $this->service(bySchema: $bySchema)->status(budget: $budget);
+
+		$this->assertSame(95, $status['tokens']['used']);
+		$this->assertSame(95.0, $status['tokens']['percent']);
+		$this->assertFalse($status['hardCapReached']);
+
+		$over = self::usage(budget: $budget, tokens: 60);
+		$capture->setChanged(['runType' => 'skill-capture', 'runId' => 'run-1', 'usage' => ['promptTokens' => 30, 'completionTokens' => 10]]);
+		$over['__runs__'][] = $capture;
+		$this->assertTrue($this->service(bySchema: $over)->status(budget: $budget)['hardCapReached'], 'A capture pass that takes the window to its limit blocks the scope like a run does.');
+	}//end testACapturePassTokensCountTowardTheBudgetWindow()
 
 	/**
 	 * An empty budget id is never looked up.

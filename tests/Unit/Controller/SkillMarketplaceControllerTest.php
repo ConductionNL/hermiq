@@ -127,7 +127,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 			$session,
 			$this->createMock(LoggerInterface::class),
 			($skillService ?? $this->createMock(SkillService::class)),
-			($pushService ?? $this->createMock(originalClassName: FederatedStorePublisher::class))
+			($pushService ?? $this->createMock(type: FederatedStorePublisher::class))
 		);
 
 	}//end controller()
@@ -377,6 +377,8 @@ class SkillMarketplaceControllerTest extends TestCase {
 	 * A caller with no matrix entry is refused (403) on publish(), never reaching the service.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/skills-marketplace/spec.md#scenario-a-non-admin-tenant-member-attempts-to-publish-a-skill
 	 */
 	public function testPublishForbiddenForNonAdmin(): void {
 		$service = $this->createMock(SkillMarketplaceService::class);
@@ -496,7 +498,7 @@ class SkillMarketplaceControllerTest extends TestCase {
 		$skillService = $this->createMock(SkillService::class);
 		$skillService->method('exportSkill')->willReturn(null);
 
-		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$pushService = $this->createMock(type: FederatedStorePublisher::class);
 		$pushService->expects($this->never())->method('push');
 
 		$request = $this->request(['owner' => 'acme', 'repo' => 'demo-skill', 'credentialId' => 'cred-uuid']);
@@ -526,7 +528,7 @@ name: Demo skill
 ---
 Body.');
 
-		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$pushService = $this->createMock(type: FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(false);
 		$pushService->expects($this->never())->method('push');
 
@@ -558,9 +560,9 @@ name: Demo skill
 Body.');
 		$skillService->expects($this->once())
 			->method('stampGithubPublish')
-			->with('skill-1', 'acme', 'demo-skill', $this->isType('string'));
+			->with('skill-1', 'acme', 'demo-skill', $this->isString());
 
-		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$pushService = $this->createMock(type: FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(true);
 		$pushService->expects($this->once())
 			->method('push')
@@ -603,7 +605,7 @@ name: Demo skill
 Body.');
 		$skillService->expects($this->never())->method('stampGithubPublish');
 
-		$pushService = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$pushService = $this->createMock(type: FederatedStorePublisher::class);
 		$pushService->method('isBrokerAvailable')->willReturn(true);
 		$pushService->method('push')->willThrowException(new RuntimeException('Repository acme/demo-skill already exists'));
 

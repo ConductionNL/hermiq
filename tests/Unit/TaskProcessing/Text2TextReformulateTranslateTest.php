@@ -81,6 +81,21 @@ class Text2TextReformulateTranslateTest extends TestCase {
 		$this->assertSame('hermiq:text2text:translate', (new Text2TextTranslateProvider($this->echoingFactory(), new NullLogger()))->getId());
 	}
 
+	public function testProcessReturnsTheModelReplyUnderOutputAndReportsCompletion(): void {
+		$factory = $this->createMock(ProviderFactory::class);
+		$factory->method('generateText')->willReturn('Het model antwoordt.');
+		$seen     = [];
+		$provider = new Text2TextReformulationProvider($factory, new NullLogger());
+
+		$result = $provider->process('alice', ['input' => 'hi'], static function (float $progress) use (&$seen): bool {
+			$seen[] = $progress;
+			return true;
+		});
+
+		$this->assertSame(['output' => 'Het model antwoordt.'], $result);
+		$this->assertSame([1.0], $seen);
+	}
+
 	public function testAReformulationIsFramedAndKeepsTheText(): void {
 		$prompt = self::promptOf(new Text2TextReformulationProvider($this->echoingFactory(), new NullLogger()), ['input' => 'De raad besluit.']);
 

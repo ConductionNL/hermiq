@@ -257,7 +257,10 @@ class StreamYieldChannel {
 	 */
 	public function emitToolCall(array $payload): void {
 		$this->toolCalled = true;
-		$payload = $this->screenToolDetail(payload: $payload, key: 'arguments');
+		if ($this->toolDetailScreen !== null && array_key_exists('arguments', $payload) === true) {
+			$payload['arguments'] = ($this->toolDetailScreen)($payload['arguments']);
+		}
+
 		foreach ($this->toolCallCallbacks as $callback) {
 			$callback($payload);
 		}
@@ -275,33 +278,28 @@ class StreamYieldChannel {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 */
 	public function emitToolResult(array $payload): void {
-		$payload = $this->screenToolDetail(payload: $payload, key: 'result');
+		if ($this->toolDetailScreen !== null && array_key_exists('result', $payload) === true) {
+			$payload['result'] = ($this->toolDetailScreen)($payload['result']);
+		}
+
 		foreach ($this->toolResultCallbacks as $callback) {
 			$callback($payload);
 		}
 	}//end emitToolResult()
 
 	/**
-	 * Whether part of the answer was already shown, so the turn cannot move to another provider.
+	 * What was already delivered in this turn, so the turn cannot move to another provider.
 	 *
-	 * @return bool
-	 *
-	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
-	 */
-	public function answerShown(): bool {
-		return $this->answerShown;
-	}//end answerShown()
-
-	/**
-	 * Whether a tool was called in this turn, so the turn cannot move to another provider.
-	 *
-	 * @return bool
+	 * @return array{answer: bool, tool: bool} Whether part of the answer was shown and whether a tool was called.
 	 *
 	 * @spec openspec/specs/tenant-model-policy/spec.md#requirement-a-temporary-provider-failure-moves-the-turn-to-the-next-allowed-hop-req-mfail-002
 	 */
-	public function toolCalled(): bool {
-		return $this->toolCalled;
-	}//end toolCalled()
+	public function delivered(): array {
+		return [
+			'answer' => $this->answerShown,
+			'tool'   => $this->toolCalled,
+		];
+	}//end delivered()
 
 	/**
 	 * Screen what tool-call and tool-result frames show from now on.
@@ -319,24 +317,6 @@ class StreamYieldChannel {
 	public function screenToolDetails(callable $screen): void {
 		$this->toolDetailScreen = $screen(...);
 	}//end screenToolDetails()
-
-	/**
-	 * The payload with its `$key` entry passed through the tool detail screen.
-	 *
-	 * @param array<string, mixed> $payload The frame payload.
-	 * @param string               $key     `arguments` or `result`.
-	 *
-	 * @return array<string, mixed>
-	 */
-	private function screenToolDetail(array $payload, string $key): array {
-		if ($this->toolDetailScreen === null || array_key_exists($key, $payload) === false) {
-			return $payload;
-		}
-
-		$payload[$key] = ($this->toolDetailScreen)($payload[$key]);
-
-		return $payload;
-	}//end screenToolDetail()
 
 	/*
 	 * NO HEARTBEAT PUB/SUB HERE, AND THERE CANNOT BE ONE.

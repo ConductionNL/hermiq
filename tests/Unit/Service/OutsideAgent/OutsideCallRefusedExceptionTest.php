@@ -21,14 +21,14 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\OutsideAgent;
 
 use OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * A refusal names the gate that closed.
- *
- * @covers \OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException
  */
+#[CoversClass(\OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException::class)]
 class OutsideCallRefusedExceptionTest extends TestCase {
 
 	/**

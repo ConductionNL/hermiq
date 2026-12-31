@@ -76,16 +76,11 @@ final class ApprovalTaskNotice {
 	 *
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-the-reviewer-a-mirror-task-is-assigned-to-is-notified-once-by-openregister
 	 */
-	public function notifiedAssignee(ObjectEntity $approval): ?string {
+	public function notifiedAssignee(ObjectEntity $approval): string|null {
 		$data = $approval->getObject();
 
-		$taskUuid = $data['taskUuid'] ?? null;
-		if (is_string($taskUuid) === false || $taskUuid === '') {
-			return null;
-		}
-
-		$reviewer = $data['reviewer'] ?? null;
-		if (is_string($reviewer) === false || $reviewer === '') {
+		$reviewer = ($data['reviewer'] ?? null);
+		if (self::isFilled(value: ($data['taskUuid'] ?? null)) === false || self::isFilled(value: $reviewer) === false) {
 			return null;
 		}
 
@@ -95,4 +90,17 @@ final class ApprovalTaskNotice {
 
 		return $reviewer;
 	}//end notifiedAssignee()
+
+	/**
+	 * Whether a stored field is a non-empty string.
+	 *
+	 * @param mixed $value The field.
+	 *
+	 * @return bool
+	 *
+	 * @psalm-assert-if-true non-empty-string $value
+	 */
+	private static function isFilled(mixed $value): bool {
+		return is_string($value) === true && $value !== '';
+	}//end isFilled()
 }//end class

@@ -24,6 +24,7 @@ namespace OCA\Hermiq\Tests\Unit\Controller\Settings;
 
 use OCA\Hermiq\BackgroundJob\BackupNowJob;
 use OCA\Hermiq\Controller\Settings\BackupSettingsController;
+use OCA\Hermiq\Service\Backup\BackupNowQueue;
 use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCA\Hermiq\Settings\AdminSettings;
@@ -34,6 +35,8 @@ use OCP\BackgroundJob\IJobList;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -42,10 +45,10 @@ use ReflectionMethod;
 
 /**
  * Backup settings and "Back up now" are for administrators only.
- *
- * @covers \OCA\Hermiq\Controller\Settings\BackupSettingsController
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\BackupSettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupNowQueue::class)]
 final class BackupSettingsControllerTest extends TestCase {
 
 	private IRequest&MockObject $request;
@@ -79,7 +82,7 @@ final class BackupSettingsControllerTest extends TestCase {
 		return new BackupSettingsController(
 			request: $this->request,
 			store: $this->store,
-			jobList: $this->jobs,
+			backupNow: new BackupNowQueue(store: $this->store, jobList: $this->jobs),
 			userSession: $session,
 			logger: $this->createMock(LoggerInterface::class),
 		);

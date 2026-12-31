@@ -74,9 +74,9 @@ class CourseRecommendationControllerTest extends TestCase {
 	 *
 	 * @return CourseRecommendationController
 	 */
-	private function controller(IUserSession $session, CourseRecommendationEngine $engine): CourseRecommendationController {
+	private function controller(IUserSession $session, CourseRecommendationEngine $engine, ?IRequest $request=null): CourseRecommendationController {
 		return new CourseRecommendationController(
-			$this->createMock(IRequest::class),
+			($request ?? $this->createMock(IRequest::class)),
 			$session,
 			$engine,
 			$this->createMock(LoggerInterface::class)
@@ -118,7 +118,11 @@ class CourseRecommendationControllerTest extends TestCase {
 			->with($this->equalTo('bob'))
 			->willReturn(['learnerId' => 'bob', 'status' => 'fresh']);
 
-		$response = $this->controller($this->session('bob'), $engine)->index();
+		// A request that tries to name another learner, under every likely parameter name.
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->willReturn('mallory');
+
+		$response = $this->controller($this->session('bob'), $engine, $request)->index();
 
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 		$this->assertSame('bob', $response->getData()['learnerId']);

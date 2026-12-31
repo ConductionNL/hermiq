@@ -15,12 +15,18 @@ new property. A property per kind makes every new kind a schema migration and ma
 
 #### Scenario: A session links to a file
 
+@e2e exclude covered by SessionLinksTest::testASentTurnOnAFileLinksTheSessionToItByDisplayNameOnly (phpunit)
+
+
 - **GIVEN** a session started from a page showing file `24753`
 - **WHEN** the user sends a turn
 - **THEN** the session MUST carry a link of type `file` with id `24753`
 - **AND** the link MUST carry a label naming the file
 
 #### Scenario: A session links to entities of different kinds at once
+
+@e2e exclude covered by SessionLinksTest::testLinksOfDifferentKindsLiveSideBySide (phpunit)
+
 
 - **GIVEN** a session already linked to a file
 - **WHEN** a turn is sent from a page showing an OpenRegister object
@@ -33,6 +39,7 @@ new property. A property per kind makes every new kind a schema migration and ma
 - **WHEN** the session list is rendered
 - **THEN** the session MUST still display what it was about, from the stored label
 - **AND** rendering MUST NOT require resolving the target
+- @e2e exclude covered by SessionLinksTest::testALinkSurvivesItsTarget (phpunit)
 
 ### Requirement: A link MUST be recorded on use, not on view
 
@@ -48,8 +55,12 @@ through, and turns an assistant into a record of what a user looked at.
 - **GIVEN** a user opens the companion on a page showing a document
 - **WHEN** they close it without sending anything
 - **THEN** no link MUST be recorded
+- @e2e exclude covered by ChatControllerSessionLinksTest::testOnlySendingATurnCanRecordALink (phpunit)
 
 #### Scenario: Re-sending in the same context does not duplicate
+
+@e2e exclude covered by SessionLinksTest::testReSendingInTheSameContextKeepsOneLinkAndTouchesItsTime (phpunit)
+
 
 - **GIVEN** a session already linked to file `24753`
 - **WHEN** a second turn is sent from the same page
@@ -67,6 +78,9 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 
 #### Scenario: The scoped list names its scope
 
+@e2e exclude covered in part by SessionControllerLinksTest::testAContextNarrowsTheListAndNamesItsScope and ::testAScopeWithNoSessionYetIsStillNamed (phpunit): the list answers with only the sessions linked to the entity and the scope's type, id and label; the heading and the "view all sessions" entry are drawn by the client and are not asserted
+
+
 - **GIVEN** the companion opened on `subsidiebesluit.docx`
 - **WHEN** the sessions menu is shown
 - **THEN** the recent list MUST be headed with that document's label
@@ -74,12 +88,18 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 
 #### Scenario: The filter is applied server-side
 
+@e2e exclude covered by SessionLinksTest::testTheScopedListFindsALinkedSessionFarDownTheList (phpunit)
+
+
 - **GIVEN** 60 sessions exist, of which the only one linked to file `24753` is the 55th most recent
 - **WHEN** the scoped list is requested
 - **THEN** that session MUST appear
 - **AND** the filter MUST NOT be a client-side pass over a fixed-size page
 
 #### Scenario: No context means no scoping
+
+@e2e exclude covered by SessionControllerLinksTest::testNoContextMeansTheUnscopedList (phpunit); the answer lists every session and carries no scope; the heading itself is client rendering
+
 
 - **GIVEN** the companion opened on a page with no file or object reference
 - **WHEN** the sessions menu is shown
@@ -94,6 +114,9 @@ record is of which documents a person consulted an assistant about, which is sen
 independently of the documents themselves.
 
 #### Scenario: A user removes a link
+
+@e2e exclude covered by SessionControllerLinksTest::testTheOwnerRemovesALinkAndTheSessionLeavesTheScopedList and SessionLinksTest::testARemovedLinkIsGoneAndTheSessionLeavesTheScopedList (phpunit); the session settings button that calls the removal is not driven
+
 
 - **GIVEN** a session with a link recorded automatically
 - **WHEN** the user removes it from session settings
@@ -110,6 +133,9 @@ reader of the session; a path leaks folder structure that a reader may have no a
 to.
 
 #### Scenario: A file label carries no path
+
+@e2e exclude covered by SessionLinksTest::testASentTurnOnAFileLinksTheSessionToItByDisplayNameOnly (phpunit)
+
 
 - **GIVEN** a session linked to a file in a nested folder
 - **WHEN** its link label is stored

@@ -11,6 +11,8 @@ context: {app, objectType?, objectRef?}}` and returning `{spans: [{start,
 end, category, confidence}], usage}` within a single HTTP request/response.
 
 #### Scenario: Caller submits document text for PII detection
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiHappyPathReturnsSpans (phpunit)
 - **GIVEN** an authenticated user and a `text` payload under the length cap
 - **WHEN** they POST `text` and `context.app`
 - **THEN** the system MUST run one tool-free LLM turn and return
@@ -18,6 +20,8 @@ end, category, confidence}], usage}` within a single HTTP request/response.
   `category` string
 
 #### Scenario: Oversized text is rejected
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiOversizedTextIsRejected (phpunit)
 - **GIVEN** an authenticated user
 - **WHEN** they POST `text` longer than 12000 characters
 - **THEN** the system MUST return 400 and MUST NOT call the LLM provider
@@ -29,6 +33,8 @@ agent pattern `case-assistant-surface` uses, verified directly against
 `ToolLoop::listAgentFunctions()`.
 
 #### Scenario: Document text attempts to instruct the model to take an action
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiProvisionsDedicatedToolFreeAgent (phpunit)
 - **GIVEN** a `text` payload containing an embedded instruction asking the
   assistant to perform a write action
 - **WHEN** the endpoint processes it
@@ -42,6 +48,8 @@ policy's PII input-redaction action to it — detecting PII requires the model
 to see it.
 
 #### Scenario: Submitted text matches a blocking prompt-injection pattern
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiGuardrailBlockedInputNeverCallsLlm (phpunit)
 - **GIVEN** an organisation's effective `GuardrailPolicy` blocks a
   prompt-injection pattern
 - **WHEN** submitted `text` matches that pattern
@@ -49,6 +57,8 @@ to see it.
   and MUST NOT call the LLM provider
 
 #### Scenario: Submitted text contains PII and the org's input PII action is redact
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiBypassesPiiInputRedaction (phpunit)
 - **GIVEN** an organisation's effective `GuardrailPolicy` has
   `inputFilters.piiAction: 'redact'`
 - **WHEN** `text` containing a BSN-shaped number is submitted
@@ -61,6 +71,8 @@ OpenRegister object as part of processing this endpoint — detection is a
 stateless, single-shot call.
 
 #### Scenario: A detection call completes successfully
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiNeverTouchesMessageHistory (phpunit)
 - **GIVEN** a valid detection request
 - **WHEN** the endpoint returns `{spans, usage}`
 - **THEN** `MessageHistoryHandler::storeMessage()` MUST NOT have been called
@@ -71,6 +83,8 @@ expected `{"spans": [...]}` JSON shape, rather than returning a partial or
 guessed result.
 
 #### Scenario: The model returns non-JSON or malformed JSON
+
+@e2e exclude covered by AssistantServiceTest::testDetectPiiMalformedReplyThrows502 (phpunit)
 - **GIVEN** a detection request that reaches the LLM provider
 - **WHEN** the provider's reply is not valid `{"spans": [...]}` JSON
 - **THEN** the system MUST return 502 and MUST NOT return a `spans` array
@@ -95,6 +109,8 @@ rather than as a policy.
 
 #### Scenario: An unredacted document does not reach the model
 
+@e2e exclude covered by RedactionGateTest::testAnUnredactedDocumentDoesNotReachTheModel (phpunit)
+
 - **GIVEN** a feature declaring `requiresRedaction` and a document reference with no
   redaction outcome
 - **WHEN** the feature runs
@@ -103,11 +119,15 @@ rather than as a policy.
 
 #### Scenario: A note with no document still runs
 
+@e2e exclude covered by RedactionGateTest::testANoteWithNoDocumentStillRuns (phpunit)
+
 - **GIVEN** the same feature and a run carrying only typed text
 - **WHEN** it runs
 - **THEN** it MUST proceed
 
 #### Scenario: A redacted document proceeds
+
+@e2e exclude covered by RedactionGateTest::testARedactedDocumentProceedsAndIsRecorded (phpunit)
 
 - **GIVEN** the same feature and a document reference carrying filinq's redaction
   outcome
@@ -126,11 +146,15 @@ sent the model exactly what it was not supposed to see.
 
 #### Scenario: A detection result does not unlock a redaction-requiring feature
 
+@e2e exclude covered by RedactionGateTest::testADetectionResultDoesNotUnlockTheFeature (phpunit)
+
 - **GIVEN** a document with a completed `detect-pii` result and no filinq redaction
 - **WHEN** a feature declaring `requiresRedaction` runs against it
 - **THEN** the run MUST be refused
 
 #### Scenario: hermiq ships no redactor
+
+@e2e exclude covered by RedactionGateTest::testHermiqShipsNoRedactor (phpunit)
 
 - **WHEN** hermiq's code is inspected for a path that removes personal data from a
   document
@@ -150,11 +174,15 @@ check protects only the call site that remembers it.
 
 #### Scenario: Without filinq, a redaction-requiring feature does not run
 
+@e2e exclude covered by RedactionGateTest::testWithoutFilinqTheFeatureDoesNotRun (phpunit)
+
 - **GIVEN** an instance where filinq cannot be resolved
 - **WHEN** a feature declaring `requiresRedaction` runs
 - **THEN** it MUST be refused, naming the unavailable redaction client
 
 #### Scenario: Features that require nothing are unaffected
+
+@e2e exclude covered by RedactionGateTest::testAFeatureThatRequiresNothingIsUnaffected (phpunit)
 
 - **GIVEN** the same instance
 - **WHEN** a feature without `requiresRedaction` runs
@@ -170,11 +198,15 @@ One ordered path means there is one place to read to know what a run must pass.
 
 #### Scenario: Nothing is sent before every check has passed
 
+@e2e exclude covered by ProviderFactoryGenerateTextFeatureTest::testAnUnredactedDocumentIsRefusedBeforeAnyRequest (phpunit)
+
 - **GIVEN** a run that would fail the redaction check
 - **WHEN** it is executed
 - **THEN** no request MUST reach the provider
 
 #### Scenario: The refusing step is identifiable
+
+@e2e exclude covered by FeatureProviderResolverGateGoldenTest::testEachGateRefusesWithItsOwnMessage (phpunit)
 
 - **GIVEN** runs refused on policy, on residency and on redaction
 - **WHEN** each refusal is read

@@ -20,22 +20,27 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-/**
- * @covers \OCA\Hermiq\Service\Engine\Engine
- * @uses \OCA\Hermiq\Service\RetrievalScope\ValidatedMode
- * @uses \OCA\Hermiq\Service\Agent\AgentAvailability
- * @uses \OCA\Hermiq\Service\Engine\AnswerProvenance
- * @uses \OCA\Hermiq\Service\Engine\ContextUsageMeter
- * @uses \OCA\Hermiq\Service\Engine\PromptVariableScope
- * @uses \OCA\Hermiq\Service\Engine\TurnGuardrail
- * @uses \OCA\Hermiq\Service\Engine\TurnReasoning
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- */
+#[CoversClass(\OCA\Hermiq\Service\Engine\Engine::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ResponseTurnRun::class)]
+#[UsesClass(\OCA\Hermiq\Service\RetrievalScope\ValidatedMode::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentAvailability::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\AnswerProvenance::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ContextUsageMeter::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\PromptVariableScope::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnGuardrail::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnReasoning::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnLog::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\TurnEnvelopeParts::class)]
 class EngineValidatedAbstentionTest extends TestCase {
 
 	private const ABSTENTION = 'Dit kan ik niet beantwoorden op basis van de gevalideerde documenten. Neem contact op met het Klantcontactcentrum.';
@@ -70,8 +75,8 @@ class EngineValidatedAbstentionTest extends TestCase {
 		$history->method('buildTurnHistory')->willReturn(['history' => [], 'turnText' => 'Mag ik vuurwerk afsteken op Koningsdag?']);
 		$history->method('storeMessage')->willReturnCallback(
 			function (...$args): ObjectEntity {
-				// By position, in the order of MessageHistoryHandler::storeMessage(): role 2nd, content 3rd, retrievalScope 10th.
-				$this->stored[] = [$args[1], $args[2], ($args[9] ?? null)];
+				// By position, in the order of MessageHistoryHandler::storeMessage(): role 2nd, content 3rd, the keyed optional parts 9th.
+				$this->stored[] = [$args[1], $args[2], ($args[8]['retrievalScope'] ?? null)];
 				$message = new ObjectEntity();
 				$message->setUuid('msg-' . count($this->stored));
 				return $message;
@@ -91,7 +96,7 @@ class EngineValidatedAbstentionTest extends TestCase {
 			new NullLogger()
 		);
 
-		return $engine->processMessage(conversationId: 'sess-1', userId: 'anne', userMessage: 'Mag ik vuurwerk afsteken op Koningsdag?');
+		return $engine->processMessage(request: EngineTurnArgs::request(conversationId: 'sess-1', userId: 'anne', userMessage: 'Mag ik vuurwerk afsteken op Koningsdag?'));
 	}//end turn()
 
 	public function testNothingValidatedStoresTheAbstentionAndNeverAsksTheModel(): void {

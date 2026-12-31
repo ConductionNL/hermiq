@@ -40,6 +40,7 @@ Hermiq MUST write the report as the requesting user into their own Files under `
 - GIVEN a finished research run
 - WHEN the policy officer opens the conversation
 - THEN a message shows a five-line summary, "14 sources, 31 citations checked, 2 unverified" and a link, and the file in Files carries the tag "Agent authored"
+- @e2e exclude a real run needs live web search; covered by ReportWriterTest::testTheMessageHasFiveLinesTheCountsAndTheLink (the five lines, the counts and the link) and ::testTheReportIsSavedMarkedAndLinked (the file is marked through AgentArtefactMarker, which is what gives it the tag) (phpunit)
 
 ### Requirement: A research run stops at its caps, the budget, the kill switch or the user (REQ-RESEARCH-005)
 
@@ -55,4 +56,5 @@ Hermiq MUST stop a research run's gathering when it reaches its tool call, sourc
 - GIVEN a running research run
 - WHEN the policy officer presses "Stop research"
 - THEN the run ends at its next step, no file is written, and the conversation says "Research stopped."
+- @e2e exclude a real run needs live web search; covered by ResearchRunnerTest::testAStopEndsTheRunAtItsNextStepWithoutAReport (phpunit), the stop button side by chat-deep-research.spec.js "stops the running research and re-reads the thread" (vitest)
 

@@ -34,6 +34,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -133,10 +134,10 @@ class PromptVariableResolverTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider placeholders
 	 *
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-placeholders-in-an-agents-instructions-are-filled-in-per-turn-req-agvar-001
 	 */
+	#[DataProvider('placeholders')]
 	public function testEachPlaceholderFillsIn(string $prompt, string $expected): void {
 		$variables = $this->resolver()->variablesFor(
 			userId: 'fatima',

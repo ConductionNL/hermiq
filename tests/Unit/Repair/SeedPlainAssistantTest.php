@@ -31,7 +31,9 @@ use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
 
 /**
- * Tests for SeedPlainAssistant.
+ * Tests for SeedPlainAssistant and the SeedsOneObjectByName trait it runs on
+ * (seed when the name is free, leave an existing one, warn without OpenRegister
+ * or on a refused write).
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
  */
@@ -57,7 +59,7 @@ class SeedPlainAssistantTest extends TestCase {
 	 * @return ObjectService
 	 */
 	private function store(): ObjectService {
-		$store = $this->createMock(originalClassName: ObjectService::class);
+		$store = $this->createMock(type: ObjectService::class);
 		$store->method('setRegister')->willReturnSelf();
 		$store->method('setSchema')->willReturnSelf();
 		$store->method('runAsSystem')->willReturnCallback(callback: static fn (callable $work): mixed => $work());
@@ -83,11 +85,11 @@ class SeedPlainAssistantTest extends TestCase {
 	 * @return void
 	 */
 	private function runStep(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn(value: $this->store());
 
 		$step = new SeedPlainAssistant(container: $container, logger: new NullLogger());
-		$step->run(output: $this->createMock(originalClassName: IOutput::class));
+		$step->run(output: $this->createMock(type: IOutput::class));
 
 	}//end runStep()
 
@@ -167,7 +169,7 @@ class SeedPlainAssistantTest extends TestCase {
 			json: (string)preg_replace(pattern: '/,?\s*"\$ref":\s*"[^"]*"/', replacement: '', subject: (string)json_encode(value: $fragment))
 		);
 
-		$step = new SeedPlainAssistant(container: $this->createMock(originalClassName: ContainerInterface::class), logger: new NullLogger());
+		$step = new SeedPlainAssistant(container: $this->createMock(type: ContainerInterface::class), logger: new NullLogger());
 		$seed = json_decode(json: (string)json_encode(value: $step->agentObject()));
 
 		$valid = (new Validator())->validate(data: $seed, schema: $fragment)->isValid();
@@ -186,9 +188,9 @@ class SeedPlainAssistantTest extends TestCase {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testWithoutOpenRegisterTheStepWarnsAndWritesNothing(): void {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willThrowException(exception: new \RuntimeException('no openregister'));
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'OpenRegister not available'));
 
 		$step = new SeedPlainAssistant(container: $container, logger: new NullLogger());
@@ -206,15 +208,15 @@ class SeedPlainAssistantTest extends TestCase {
 	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-the-companion-starts-on-the-persons-default-or-a-plain-assistant-req-agdefault-001
 	 */
 	public function testAFailedWriteIsAWarning(): void {
-		$store = $this->createMock(originalClassName: ObjectService::class);
+		$store = $this->createMock(type: ObjectService::class);
 		$store->method('setRegister')->willReturnSelf();
 		$store->method('setSchema')->willReturnSelf();
 		$store->method('runAsSystem')->willReturnCallback(callback: static fn (callable $work): mixed => $work());
 		$store->method('findAll')->willReturn(value: []);
 		$store->method('saveObject')->willThrowException(exception: new \RuntimeException('write refused'));
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturn(value: $store);
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('warning')->with($this->stringContains(string: 'write refused'));
 
 		$step = new SeedPlainAssistant(container: $container, logger: new NullLogger());

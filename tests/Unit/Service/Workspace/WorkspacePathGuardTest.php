@@ -25,6 +25,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Workspace;
 
 use OCA\Hermiq\Service\Workspace\WorkspaceException;
 use OCA\Hermiq\Service\Workspace\WorkspacePathGuard;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,8 +72,9 @@ final class WorkspacePathGuardTest extends TestCase {
 	}//end lexicalEscapes()
 
 	/**
-	 * @dataProvider lexicalEscapes
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-traversal-path-is-refused
 	 */
+	#[DataProvider('lexicalEscapes')]
 	public function testATraversalPathIsRefusedBeforeAnyFilesystemOperation(string $path): void {
 		try {
 			(new WorkspacePathGuard())->forWrite(root: $this->root, relativePath: $path);
@@ -83,6 +85,9 @@ final class WorkspacePathGuardTest extends TestCase {
 		}
 	}//end testATraversalPathIsRefusedBeforeAnyFilesystemOperation()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-symlink-escape-is-refused
+	 */
 	public function testASymlinkEscapeIsRefusedAfterResolutionNotOnItsLexicalForm(): void {
 		symlink($this->outside, $this->root . '/lib/escape');
 		$guard = new WorkspacePathGuard();
@@ -104,17 +109,26 @@ final class WorkspacePathGuardTest extends TestCase {
 		self::assertSame(realpath($this->root . '/lib/A.php'), $resolved);
 	}//end testALinkInsideTheWorkspaceStillResolves()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-hook-write-is-refused
+	 */
 	public function testAHookWriteIsRefusedAsForbidden(): void {
 		$this->assertForbidden(path: '.git/hooks/pre-commit');
 		self::assertFileDoesNotExist($this->root . '/.git/hooks/pre-commit');
 	}//end testAHookWriteIsRefusedAsForbidden()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-a-configuration-write-is-refused
+	 */
 	public function testAConfigurationWriteIsRefusedThoughItLiesInsideTheRoot(): void {
 		$this->assertForbidden(path: '.git/config');
 		$this->assertForbidden(path: './.git/config');
 		$this->assertForbidden(path: '.GIT/config');
 	}//end testAConfigurationWriteIsRefusedThoughItLiesInsideTheRoot()
 
+	/**
+	 * @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-refusal-is-a-blanket-rule-not-an-allowlist
+	 */
 	public function testTheRefusalIsABlanketRuleNotAnAllowlist(): void {
 		// `description` executes nothing in any git version; it is refused anyway.
 		$this->assertForbidden(path: '.git/description');
@@ -228,9 +242,8 @@ final class WorkspacePathGuardTest extends TestCase {
 	/**
 	 * A name that is empty, looks like an option, climbs, ends in `.lock` or
 	 * `/`, holds other characters or runs past 200 characters is refused.
-	 *
-	 * @dataProvider invalidRefNames
 	 */
+	#[DataProvider('invalidRefNames')]
 	public function testAnInvalidRefNameIsRefused(string $value): void {
 		try {
 			(new WorkspacePathGuard())->refName(value: $value);

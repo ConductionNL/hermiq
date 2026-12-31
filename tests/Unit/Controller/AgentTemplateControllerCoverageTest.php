@@ -32,15 +32,19 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unknown-object coverage for the agent-template controller.
- *
- * @covers \OCA\Hermiq\Controller\AgentTemplateController
  */
+#[CoversClass(\OCA\Hermiq\Controller\AgentTemplateController::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentTemplateGithubRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\AgentTemplateOwnership::class)]
 class AgentTemplateControllerCoverageTest extends TestCase {
 
 	private AgentTemplateServiceInterface&MockObject $templates;
@@ -212,10 +216,10 @@ class AgentTemplateControllerCoverageTest extends TestCase {
 	 * @param callable $arrange Sets up the throwing collaborator.
 	 * @param callable $act     Calls the endpoint.
 	 *
-	 * @dataProvider unknownObjectCases
 	 *
 	 * @return void
 	 */
+	#[DataProvider('unknownObjectCases')]
 	public function testAnUnknownObjectIsRethrown(callable $arrange, callable $act): void {
 		$arrange($this);
 

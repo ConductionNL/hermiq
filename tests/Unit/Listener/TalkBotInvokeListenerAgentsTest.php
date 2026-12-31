@@ -40,23 +40,25 @@ use OCA\Hermiq\Service\Talk\TalkTurnDispatcher;
 use OCA\Hermiq\Service\Talk\TalkTurnId;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\EventDispatcher\Event;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * Per-agent addressing in a shared group room.
  *
- * @covers \OCA\Hermiq\Listener\TalkBotInvokeListener
- * @covers \OCA\Hermiq\Listener\TalkInvocation
- * @uses \OCA\Hermiq\Service\Talk\TalkTurnId
- * @uses \OCA\Hermiq\Service\Talk\TalkMentionMatcher
- * @uses \OCA\Hermiq\Service\Talk\ConversationParticipation
- * @uses \OCA\Hermiq\Listener\TalkMessageText
- * @uses \OCA\Hermiq\Service\Talk\TalkBridge
- * @uses \OCA\Hermiq\Service\Talk\TalkTurn
  *
  * @spec openspec/specs/instant-talk/spec.md#requirement-in-a-group-room-only-an-addressed-agent-takes-a-turn
  */
+#[CoversClass(\OCA\Hermiq\Listener\TalkBotInvokeListener::class)]
+#[CoversClass(\OCA\Hermiq\Listener\TalkInvocation::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurnId::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkMentionMatcher::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
+#[UsesClass(\OCA\Hermiq\Listener\TalkMessageText::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkBridge::class)]
+#[UsesClass(\OCA\Hermiq\Service\Talk\TalkTurn::class)]
 final class TalkBotInvokeListenerAgentsTest extends TestCase {
 
 	/**

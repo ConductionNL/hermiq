@@ -20,14 +20,14 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
 use OCA\Hermiq\Controller\McpInputSchema;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 /**
  * Normalising a tool's input schema for the MCP transport.
- *
- * @covers \OCA\Hermiq\Controller\McpInputSchema
  */
+#[CoversClass(\OCA\Hermiq\Controller\McpInputSchema::class)]
 class McpInputSchemaCoverageTest extends TestCase {
 
 	public function testAMissingSchemaBecomesAnEmptyObjectSchema(): void {

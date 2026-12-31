@@ -25,6 +25,7 @@ use OCA\Hermiq\Service\OutsideAgent\OutsideCallRefusedException;
 use OCA\Hermiq\Service\OutsideAgent\OutsideToolSurface;
 use OCA\OpenRegister\Mcp\Service\Mcp\ToolRegistryFacade;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
@@ -68,9 +69,7 @@ final class OutsideAgentGatewayGrantTest extends TestCase {
 		];
 	}//end refusals()
 
-	/**
-	 * @dataProvider refusals
-	 */
+	#[DataProvider('refusals')]
 	public function testEachGateRefusesWithItsExactSentence(?array $registration, string $toolId, string $gate, string $reason): void {
 		try {
 			$this->gateway->assertGranted(registration: $registration, toolId: $toolId, principal: 'bot');
@@ -98,9 +97,7 @@ final class OutsideAgentGatewayGrantTest extends TestCase {
 		];
 	}//end passes()
 
-	/**
-	 * @dataProvider passes
-	 */
+	#[DataProvider('passes')]
 	public function testAGrantedDeclaredToolPasses(array $registration, string $toolId): void {
 		$this->gateway->assertGranted(registration: $registration, toolId: $toolId, principal: 'bot');
 

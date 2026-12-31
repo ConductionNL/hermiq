@@ -163,37 +163,21 @@ class SkillSerializer {
 		}
 
 		foreach ($files as $file) {
-			$name = $this->auxName(file: $file);
-			if ($name !== null) {
-				$out[$name] = (string)($file['content'] ?? '');
+			if (is_array($file) === false) {
+				continue;
 			}
+
+			$name = (string)($file['name'] ?? '');
+			if ($name === self::SKILL_FILE || $this->isSafeAuxPath(path: $name) === false) {
+				$this->rejectPath(path: $name, direction: 'serialise');
+				continue;
+			}
+
+			$out[$name] = (string)($file['content'] ?? '');
 		}
 
 		return $out;
 	}//end toPackageFiles()
-
-	/**
-	 * The path of an auxiliary file entry that may be written, or null (an unsafe path is logged).
-	 *
-	 * @param mixed $file One auxiliary file entry.
-	 *
-	 * @return string|null
-	 *
-	 * @spec openspec/changes/archive/2026-09-06-skill-package-multifile/specs/skills-marketplace/spec.md#requirement-a-multi-file-skill-survives-the-install-round-trip-intact
-	 */
-	private function auxName(mixed $file): ?string {
-		if (is_array($file) === false) {
-			return null;
-		}
-
-		$name = (string)($file['name'] ?? '');
-		if ($name === self::SKILL_FILE || $this->isSafeAuxPath(path: $name) === false) {
-			$this->rejectPath(path: $name, direction: 'serialise');
-			return null;
-		}
-
-		return $name;
-	}//end auxName()
 
 	/**
 	 * Parse a DIRECTORY-form package into skill fields, including `files`.
@@ -296,14 +280,25 @@ class SkillSerializer {
 			return false;
 		}
 
+		return self::hasOnlyNamedSegments(path: $path);
+	}//end isSafeAuxPath()
+
+	/**
+	 * Whether every segment of a relative path is a name: none empty, `.` or `..`.
+	 *
+	 * @param string $path The relative path.
+	 *
+	 * @return bool
+	 */
+	private static function hasOnlyNamedSegments(string $path): bool {
 		foreach (explode('/', $path) as $segment) {
-			if ($segment === '' || $segment === '.' || $segment === '..') {
+			if (in_array($segment, ['', '.', '..'], true) === true) {
 				return false;
 			}
 		}
 
 		return true;
-	}//end isSafeAuxPath()
+	}//end hasOnlyNamedSegments()
 
 	/**
 	 * Record a rejected auxiliary path. The path is logged so a dropped entry is
@@ -340,16 +335,22 @@ class SkillSerializer {
 			return '';
 		}
 
-		$value = trim($matches[1]);
-		// Strip a single pair of surrounding quotes, if present.
-		if (strlen($value) >= 2) {
-			$first = $value[0];
-			$last = $value[(strlen($value) - 1)];
-			if (($first === '"' && $last === '"') || ($first === "'" && $last === "'")) {
-				$value = substr($value, 1, -1);
-			}
+		return self::unquote(value: trim($matches[1]));
+	}//end extractField()
+
+	/**
+	 * Strip a single pair of surrounding quotes (double or single), if present.
+	 *
+	 * @param string $value The trimmed value.
+	 *
+	 * @return string The value without its surrounding quotes.
+	 */
+	private static function unquote(string $value): string {
+		$quote = substr($value, 0, 1);
+		if (strlen($value) >= 2 && in_array($quote, ['"', "'"], true) === true && str_ends_with($value, $quote) === true) {
+			return substr($value, 1, -1);
 		}
 
 		return $value;
-	}//end extractField()
+	}//end unquote()
 }//end class

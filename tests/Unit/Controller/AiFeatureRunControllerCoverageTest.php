@@ -23,15 +23,16 @@ use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
  * The literacy refusal of running an AI feature on a document.
- *
- * @covers \OCA\Hermiq\Controller\AiFeatureRunController
- * @uses   \OCA\Hermiq\Service\Literacy\LiteracyRequiredException
  */
+#[CoversClass(\OCA\Hermiq\Controller\AiFeatureRunController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Literacy\LiteracyRequiredException::class)]
 class AiFeatureRunControllerCoverageTest extends TestCase {
 
 	public function testARunBeforeTheCourseIsRefusedWithTheCourse(): void {

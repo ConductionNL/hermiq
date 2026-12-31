@@ -23,17 +23,22 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Research;
 
 use OCA\Hermiq\Service\Research\ResearchCaps;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchCaps
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
 final class ResearchCapsTest extends TestCase {
 
 	public function testTheInstanceDefaultsApplyWhereNothingUsableIsSet(): void {
 		$caps = ResearchCaps::fromSettings(['sources' => '12', 'toolCalls' => 0, 'minutes' => 'lang', 'tokens' => -5]);
 
 		self::assertSame(['toolCalls' => 40, 'sources' => 12, 'minutes' => 20, 'tokens' => 200000], $caps->toArray());
+	}
+
+	public function testADigitStringOfOneIsAUsableCapButZeroIsNot(): void {
+		$caps = ResearchCaps::fromSettings(['sources' => '1', 'toolCalls' => '0']);
+
+		self::assertSame(['toolCalls' => 40, 'sources' => 1, 'minutes' => 20, 'tokens' => 200000], $caps->toArray());
 	}
 
 	public function testAnAgentCanLowerACapButNeverRaiseIt(): void {

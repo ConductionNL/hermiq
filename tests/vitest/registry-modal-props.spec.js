@@ -1,4 +1,4 @@
-/*
+/*!
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
@@ -30,7 +30,7 @@ function readRegistry() {
 						.trim(),
 				)
 				.filter(Boolean)
-				.map((name) => `const ${name} = {}`)
+				.map((name) => `const ${name} = () => ({})`)
 				.join('; '),
 		)
 		.replace(

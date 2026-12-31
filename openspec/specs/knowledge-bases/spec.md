@@ -29,6 +29,7 @@ Hermiq MUST search every knowledge base attached to an agent on each turn throug
 - WHEN the owner opens the knowledge base page
 - THEN it shows "Search is not available on this server. Ask your administrator to set up vector search in OpenRegister." and the agent's answers carry no knowledge base sources
 - e2e: `tests/e2e/spec-coverage/knowledge-bases.spec.ts`
+- @e2e exclude needs an OpenRegister without the vector facade, which the test instance has; covered by tests/vitest/knowledge-base-sources.spec.js 'says search is not available and warns about a source only the owner can read' (the notice) and VectorFacadeProbeTest::testNoUsableFacadeSearchesNothing and ::testAFacadeWithoutAFileScopeIsNotSearchedAndLoggedOnce (no search, so no sources) (vitest, phpunit)
 
 ### Requirement: A person only gets answers from documents they may read (REQ-KB-003)
 
@@ -38,6 +39,7 @@ Hermiq MUST run knowledge base retrieval as the person in the session and MUST N
 - GIVEN a knowledge base whose only source is a folder in the owner's Files that is not shared
 - WHEN a colleague asks the attached agent a question the folder answers
 - THEN the answer uses no passage from that folder, and the owner's detail page shows "Only you can read this folder. Other people who use the agent get no answers from it. Share it with them, or use a team folder."
+- @e2e exclude needs a second user asking the agent; covered by KnowledgeBaseRetrievalTest::testTheAttachedKnowledgeBasesAreSearchedAsTheSpeaker and ::testAPersonWhoMayReadNoneOfTheFilesGetsNoSearch (retrieval runs as the person asking), SourceSharingInspectorTest::testAnUnsharedFolderInTheOwnersFilesIsOnlyTheirs, and tests/vitest/knowledge-base-sources.spec.js 'says search is not available and warns about a source only the owner can read' (the owner's warning) (phpunit, vitest)
 
 ### Requirement: Outside sources come in through integriq (REQ-KB-004)
 

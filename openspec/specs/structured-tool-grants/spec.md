@@ -65,6 +65,7 @@ a constraint widens a grant from one flow to every flow.
 - **WHEN** the grant is stored and read back
 - **THEN** the tool id read back is `hermiq.listFiles`
 - **AND** it is not `hermiq.file.list`
+- @e2e exclude covered by StructuredToolGrantsTest::testAGrantRoundTripsWithoutLosingItsIdentity (phpunit)
 
 #### Scenario: the written shape is the one the schema declares
 
@@ -72,6 +73,7 @@ a constraint widens a grant from one flow to every flow.
 - **WHEN** they are persisted
 - **THEN** the stored value is a list of grant strings
 - **AND** the save succeeds rather than failing OpenRegister validation
+- @e2e exclude covered by ToolOversightControllerTest::testAStructuredBodyReachesTheSaveAsGrantStrings (phpunit)
 
 #### Scenario: two constrained grants for one tool both survive
 
@@ -79,6 +81,7 @@ a constraint widens a grant from one flow to every flow.
 - **WHEN** the grants are stored and read back
 - **THEN** both entries are present under that action, each with its own constraint
 - **AND** neither constraint has been dropped or merged into the other
+- @e2e exclude covered by StructuredToolGrantsTest::testTwoConstrainedGrantsForOneToolBothSurvive (phpunit)
 
 ### Requirement: The legacy string shape is still accepted, and is not silently rewritten
 
@@ -96,6 +99,7 @@ because regrouping by app reorders the grants and `baseToolIds()` promises order
 - **WHEN** the agent's grants are resolved
 - **THEN** both tools resolve exactly as before the structured shape existed
 - **AND** the stored value is not rewritten as a side effect of reading it
+- @e2e exclude covered by StructuredToolGrantsTest::testALegacyListIsHonouredUnchanged (phpunit)
 
 #### Scenario: a structured map with a numeric key is not mistaken for a list
 
@@ -103,6 +107,7 @@ because regrouping by app reorders the grants and `baseToolIds()` promises order
 - **WHEN** the shape is detected
 - **THEN** it is read as the structured shape
 - **AND** the agent does not lose every one of its tools
+- @e2e exclude covered by StructuredToolGrantsTest::testAStructuredMapWithANumericKeyIsNotMistakenForAList (phpunit)
 
 ### Requirement: Saving without changing anything preserves the grants
 
@@ -120,6 +125,7 @@ through the UI.
 - **WHEN** the grant matrix is opened and saved without any change
 - **THEN** the stored grants are unchanged in meaning
 - **AND** the constrained grant still carries its constraint
+@e2e exclude covered by tests/vitest/agent-form-grants.spec.js 'keeps structured grants when only the name changes' (vitest)
 
 ### Requirement: The legacy grant grammar lives in exactly one place
 
@@ -129,6 +135,8 @@ Parsing and formatting of the legacy grant string grammar — `{app}.{subject}.{
 re-implement the split.
 
 #### Scenario: consumers read coordinates rather than splitting ids
+
+@e2e exclude covered by tests/Unit/Architecture/NoConsumerSplitsAToolIdTest.php::testNoConsumerSplitsAToolOrGrantId and tests/Unit/Service/ToolOversight/ToolCatalogViewWildcardGrantTest.php (phpunit): a code-level rule with no page; the scan fails when lib/ splits a tool or grant id on its dots again
 
 - **GIVEN** a consumer that needs the app, subject or action of a grant
 - **WHEN** it reads that grant

@@ -25,15 +25,21 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Controller\SetupController;
 use OCA\Hermiq\Kernel\Contracts\ActionAuthServiceInterface;
 use OCA\Hermiq\Service\AnswerCache\SimilarQuestionSearch;
 use OCA\Hermiq\Tenant\ManageableOrganisations;
 use OCP\App\IAppManager;
+use OCP\AppFramework\Http;
+use OCP\AppFramework\Http\JSONResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCP\IConfig;
 use OCP\IGroupManager;
+use OCP\IUser;
 use OCP\IUserSession;
+use Psr\Container\ContainerInterface;
+use Throwable;
 
 /**
  * Provides the dashboard page's capabilities to the SPA via IInitialState.
@@ -77,6 +83,7 @@ class DashboardPageState {
 	 *   can match similar questions (answer cache). Resolves the facade lazily and
 	 *   guarded, so this route stays loadable without OpenRegister.
 	 * @param IConfig|null $config User values, read for the walkthrough preferences the page carries.
+	 * @param ContainerInterface|null $container Resolves the setup controller only when the page renders.
 	 *
 	 * @return void
 	 */
@@ -89,6 +96,7 @@ class DashboardPageState {
 		private readonly ActionAuthServiceInterface $actions,
 		private readonly ?SimilarQuestionSearch $similarQuestions=null,
 		private readonly ?IConfig $config=null,
+		private readonly ?ContainerInterface $container=null,
 	) {
 	}//end __construct()
 
@@ -103,8 +111,70 @@ class DashboardPageState {
 		$this->provideKillSwitchCapability();
 		$this->provideActingUserCapability();
 		$this->provideVectorSearchCapability();
+		// Speed: an administrator's page carries the setup status, so the shell skips GET /api/setup/status.
+		if ($this->container !== null) {
+			$this->initialState->provideLazyInitialState('setup_status', fn (): ?array => $this->setupStatusPayload());
+		}
+
 		$this->initialState->provideLazyInitialState('walkthrough_preferences', fn (): array => $this->walkthroughPreferences());
+		$this->initialState->provideLazyInitialState('user_preferences', fn (): ?array => $this->userPreferences());
 	}//end provide()
+
+	/**
+	 * The document `GET /api/setup/status` answers an administrator, or null for anyone else or on failure.
+	 *
+	 * Only a full administrator gets it; anyone else, a delegated admin included, is left to ask the endpoint,
+	 * which answers them 403 (the shell treats that as settled). Null also means the shell asks, so a page never fails on it.
+	 *
+	 * @return array<string, mixed>|null The status document, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function setupStatusPayload(): ?array {
+		try {
+			if ($this->isFullAdministrator() === false) {
+				return null;
+			}
+
+			return $this->okDocument(response: $this->container?->get(SetupController::class)->status());
+		} catch (Throwable) {
+			return null;
+		}
+	}//end setupStatusPayload()
+
+	/**
+	 * The body of a 200 response that carries a document, or null for anything else.
+	 *
+	 * @param JSONResponse|null $response The response, or null when there was none.
+	 *
+	 * @return array<string, mixed>|null The document, or null.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function okDocument(?JSONResponse $response): ?array {
+		if ($response === null || $response->getStatus() !== Http::STATUS_OK) {
+			return null;
+		}
+
+		$data = $response->getData();
+		if (is_array($data) === false) {
+			return null;
+		}
+
+		return $data;
+	}//end okDocument()
+
+	/**
+	 * Whether the signed-in user is a full administrator.
+	 *
+	 * @return bool True for a full administrator, false for anyone else or no user.
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md
+	 */
+	private function isFullAdministrator(): bool {
+		$user = $this->userSession->getUser();
+		return $user !== null && $this->groupManager->isAdmin($user->getUID()) === true;
+	}//end isFullAdministrator()
 
 	/**
 	 * Tell the agent form whether similar questions can be matched
@@ -227,4 +297,51 @@ class DashboardPageState {
 			'progress' => $read(self::WALKTHROUGH_KEY.'-progress'),
 		];
 	}//end walkthroughPreferences()
+
+	/**
+	 * Every preference the signed-in user stored, in the shape nextcloud-vue reads from the page, or null.
+	 *
+	 * `{values: {<stored key>: <value>}}`, each key as `GET /api/preferences/{key}`
+	 * stores it (`pref_` stripped); a key never set is absent, and `values` is
+	 * always a JSON object, an empty one too. nextcloud-vue then answers the
+	 * saved-view menu and list-column reads without the endpoint. Null (signed
+	 * out, no config) carries nothing, so the shell asks as before.
+	 *
+	 * @return array{values: object}|null The carried preferences, or null.
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md#REQ-PREF-003
+	 */
+	private function userPreferences(): ?array {
+		$user = $this->userSession->getUser();
+		if ($this->config === null || $user === null) {
+			return null;
+		}
+
+		return ['values' => (object)$this->storedPreferences(user: $user, config: $this->config)];
+	}//end userPreferences()
+
+	/**
+	 * The user's non-empty `pref_` values, keyed without `pref_` (the key the preferences endpoint stores).
+	 *
+	 * The preferences endpoint refuses a key that sanitises to nothing, so a
+	 * stored key always has something after `pref_`.
+	 *
+	 * @param IUser   $user   The signed-in user.
+	 * @param IConfig $config The user values.
+	 *
+	 * @return array<string, string> Stored key to stored value.
+	 *
+	 * @spec openspec/specs/personal-preferences/spec.md#REQ-PREF-003
+	 */
+	private function storedPreferences(IUser $user, IConfig $config): array {
+		$values = [];
+		foreach ($config->getUserKeys(userId: $user->getUID(), appName: AppIdentity::APP_ID) as $stored) {
+			$value = $config->getUserValue(userId: $user->getUID(), appName: AppIdentity::APP_ID, key: $stored, default: '');
+			if (str_starts_with($stored, 'pref_') === true && $value !== '') {
+				$values[substr($stored, 5)] = $value;
+			}
+		}
+
+		return $values;
+	}//end storedPreferences()
 }//end class

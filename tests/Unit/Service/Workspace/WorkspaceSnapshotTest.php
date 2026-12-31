@@ -32,21 +32,25 @@ use OCA\Hermiq\Service\Workspace\WorkspaceSnapshot;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IAppConfig;
 use OCP\IConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 /**
  * Archiving a workspace into a build and starting a workspace from one.
- *
- * @covers \OCA\Hermiq\Service\Workspace\WorkspaceSnapshot
- * @covers \OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider
- * @uses \OCA\Hermiq\Service\Workspace\SessionWorkspaceKey
- * @uses \OCA\Hermiq\Service\Workspace\GitRunner
- * @uses \OCA\Hermiq\Service\Workspace\GitCommand
- * @uses \OCA\Hermiq\Service\Workspace\GitProcess
- * @uses \OCA\Hermiq\Service\Workspace\CheckoutRequest
- * @uses \OCA\Hermiq\Service\Workspace\WorkspaceException
  */
+#[CoversClass(\OCA\Hermiq\Service\Workspace\WorkspaceSnapshot::class)]
+#[CoversClass(\OCA\Hermiq\Service\Workspace\ServerSideWorkspaceProvider::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\SessionWorkspaceKey::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitRunner::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitCommand::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\GitProcess::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\CheckoutRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceBudget::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceReaper::class)]
+#[UsesClass(\OCA\Hermiq\Service\Workspace\WorkspaceTree::class)]
 final class WorkspaceSnapshotTest extends TestCase {
 
 	private const OWNER = 'session:agent-1:conv-owner:alice';
