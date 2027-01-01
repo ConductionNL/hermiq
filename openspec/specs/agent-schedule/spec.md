@@ -318,6 +318,7 @@ The system MUST show on the agent page how the agent starts: by hand, on a sched
 - GIVEN an agent with no schedule
 - WHEN a case handler enters "Summarise the open objections" under "By hand" and chooses "Run now"
 - THEN the run starts, appears in run history with trigger "manual", and no schedule was created
+- @e2e exclude covered in part by ManualRunServiceTest::testARunByHandRunsAsTheCallerAndIsRecordedAsManual (phpunit): the run goes through the agent as the caller and is audited with trigger manual; ManualRunService creates no Schedule object; the "Run now" button needs a browser
 
 #### Scenario: An owner adds an event start
 - GIVEN the owner on the agent page
@@ -332,6 +333,7 @@ The system MUST read a plain English or Dutch description of when a schedule run
 - GIVEN a team lead creating a schedule
 - WHEN they type "every weekday at eight" in "When should it run?"
 - THEN the form shows "Every weekday at 08:00, Europe/Amsterdam" and the next three weekday dates, and saving stores the cron rule `0 8 * * 1-5`
+- @e2e exclude covered in part by ScheduleWhenControllerTest::testAWeekdayDigestReadsBackWithItsNextThreeRuns and ScheduleWhenParserTest::testEachPhraseGivesItsRuleAndReadback (phpunit): the readback, the rule `0 8 * * 1-5` and the next three dates; the form needs a browser
 
 #### Scenario: A Dutch phrase is read too
 - GIVEN the same form in Dutch

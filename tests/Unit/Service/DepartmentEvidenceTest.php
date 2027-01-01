@@ -206,6 +206,8 @@ class DepartmentEvidenceTest extends TestCase {
 	 * The evidence names the admin, the time switched off and the runs refused while off.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-the-evidence-file-lists-the-switch-and-the-refused-runs
 	 */
 	public function testTheEvidenceListsTheSwitchAndTheRefusedRuns(): void {
 		$evidence = $this->evidence()->evidence(group: 'sociaal-domein');
@@ -271,6 +273,8 @@ class DepartmentEvidenceTest extends TestCase {
 	 * The list shows state, who and when, agent count, last run and the runs refused since the switch.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-the-department-list-shows-who-switched-it-off
 	 */
 	public function testTheListShowsWhoSwitchedItOffAndTheRefusedCount(): void {
 		$rows = $this->evidence()->overview();

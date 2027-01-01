@@ -25,9 +25,9 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Service\Run;
 
 use DateTimeImmutable;
+use OCA\OpenRegister\Contract\LockRequest;
+use OCA\OpenRegister\Contract\UnlockRequest;
 use OCA\OpenRegister\Exception\LockedException;
-use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
-use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use OCA\OpenRegister\Service\ObjectService;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;

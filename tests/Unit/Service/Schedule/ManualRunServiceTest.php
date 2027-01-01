@@ -87,6 +87,13 @@ final class ManualRunServiceTest extends TestCase {
 		return $agent;
 	}//end agent()
 
+	/**
+	 * A run by hand runs as the caller and is recorded with trigger manual; no schedule is involved.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#scenario-a-case-handler-runs-an-agent-by-hand-without-a-schedule
+	 */
 	public function testARunByHandRunsAsTheCallerAndIsRecordedAsManual(): void {
 		$service = $this->service();
 		$this->schedules->method('gateFor')->with('org-1', 'agent-1')->willReturn(null);

@@ -120,6 +120,8 @@ class DepartmentControlControllerTest extends TestCase {
 	 * A user who is not an administrator is refused and nothing is written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-only-an-admin-switches-a-department
 	 */
 	public function testOnlyAnAdminSwitchesADepartment(): void {
 		$this->objectService->expects($this->never())->method('saveObject');
