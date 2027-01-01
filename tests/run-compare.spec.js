@@ -165,13 +165,11 @@ async function main() {
 	})
 
 	check(
-		'the Runs page ticks through toggleSelection and opens the comparison route',
+		'the Runs page opens the comparison route from two selected runs',
 		() => {
-			const runs = read('src/views/Runs.vue')
-			assert.match(runs, /toggleSelection\(/)
-			assert.match(runs, /Choose two runs to compare\./)
-			assert.match(runs, /path: '\/runs\/compare'/)
-			assert.match(runs, /type="checkbox"/)
+			const action = read('src/components/runs/RunCompareMassAction.vue')
+			assert.match(action, /path: '\/runs\/compare'/)
+			assert.match(read('src/manifest.json'), /"mass-actions": "RunCompareMassAction"/)
 		},
 	)
 
