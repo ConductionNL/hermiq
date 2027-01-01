@@ -353,4 +353,40 @@ class AnalyticsControllerTest extends TestCase {
 		$this->assertSame(Http::STATUS_NOT_FOUND, $this->controller($service, 'mallory', null)->lowRatings('agent-1')->getStatus());
 		$this->assertSame(Http::STATUS_UNAUTHORIZED, $this->controller($service, null, $this->agent(false))->lowRatings('agent-1')->getStatus());
 	}//end testLowRatingsAreRefusedWithoutReadAccess()
+	/**
+	 * One visible run is answered with its row; a run the caller may not see is 404.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+	 */
+	public function testRunAnswersOneVisibleRunAndNotFoundOtherwise(): void {
+		$service = $this->createMock(AnalyticsService::class);
+		$service->method('findRun')->willReturnCallback(
+			static fn (string $runId): ?array => $runId === 'run-a' ? ['id' => 'run-a', 'steps' => []] : null
+		);
+		$controller = $this->controller($service, 'admin');
+
+		$found = $controller->run(id: 'run-a');
+		$this->assertSame(Http::STATUS_OK, $found->getStatus());
+		$this->assertSame(['id' => 'run-a', 'steps' => []], $found->getData());
+
+		$missing = $controller->run(id: 'run-private');
+		$this->assertSame(Http::STATUS_NOT_FOUND, $missing->getStatus());
+		$this->assertSame(['error' => 'Run not found'], $missing->getData());
+	}//end testRunAnswersOneVisibleRunAndNotFoundOtherwise()
+
+	/**
+	 * An unauthenticated caller never reaches the run read.
+	 *
+	 * @return void
+	 */
+	public function testRunRefusesAnUnauthenticatedCaller(): void {
+		$service = $this->createMock(AnalyticsService::class);
+		$service->expects($this->never())->method('findRun');
+
+		$response = $this->controller($service, null)->run(id: 'run-a');
+
+		$this->assertSame(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+	}//end testRunRefusesAnUnauthenticatedCaller()
 }//end class
