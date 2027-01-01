@@ -34,13 +34,16 @@ vi.mock('../../src/api/tenantOps.js', () => ({
 	getAccessReview: vi.fn(),
 	reassignAgent: vi.fn(),
 }))
+vi.mock('../../src/api/analytics.js', () => ({ listRuns: vi.fn() }))
 const store = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 
 const budgets = await import('../../src/api/budgets.js')
 const policy = await import('../../src/api/modelPolicy.js')
 const ops = await import('../../src/api/tenantOps.js')
+const analytics = await import('../../src/api/analytics.js')
 const { default: TenantOps } = await import('../../src/views/TenantOps.vue')
+const { default: Runs } = await import('../../src/views/Runs.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -419,5 +422,176 @@ describe('TenantOps access review', () => {
 		})
 		await w.vm.reassign({ uuid: 'u1' })
 		expect(toasts.at(-1)).toEqual(['error', 'Unknown user'])
+	})
+})
+
+describe('Runs', () => {
+	/**
+	 * Mount the run list on a route.
+	 *
+	 * @param {object} query The route query.
+	 * @return {Promise<object>} The wrapper and its router double.
+	 */
+	async function mountRuns(query = {}) {
+		const router = {
+			push: vi.fn(async () => {}),
+			replace: vi.fn(async () => {}),
+		}
+		const w = shallowMount(Runs, {
+			global: { mocks: { t, $route: { query }, $router: router } },
+		})
+		await flushPromises()
+		return { w, router }
+	}
+
+	beforeEach(() => {
+		analytics.listRuns.mockResolvedValue({
+			results: [
+				{ id: 'r1', status: 'ok', objectId: 's1' },
+				{ id: 'r2', status: 'failed', objectId: 's2' },
+				{ id: 'r3' },
+			],
+			total: 120,
+		})
+		store.fetchCollection.mockResolvedValue([
+			{ uuid: 'a1', name: 'One' },
+			{ id: 'a2' },
+		])
+	})
+
+	it('loads the first page and the agents, keeping a compare target from the route', async () => {
+		const { w } = await mountRuns({ compareWith: 'r9', schedule: 's1' })
+		expect(analytics.listRuns).toHaveBeenCalledWith({
+			agentId: '',
+			status: '',
+			limit: 50,
+			offset: 0,
+		})
+		expect(w.vm.selected).toEqual(['r9'])
+		expect(w.vm.visibleRuns.map((r) => r.id)).toEqual(['r1'])
+		expect(w.vm.agentOptions).toEqual([
+			{ label: 'One', value: 'a1' },
+			{ label: 'a2', value: 'a2' },
+		])
+		expect(w.vm.statusOptions).toEqual([
+			{ label: 'ok', value: 'ok' },
+			{ label: 'failed', value: 'failed' },
+		])
+		expect(w.vm.rangeLabel).toBe('1 to 3 of 120')
+		expect(w.vm.hasNextPage).toBe(true)
+	})
+
+	it('pages forward and back, never before the first page', async () => {
+		const { w } = await mountRuns()
+		w.vm.nextPage()
+		await flushPromises()
+		expect(analytics.listRuns).toHaveBeenLastCalledWith(
+			expect.objectContaining({ offset: 50 }),
+		)
+		w.vm.previousPage()
+		w.vm.previousPage()
+		await flushPromises()
+		expect(w.vm.offset).toBe(0)
+		w.vm.offset = 100
+		expect(w.vm.hasNextPage).toBe(false)
+	})
+
+	it('filters by agent and status from the first page', async () => {
+		const { w } = await mountRuns()
+		w.vm.offset = 50
+		w.vm.agentFilter = { value: 'a1' }
+		await flushPromises()
+		expect(analytics.listRuns).toHaveBeenLastCalledWith({
+			agentId: 'a1',
+			status: '',
+			limit: 50,
+			offset: 0,
+		})
+		w.vm.statusFilter = { value: 'failed' }
+		await flushPromises()
+		expect(analytics.listRuns).toHaveBeenLastCalledWith({
+			agentId: 'a1',
+			status: 'failed',
+			limit: 50,
+			offset: 0,
+		})
+		w.vm.reload()
+		await flushPromises()
+		expect(analytics.listRuns).toHaveBeenCalledTimes(4)
+	})
+
+	it('shows the load error and an empty list', async () => {
+		analytics.listRuns.mockRejectedValueOnce({
+			response: { data: { error: 'Forbidden' } },
+		})
+		store.fetchCollection.mockRejectedValueOnce(new Error('x'))
+		const { w } = await mountRuns()
+		expect([w.vm.error, w.vm.runs, w.vm.total, w.vm.agents]).toEqual([
+			'Forbidden',
+			[],
+			0,
+			[],
+		])
+		expect(w.vm.rangeLabel).toBe('')
+		analytics.listRuns.mockRejectedValueOnce(new Error('Network'))
+		await w.vm.load()
+		expect(w.vm.error).toBe('Network')
+		analytics.listRuns.mockResolvedValueOnce({})
+		await w.vm.load()
+		expect([w.vm.runs, w.vm.total]).toEqual([[], 0])
+	})
+
+	it('selects two runs to compare, refuses a third, and opens the comparison', async () => {
+		const { w, router } = await mountRuns()
+		w.vm.toggleCompare('r1')
+		w.vm.toggleCompare('r2')
+		w.vm.toggleCompare('r3')
+		expect([w.vm.selected, w.vm.selectionRefused]).toEqual([['r1', 'r2'], true])
+		w.vm.openComparison()
+		expect(router.push).toHaveBeenCalledWith({
+			path: '/runs/compare',
+			query: { left: 'r1', right: 'r2' },
+		})
+		w.vm.openFlowComparison()
+		expect(router.push).toHaveBeenLastCalledWith({ path: '/flow-runs/compare' })
+	})
+
+	it('clears the schedule filter and the query', async () => {
+		const { w, router } = await mountRuns({ schedule: 's1' })
+		w.vm.clearScheduleFilter()
+		expect(w.vm.scheduleFilter).toBe('')
+		expect(router.replace).toHaveBeenCalledWith({ query: {} })
+		expect(w.vm.visibleRuns).toHaveLength(3)
+	})
+
+	it('formats times, durations, triggers, data use and tones', async () => {
+		const { w } = await mountRuns()
+		expect(w.vm.formatWhen('')).toBe('—')
+		expect(w.vm.formatWhen('nope')).toBe('—')
+		expect(w.vm.formatWhen('2026-01-01T00:00:00Z')).toBe(
+			new Date('2026-01-01T00:00:00Z').toLocaleString(),
+		)
+		expect(w.vm.formatDuration(null)).toBe('—')
+		expect(w.vm.formatDuration('x')).toBe('—')
+		expect(w.vm.formatDuration(1530)).toBe('1.5s')
+		expect([w.vm.triggerLabel('flow'), w.vm.triggerLabel('cron')]).toEqual([
+			'Flow',
+			'Schedule',
+		])
+		expect(
+			['zero-retention', 'no-training', 'may-train', undefined].map(
+				w.vm.dataUseLabel,
+			),
+		).toEqual([
+			'Keeps nothing it is sent',
+			'Never trains on your data',
+			'May train on your data',
+			'Not declared',
+		])
+		expect(['ok', 'dead_letter', 'running'].map(w.vm.statusTone)).toEqual([
+			'ok',
+			'error',
+			'neutral',
+		])
 	})
 })
