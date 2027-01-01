@@ -222,9 +222,13 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 If a turn requests tools but the selected transport cannot honour them, Hermiq MUST raise a clear error
 before the CLI is spawned. It MUST NOT downgrade the turn to text-only, because a tool-less agent looks
 healthy and simply never calls a tool. Specifically, Hermiq MUST raise when: the governed MCP endpoint is not
-reachable from the runner; the per-run token cannot be minted or the MCP config cannot be written; the agent's
-resolved tool set is **empty** while the turn requires tools; or `--tools ""` / `--strict-mcp-config` is
-absent from the assembled arguments.
+reachable from the runner; the per-run token cannot be minted or the MCP config cannot be written; or `--tools ""` /
+`--strict-mcp-config` is absent from the assembled arguments.
+
+A turn whose agent resolves to **no granted tools** requests none, so it is not a downgrade: it runs
+text-only, with no run token and no MCP config (decided 1 Jan 2027, hermiq#3188). Nothing marks a turn as
+"requiring tools" apart from the tools it carries, so raising on an empty set would refuse every agent
+that was built without tools.
 
 @e2e exclude Backend transport failure modes — covered by PHPUnit (ProviderFactory cli branch)
 
@@ -235,12 +239,13 @@ absent from the assembled arguments.
 - **WHEN** the governed MCP endpoint cannot be reached from the runner
 - **THEN** a `ProviderUnavailableException` (503) naming the cause is raised and no CLI turn is attempted
 
-#### Scenario: an empty resolved tool set raises rather than running text-only
+#### Scenario: an agent with no granted tools runs text-only, without a token or MCP config
+@e2e exclude no screen; covered by tests/Unit/Service/Llm/ProviderFactoryCliFailuresTest.php::testAnAgentWithNoGrantedToolsRunsTextOnlyWithoutMcpConfig and ::testATextOnlyTurnRunsWithoutAnEgressToken (a turn with no functions sends only provider, model, messages and the credential to the runner: no run token, no MCP config) and ::testATextOnlyTurnWithoutATokenServiceRuns (phpunit); the refusal of a turn that DOES carry tools is the scenario above
 
-- **GIVEN** a tool-requiring `cli`-mode turn whose agent resolves to zero granted tools
+- **GIVEN** a `cli`-mode turn whose agent resolves to zero granted tools
 - **WHEN** the turn is dispatched
-- **THEN** it fails with a clear error
-- **AND** no text-only turn is run in its place
+- **THEN** it runs as a text-only turn
+- **AND** the runner receives no run token and no MCP config, so nothing claims tools the agent does not have
 
 #### Scenario: a missing lockdown flag raises
 
