@@ -45,6 +45,8 @@ use Throwable;
  * Form fill endpoints: proposals and availability.
  *
  * @spec openspec/changes/archive/2026-11-24-forms-smart-paste-fill/specs/form-fill/spec.md#requirement-a-signed-in-user-asks-for-proposals-req-ffill-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class FormFillController extends Controller {
 

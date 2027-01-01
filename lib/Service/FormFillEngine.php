@@ -37,6 +37,8 @@ use Throwable;
  * Gate, prompt, model call, checks and log for form fill.
  *
  * @spec openspec/changes/archive/2026-11-24-forms-smart-paste-fill/specs/form-fill/spec.md#requirement-proposals-fit-the-allowed-fields-req-ffill-003
+ *
+ * @psalm-api Reached through FormFillEngineInterface, so psalm sees no caller of its public methods.
  */
 class FormFillEngine implements FormFillEngineInterface {
 

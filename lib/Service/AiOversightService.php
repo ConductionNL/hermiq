@@ -41,6 +41,8 @@ use Psr\Log\LoggerInterface;
  * are the same fact at different times and only one of them can say no.
  *
  * @spec openspec/specs/ai-oversight/spec.md
+ *
+ * @psalm-api Reached through AiOversightServiceInterface, so psalm sees no caller of its public methods.
  */
 class AiOversightService implements AiOversightServiceInterface {
 

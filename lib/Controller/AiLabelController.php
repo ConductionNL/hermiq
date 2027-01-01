@@ -42,6 +42,8 @@ use Throwable;
  * Marks a labelled file as reviewed, and reports the label counts.
  *
  * @spec openspec/specs/nc-native-tools/spec.md#requirement-a-person-can-mark-a-labelled-file-as-reviewed-and-the-oversight-page-counts-the-labels-req-ailbl-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AiLabelController extends Controller {
 	/**

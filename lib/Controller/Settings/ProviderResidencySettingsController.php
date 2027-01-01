@@ -44,6 +44,8 @@ use Throwable;
  * Read and state where each configured provider runs.
  *
  * @spec openspec/specs/ai-feature-governance/spec.md#requirement-a-configured-provider-must-declare-where-it-runs
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ProviderResidencySettingsController extends Controller {
 

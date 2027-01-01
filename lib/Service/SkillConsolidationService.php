@@ -85,6 +85,8 @@ use Throwable;
  *   to stay under the per-method complexity thresholds.
  *
  * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+ *
+ * @psalm-api Reached through SkillConsolidationServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillConsolidationService implements SkillConsolidationServiceInterface {
 

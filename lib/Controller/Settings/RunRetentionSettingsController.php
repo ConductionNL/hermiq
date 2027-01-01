@@ -44,6 +44,8 @@ use Throwable;
  * Read and set the instance retention, and read the last cleanup.
  *
  * @spec openspec/specs/run-audit-log/spec.md#requirement-every-ai-run-must-carry-the-retention-that-applied-when-it-was-written
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RunRetentionSettingsController extends Controller {
 

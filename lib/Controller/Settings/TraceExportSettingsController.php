@@ -40,6 +40,8 @@ use Throwable;
 
 /**
  * Read and set the trace export configuration.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class TraceExportSettingsController extends Controller {
 

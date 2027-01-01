@@ -44,6 +44,8 @@ use RuntimeException;
  * POST /api/ai-features/{slug}/run-on-document.
  *
  * @spec openspec/changes/ai-feature-run-on-a-document/specs/ai-feature-governance/spec.md#requirement-an-app-can-run-an-ai-feature-on-a-document-it-names-and-the-gates-apply-to-that-document
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AiFeatureRunController extends Controller {
 

@@ -70,6 +70,8 @@ use Throwable;
  *   trail — each a distinct single-responsibility collaborator.
  *
  * @spec openspec/specs/conversational-intake/spec.md
+ *
+ * @psalm-api Reached through IntakeServiceInterface, so psalm sees no caller of its public methods.
  */
 class IntakeService implements IntakeServiceInterface {
 

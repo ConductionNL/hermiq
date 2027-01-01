@@ -48,6 +48,8 @@ use Throwable;
  * Gate-then-execute translation of ad-hoc text via the configured LLM provider.
  *
  * @spec openspec/specs/message-translation/spec.md
+ *
+ * @psalm-api Reached through MessageTranslationEngineInterface, so psalm sees no caller of its public methods.
  */
 class MessageTranslationEngine implements MessageTranslationEngineInterface {
 

@@ -17,19 +17,25 @@ const test = require('node:test')
 
 const ROOT = path.join(__dirname, '..')
 const config = fs.readFileSync(path.join(ROOT, 'playwright.config.ts'), 'utf8')
-const specs = fs.readdirSync(path.join(ROOT, 'tests', 'e2e')).filter((file) => file.endsWith('.spec.ts'))
+const specs = fs
+	.readdirSync(path.join(ROOT, 'tests', 'e2e'))
+	.filter((file) => file.endsWith('.spec.ts'))
 
 /**
  * @param {string} file A spec file name under tests/e2e.
  * @return {boolean} Whether the file asserts something (an `expect(` call).
  */
 function asserts(file) {
-	return /\bexpect\(/.test(fs.readFileSync(path.join(ROOT, 'tests', 'e2e', file), 'utf8'))
+	return /\bexpect\(/.test(
+		fs.readFileSync(path.join(ROOT, 'tests', 'e2e', file), 'utf8'),
+	)
 }
 
 test('the default project is named chromium and only skips the documentation screenshots', () => {
 	assert.match(config, /name:\s*'chromium'/)
-	const ignore = config.slice(config.indexOf("name: 'chromium'")).match(/testIgnore:\s*\[([^\]]*)\]/)
+	const ignore = config
+		.slice(config.indexOf("name: 'chromium'"))
+		.match(/testIgnore:\s*\[([^\]]*)\]/)
 	assert.ok(ignore, 'the chromium project declares a testIgnore list')
 	assert.deepEqual(ignore[1].match(/'[^']+'/g), ["'**/docs-screenshots.spec.ts'"])
 })

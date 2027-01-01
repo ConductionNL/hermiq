@@ -44,6 +44,8 @@ use OCP\IUserSession;
  * Runs an agent by hand for a user who may use it.
  *
  * @spec openspec/changes/archive/2026-11-24-scheduling-overview-and-start-choice/specs/agent-schedule/spec.md#requirement-an-agents-page-offers-one-choice-of-how-it-starts-req-sched-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ManualRunController extends Controller {
 

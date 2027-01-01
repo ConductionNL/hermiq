@@ -145,25 +145,57 @@ class RouteNameUniquenessTest extends TestCase {
 	/**
 	 * Every /api/ route also answers under /api/v1/ (the OpenAPI server URL),
 	 * with the same controller method, verb, requirements and defaults, except
-	 * the deprecated 'legacy' aliases; and the SPA catch-all stays last, so it
-	 * cannot answer a versioned path first.
+	 * the deprecated 'legacy' aliases and the standard protocol paths, which keep
+	 * one path. The copies come first, as one block, and the SPA catch-all stays
+	 * last, so neither it nor any other route can answer a versioned path first.
 	 *
 	 * @return void
 	 */
 	public function testEveryApiRouteAnswersUnderTheVersionedBase(): void {
 		$entries = $this->routeFile()['routes'];
 
-		$plain     = [];
-		$versioned = [];
-		foreach ($entries as $entry) {
+		$plain      = [];
+		$versioned  = [];
+		$lastAlias  = -1;
+		$firstOther = null;
+		foreach (array_values($entries) as $index => $entry) {
 			$key = ($entry['verb'] ?? 'GET').' '.$entry['url'];
 			if (str_starts_with($entry['url'], '/api/v1/') === true && str_ends_with(($entry['postfix'] ?? ''), 'V1') === true) {
 				$versioned[$key] = $entry;
-			} else if (str_starts_with($entry['url'], '/api/') === true && ($entry['postfix'] ?? '') !== 'legacy') {
+				$lastAlias       = $index;
+				continue;
+			}
+
+			$firstOther = ($firstOther ?? $index);
+			if (str_starts_with($entry['url'], '/api/') === true && ($entry['postfix'] ?? '') !== 'legacy') {
 				$plain[$key] = $entry;
 			}
 		}
 
+		$this->assertSame($lastAlias + 1, $firstOther, 'the /api/v1/ copies are one block before every declared route');
+
+		$unversioned = [];
+		foreach (array_keys($plain) as $key) {
+			[$verb, $url] = explode(' ', $key, 2);
+			if (isset($versioned[$verb.' /api/v1/'.substr($url, 5)]) === false) {
+				$unversioned[] = $key;
+				unset($plain[$key]);
+			}
+		}
+
+		sort($unversioned);
+		$this->assertSame(
+			[
+				'GET /api/health',
+				'GET /api/mcp/run',
+				'GET /api/metrics',
+				'POST /api/agents/{id}/webhook',
+				'POST /api/chat/stream',
+				'POST /api/mcp/run',
+			],
+			$unversioned,
+			'only the standard protocol paths keep a single path'
+		);
 		$this->assertNotEmpty($plain);
 		$this->assertCount(count($plain), $versioned);
 		foreach ($plain as $key => $entry) {

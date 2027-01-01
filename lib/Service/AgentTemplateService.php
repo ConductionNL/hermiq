@@ -55,6 +55,8 @@ use OCA\OpenRegister\Service\ObjectService;
  * documented coordinator-service pattern) — no individual method is itself complex.
  *
  * @spec openspec/changes/archive/2026-07-13-agent-template-gallery/tasks.md#task-3-agenttemplateservice-export-import-quarantine-approve
+ *
+ * @psalm-api Reached through AgentTemplateServiceInterface, so psalm sees no caller of its public methods.
  */
 class AgentTemplateService implements AgentTemplateServiceInterface {
 	use SanitizesForSaveTrait;

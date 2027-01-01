@@ -65,6 +65,8 @@ use Throwable;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects) One injected collaborator per seam
  *   (object service, agent mapper, eval-run service, seed custody, user session,
  *   logger) plus the OpenRegister entity and HTTP response types the guard uses.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class EvalRunController extends Controller {
 

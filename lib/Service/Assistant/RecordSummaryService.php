@@ -63,6 +63,8 @@ use Throwable;
  * feature gate, the agent choice, the prompt library and the model call: each
  * is one collaborator, and splitting them would only move the joins elsewhere.
  * @SuppressWarnings(PHPMD.LongVariable) `$guardrailPolicyService` is named after its class.
+ *
+ * @psalm-api Reached through RecordSummaryServiceInterface, so psalm sees no caller of its public methods.
  */
 class RecordSummaryService implements RecordSummaryServiceInterface {
 

@@ -110,35 +110,14 @@ class TranslatedAudioFiles {
 	public function save(string $uid, string $bytes, string $sourceLanguage, string $targetLanguage): File {
 		$folder = UserFolders::open(folder: $this->rootFolder->getUserFolder($uid), path: self::FOLDER);
 
-		$name = $folder->getNonExistingName($this->fileName(sourceLanguage: $sourceLanguage, targetLanguage: $targetLanguage));
-		return $folder->newFile($name, $bytes);
-	}//end save()
-
-	/**
-	 * The file name: the source and the target language and the time, e.g. `ar-to-nl-2026-11-13-101500.wav`.
-	 *
-	 * @param string $sourceLanguage The source language, or '' when unknown.
-	 * @param string $targetLanguage The target language.
-	 *
-	 * @return string The name.
-	 */
-	private function fileName(string $sourceLanguage, string $targetLanguage): string {
-		$source = $this->slug(value: $sourceLanguage);
+		// `<source>-to-<target>-<UTC time>.wav`, each language kept to letters, digits and dashes.
+		$source = (string)preg_replace('/[^A-Za-z0-9\-]/', '', $sourceLanguage);
 		if ($source === '') {
 			$source = 'recording';
 		}
 
-		return $source . '-to-' . $this->slug(value: $targetLanguage) . '-' . gmdate('Y-m-d-His') . '.wav';
-	}//end fileName()
-
-	/**
-	 * A language code reduced to characters safe in a file name.
-	 *
-	 * @param string $value The code.
-	 *
-	 * @return string The safe code.
-	 */
-	private function slug(string $value): string {
-		return (string)preg_replace('/[^A-Za-z0-9\-]/', '', $value);
-	}//end slug()
+		$target = (string)preg_replace('/[^A-Za-z0-9\-]/', '', $targetLanguage);
+		$name   = $folder->getNonExistingName($source . '-to-' . $target . '-' . gmdate('Y-m-d-His') . '.wav');
+		return $folder->newFile($name, $bytes);
+	}//end save()
 }//end class

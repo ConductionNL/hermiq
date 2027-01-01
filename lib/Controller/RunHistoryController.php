@@ -52,6 +52,8 @@ use Throwable;
  *
  * @spec openspec/changes/archive/2026-09-06-run-audit-log/tasks.md#3-run-history-read-surface
  * @spec openspec/changes/archive/2026-07-12-run-trace-observability/tasks.md#task-5-runhistorycontrollertrace-route
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RunHistoryController extends Controller {
 

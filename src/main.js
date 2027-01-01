@@ -93,7 +93,7 @@ registerEnglishFallback(register, 'hermiq', enTranslations.translations)
  */
 function tryLoadTranslations() {
 	try {
-		const result = loadTranslations('hermiq', () => {})
+		const result = loadTranslations('hermiq')
 		if (result && typeof result.then === 'function') {
 			result.then(
 				() => {},

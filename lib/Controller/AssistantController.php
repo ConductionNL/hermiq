@@ -42,6 +42,8 @@ use Psr\Log\LoggerInterface;
  * AssistantController handles the case-assistant-surface conversational endpoint.
  *
  * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/tasks.md#task-2-1
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AssistantController extends Controller {
 	/**

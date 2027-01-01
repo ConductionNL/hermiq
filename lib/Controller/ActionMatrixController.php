@@ -42,6 +42,8 @@ use OCP\IRequest;
  * Lists and changes the groups allowed per governance action.
  *
  * @spec openspec/specs/action-authorization/spec.md#requirement-the-matrix-endpoints-are-administrator-only-and-validate-what-they-store-req-actmx-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ActionMatrixController extends Controller {
 	/**

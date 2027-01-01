@@ -53,29 +53,23 @@ final class CitationCheck {
 	 * @spec openspec/specs/deep-research/spec.md#requirement-the-report-is-saved-in-the-users-files-and-marked-as-agent-authored-req-research-004
 	 */
 	public function countsLine(int $sources): string {
+		$sourceNoun   = 'sources';
+		$citationNoun = 'citations';
+		if ($sources === 1) {
+			$sourceNoun = 'source';
+		}
+
+		if ($this->checked === 1) {
+			$citationNoun = 'citation';
+		}
+
 		return sprintf(
 			'%d %s, %d %s checked, %d unverified',
 			$sources,
-			self::noun(count: $sources, singular: 'source'),
+			$sourceNoun,
 			$this->checked,
-			self::noun(count: $this->checked, singular: 'citation'),
+			$citationNoun,
 			$this->failed
 		);
 	}//end countsLine()
-
-	/**
-	 * A noun in the singular for one, else with an s.
-	 *
-	 * @param int    $count    The count.
-	 * @param string $singular The singular noun.
-	 *
-	 * @return string The noun.
-	 */
-	private static function noun(int $count, string $singular): string {
-		if ($count === 1) {
-			return $singular;
-		}
-
-		return $singular . 's';
-	}//end noun()
 }//end class

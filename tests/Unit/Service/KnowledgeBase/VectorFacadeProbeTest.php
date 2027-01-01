@@ -34,6 +34,7 @@ use RuntimeException;
  */
 #[CoversClass(VectorFacadeProbe::class)]
 #[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Engine\VectorFacadeLocator::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\AppInfo\OpenRegisterAutoloader::class)]
 class VectorFacadeProbeTest extends TestCase {
 
 	/**
