@@ -11,13 +11,13 @@
 ## Where the widget and the page differ
 
 - The widget compares **fields** of two answers. The page also lines up the **tool steps** of the two runs and marks each row `same`, `only-left`, `only-right` or `different-outcome`. That alignment is computed on the server in `RunCompareService`, and the widget's per-item list comparison does not give the same marks.
-- The widget loads each side from its own endpoint. `GET /api/runs/compare` answers both sides in one body, with the comparison. A per-side read needs a single-run endpoint with the same visibility rule as `compare` (`RunCompareService::visibleRun`: a run the caller may not see, or a dry run, answers 404).
+- The widget loads each side from its own endpoint. `GET /api/runs/compare` answers both sides in one body, with the comparison. A per-side read needs a single-run endpoint (now on this branch) with the same visibility rule as `compare` (`RunCompareService::visibleRun`: a run the caller may not see, or a dry run, answers 404).
 - The summary line and the "these runs are of different agents" note have no widget slot.
 
 ## What changes
 
 - Bump `@conduction/nextcloud-vue` to a release with `CnCompareWidget` (dev.97 or newer).
-- Add `GET /api/runs/{id}` that answers one run through `RunCompareService::visibleRun`, so each side of the widget is an endpoint side and the rights check is the one `compare` has.
+- `GET /api/runs/{id}` (done on this branch) answers one run through `RunCompareService::visibleRun`, so each side of the widget is an endpoint side and the rights check is the one `compare` has.
 - `RunCompare` becomes a `type: "dashboard"` page whose widgets are a `compare` widget over the fields (agent, started, duration, status, trigger, agent version, provider and model) and a table widget over the lined-up steps from `GET /api/runs/compare`. The page keeps the `?left=&right=` address and its back link to `/runs`.
 - `RunCompare.vue`, its styles and its specs go, or the view shrinks to the registered widget that draws the step table if no shared widget does it (decided when the first task lands).
 
