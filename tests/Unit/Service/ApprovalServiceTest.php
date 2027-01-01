@@ -704,6 +704,7 @@ class ApprovalServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/human-approval-gate-enforcement/tasks.md#task-4-3
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-the-reviewer-denies-a-pending-approval
 	 */
 	public function testDenyTransitionsAndDoesNotRun(): void {
 		$approval = $this->approval(['status' => 'pending', 'scheduleId' => 'sched-1', 'reviewer' => 'bob', 'reviewerType' => 'user']);
@@ -734,6 +735,7 @@ class ApprovalServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-denying-an-approval-prevents-the-gated-run
+	 * @spec openspec/specs/human-approval-gate/spec.md#scenario-the-reviewer-denies-a-pending-approval
 	 */
 	public function testDenyStampsTheDecisionAndAuditsItWithTheReason(): void {
 		$approval = $this->approval(['status' => 'pending', 'scheduleId' => 'sched-1', 'reviewer' => 'bob', 'reviewerType' => 'user', 'decidedAt' => null, 'decidedBy' => null]);

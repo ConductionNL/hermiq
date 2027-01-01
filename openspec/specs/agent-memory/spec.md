@@ -207,11 +207,13 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 - **GIVEN** an agent whose memory holds 40 facts and is over its character budget
 - **WHEN** its owner chooses "Consolidate" on the Memory page
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
+- @e2e exclude covered in part by MemoryServiceTest::testConsolidatingAFortyFactMemoryLeavesFewerFactsWithinBudget (phpunit): 40 facts over budget, a consolidated set of five leaves fewer facts within the budget and clears the nudge; the Consolidate button on the Memory page needs a browser
 
 #### Scenario: Someone else cannot consolidate
 
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
+- @e2e exclude covered by MemoryControllerTest::testConsolidateIsRefusedForANonOwner (phpunit): a non-owner gets 404 and the service is never reached
 
 ### Requirement: An agent has one shared memory and a memory per project (REQ-PMEM-001)
 
