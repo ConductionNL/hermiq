@@ -27,6 +27,7 @@ Hermiq MUST expose `hermiq.askRemoteAgent` with reach `external`, `destructiveHi
 - GIVEN an organisation whose guardrail policy classifies `hermiq.askRemoteAgent` as `confirm`
 - WHEN an agent asks "KvK-assistent" for the details of KvK-nummer 12345678
 - THEN an approval is created, and the task is sent only after a reviewer approves it
+- @e2e exclude needs a remote agent behind integriq and a reviewer session; the approval half is covered by tests/Unit/Service/Engine/FacadeToolInvokerRemoteAgentApprovalTest.php::testAConfirmClassifiedTaskWaitsForAnApproval (phpunit): a confirm classification of hermiq.askRemoteAgent returns approval_required with the approval id and sends nothing, while testAnUnclassifiedTaskIsSentAtOnce shows the same call goes out without the classification
 
 ### Requirement: A remote task travels through integriq and may finish later (REQ-A2A-003)
 
