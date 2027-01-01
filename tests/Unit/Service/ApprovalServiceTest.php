@@ -122,9 +122,11 @@ class ApprovalServiceTest extends TestCase {
 	/**
 	 * Build an ApprovalService with the current mocks.
 	 *
+	 * @param AuditTrailMapper|null $audit The audit write path, a mock when null.
+	 *
 	 * @return ApprovalService
 	 */
-	private function service(): ApprovalService {
+	private function service(?AuditTrailMapper $audit = null): ApprovalService {
 		$userSession = $this->createMock(IUserSession::class);
 		$userManager = $this->createMock(IUserManager::class);
 		$userManager->method('get')->willReturn($this->createMock(IUser::class));
@@ -135,7 +137,7 @@ class ApprovalServiceTest extends TestCase {
 			$userManager,
 			$this->groupManager,
 			$this->deliveryService,
-			$this->createMock(AuditTrailMapper::class),
+			($audit ?? $this->createMock(AuditTrailMapper::class)),
 			new RedactionService($this->createMock(IConfig::class)),
 			$this->container,
 			$this->createMock(LoggerInterface::class),
@@ -544,6 +546,48 @@ class ApprovalServiceTest extends TestCase {
 	}//end testApproveTransitionsAndRunsBypassed()
 
 	/**
+	 * Scenario "The reviewer approves a pending approval": the Approval carries
+	 * decidedAt and decidedBy, and one approve entry is written to the audit trail.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-approving-an-approval-executes-the-gated-run
+	 */
+	public function testApproveStampsTheDecisionAndAuditsIt(): void {
+		$approval = $this->approval(['status' => 'pending', 'scheduleId' => 'sched-1', 'reviewer' => 'bob', 'reviewerType' => 'user', 'decidedAt' => null, 'decidedBy' => null]);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+		$this->objectService->method('find')->willReturn($this->schedule(['agentId' => 'agent-1']));
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$this->container->method('get')->willReturn($scheduleService);
+
+		$events = [];
+		$audit  = $this->createMock(AuditTrailMapper::class);
+		$audit->method('recordObjectEvent')->willReturnCallback(
+			function ($event) use (&$events) {
+				$events[] = $event;
+				return new \OCA\OpenRegister\Db\AuditTrail();
+			}
+		);
+
+		$this->service($audit)->approve($approval, 'bob');
+
+		$this->assertSame('bob', $saved[0]['decidedBy']);
+		$this->assertNotSame('', (string)$saved[0]['decidedAt'], 'The decision moment must be stamped.');
+		$this->assertNotFalse(strtotime((string)$saved[0]['decidedAt']), 'decidedAt must be a date.');
+		$this->assertCount(1, $events, 'Exactly one decision entry is audited.');
+		$this->assertSame('approve', $events[0]->action);
+		$this->assertSame('approved', $events[0]->context['status']);
+		$this->assertSame('appr-1', $events[0]->object->getUuid());
+	}//end testApproveStampsTheDecisionAndAuditsIt()
+
+	/**
 	 * approve on a non-pending Approval is a no-op: no run.
 	 *
 	 * @return void
@@ -569,6 +613,7 @@ class ApprovalServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/flow-agent-listener/tasks.md#task-3-3
+	 * @spec openspec/specs/flow-agent-listener/spec.md#scenario-approving-a-flow-sourced-approval-resumes-the-run
 	 */
 	public function testApproveFlowSourceTypeRunsFlowAgentRunServiceBypassed(): void {
 		$flowContext = ['subjectUuid' => 'obj-1', 'subjectRegister' => '1', 'subjectSchema' => '10', 'agent' => 'agent-uuid-1'];
@@ -681,6 +726,45 @@ class ApprovalServiceTest extends TestCase {
 		$this->assertSame('not safe right now', $saved[0]['reason']);
 
 	}//end testDenyTransitionsAndDoesNotRun()
+
+	/**
+	 * Scenario "The reviewer denies a pending approval": decidedAt, decidedBy and
+	 * the reason are set, and one deny entry carrying the reason is audited.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-denying-an-approval-prevents-the-gated-run
+	 */
+	public function testDenyStampsTheDecisionAndAuditsItWithTheReason(): void {
+		$approval = $this->approval(['status' => 'pending', 'scheduleId' => 'sched-1', 'reviewer' => 'bob', 'reviewerType' => 'user', 'decidedAt' => null, 'decidedBy' => null]);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$events = [];
+		$audit  = $this->createMock(AuditTrailMapper::class);
+		$audit->method('recordObjectEvent')->willReturnCallback(
+			function ($event) use (&$events) {
+				$events[] = $event;
+				return new \OCA\OpenRegister\Db\AuditTrail();
+			}
+		);
+
+		$this->service($audit)->deny($approval, 'bob', 'not safe right now');
+
+		$this->assertSame('bob', $saved[0]['decidedBy']);
+		$this->assertNotFalse(strtotime((string)$saved[0]['decidedAt']), 'decidedAt must be a date.');
+		$this->assertSame('not safe right now', $saved[0]['reason']);
+		$this->assertCount(1, $events, 'Exactly one decision entry is audited.');
+		$this->assertSame('deny', $events[0]->action);
+		$this->assertSame('denied', $events[0]->context['status']);
+		$this->assertSame('not safe right now', $events[0]->context['reason']);
+	}//end testDenyStampsTheDecisionAndAuditsItWithTheReason()
 
 	/**
 	 * listForOrganisation() returns every Approval the tenant-scoped read yields

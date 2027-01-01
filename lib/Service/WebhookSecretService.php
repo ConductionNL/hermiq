@@ -66,6 +66,8 @@ use Throwable;
  * Creates, rotates, revokes, patches, and verifies per-agent webhook secrets.
  *
  * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-1-agentwebhook-schema-secret-lifecycle-service
+ *
+ * @psalm-api Reached through WebhookSecretServiceInterface, so psalm sees no caller of its public methods.
  */
 class WebhookSecretService implements WebhookSecretServiceInterface {
 

@@ -61,6 +61,8 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 	 */
 	private const REAL_CLASSES = [
 		'OCA\\OpenRegister\\Service\\PropertyRbacHandler',
+		'OCA\\OpenRegister\\Service\\PropertyRbacPortMethods',
+		'OCA\\OpenRegister\\Service\\PropertyRbacWriteOnlyMethods',
 		'OCA\\OpenRegister\\Service\\PropertyRbacCaller',
 		'OCA\\OpenRegister\\Service\\PropertyRbacRules',
 		'OCA\\OpenRegister\\Service\\PropertyAccessRequest',
@@ -148,19 +150,19 @@ class ToolAccessRequestPropertyRulesTest extends TestCase {
 	 * @return array<int, string>
 	 */
 	private function refused(array $incoming, bool $isAdmin = false, bool $isCreate = false): array {
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('getUserGroupIds')->willReturn($isAdmin === true ? ['admin'] : ['staff']);
-		$stateRules = $this->createMock(originalClassName: StateFieldRuleResolver::class);
+		$stateRules = $this->createMock(type: StateFieldRuleResolver::class);
 		$stateRules->method('resolve')->willReturn(new StateFieldRules());
 
 		$handler = new PropertyRbacHandler(
 			caller: new PropertyRbacCaller(userSession: $session, groupManager: $groups),
 			rules: new PropertyRbacRules(
-				conditionMatcher: $this->createMock(originalClassName: ConditionMatcher::class),
+				conditionMatcher: $this->createMock(type: ConditionMatcher::class),
 				stateFieldRules: $stateRules
 			),
 			logger: new NullLogger()

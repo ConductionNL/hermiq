@@ -27,11 +27,13 @@ use OCP\AppFramework\Http\Attribute\PublicPage;
 use OCP\AppFramework\Http\Response;
 use OCP\IRequest;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use ReflectionProperty;
 
 #[CoversClass(\OCA\Hermiq\Controller\McpRunStreamController::class)]
+#[UsesClass(\OCA\Hermiq\Middleware\Support\ApiPathAliases::class)]
 final class McpRunStreamControllerTest extends TestCase {
 
 	/**

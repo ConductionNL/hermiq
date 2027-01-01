@@ -130,6 +130,8 @@ use Throwable;
  *   ensure/find/decide entry points consumed by distinct callers.
  *
  * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#1-approvalservice-create-pending-apply-decision
+ *
+ * @psalm-api Reached through ApprovalServiceInterface, so psalm sees no caller of its public methods.
  */
 class ApprovalService implements ApprovalServiceInterface {
 
@@ -466,7 +468,7 @@ class ApprovalService implements ApprovalServiceInterface {
 	 * `confirm`-classified tool call attempted mid-run (agent-guardrails, EU AI
 	 * Act Art. 14). Mirrors `ensurePendingApprovalForToolInvocation()`'s
 	 * idempotent-ensure shape, but keyed by `correlationId` (a hash of
-	 * agentId+toolId+arguments — see `FacadeToolInvoker::toolCallCorrelationId()`)
+	 * agentId+toolId+arguments — see `ToolCall::correlationId()`)
 	 * rather than the bare (agentId, toolId) pair, since a `confirm` Approval is
 	 * scoped to one specific set of arguments, not the tool as a whole (design.md
 	 * Decision 4) — distinct from `ensurePendingApprovalForToolInvocation()`'s

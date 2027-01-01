@@ -42,6 +42,7 @@ use OCP\IAppConfig;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -53,8 +54,9 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 /**
  * Tests for MigrateConversationsToSessions::run().
  */
+#[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceColumns::class)]
 #[CoversClass(\OCA\Hermiq\Repair\MigrateConversationsToSessions::class)]
-#[UsesClass(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
+#[UsesTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]

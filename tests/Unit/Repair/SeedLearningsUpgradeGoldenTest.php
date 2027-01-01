@@ -152,7 +152,7 @@ class SeedLearningsUpgradeGoldenTest extends TestCase {
 			static fn ($parameter): string => $parameter->getName(),
 			LegacyObjectArgs::parameters(ObjectService::class, 'saveObject')
 		);
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function (...$args) use (&$saved, $names): ObjectEntity {
 				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
@@ -175,7 +175,7 @@ class SeedLearningsUpgradeGoldenTest extends TestCase {
 		);
 
 		$lines = [];
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->method('info')->willReturnCallback(
 			function (string $message) use (&$lines): void {
 				$lines[] = ['info', $message];
@@ -196,7 +196,7 @@ class SeedLearningsUpgradeGoldenTest extends TestCase {
 		}
 
 		$step = new SeedMaturityExampleSkills(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: new NullLogger(),
 			freshness: new SeedFreshnessService()
 		);

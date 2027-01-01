@@ -53,6 +53,8 @@ use OCA\OpenRegister\Service\ObjectService;
  *   individually simple, but the level ladder legitimately sums up.
  *
  * @spec openspec/specs/skill-maturity/spec.md#requirement-skillmaturityservice-computes-l1-l3-mechanically-from-skill-content
+ *
+ * @psalm-api Reached through SkillMaturityServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillMaturityService implements SkillMaturityServiceInterface {
 
@@ -559,18 +561,17 @@ class SkillMaturityService implements SkillMaturityServiceInterface {
 	private function checkL6(array $evidence): array {
 		$learningsEntry = $this->levelEntry(evidence: $evidence, key: 'l6');
 
+		// A count that is not numeric is 0; a numeric string or float is cut to its whole part.
 		$count = 0;
-		if (isset($learningsEntry['learningsCount']) === true && is_numeric($learningsEntry['learningsCount']) === true) {
+		if (is_numeric($learningsEntry['learningsCount'] ?? null) === true) {
 			$count = (int)$learningsEntry['learningsCount'];
 		}
 
-		$hasConsolidated = ($this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
-		$passed = ($count > 0 && $hasConsolidated === true);
+		$passed = ($count > 0 && $this->stringOf(value: ($learningsEntry['lastConsolidatedAt'] ?? '')) !== '');
 
-		$reasons = [];
-		if ($passed === false) {
-			$reasons[] = 'no learnings activity';
-		}
+		// Learnings exist but none were consolidated, or there is no learnings activity.
+		$missing = ['no learnings activity', 'learnings not consolidated'][(int)($count > 0)];
+		$reasons = array_slice([$missing], 0, (int)($passed === false));
 
 		return [
 			'passed' => $passed,

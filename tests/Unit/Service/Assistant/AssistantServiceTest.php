@@ -186,6 +186,8 @@ class AssistantServiceTest extends TestCase {
 	 * A message over the length cap is rejected.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-assistant-surface/spec.md#requirement-input-length-caps
 	 */
 	public function testOversizedMessageIsRejected(): void {
 		$this->responseHandler->expects($this->never())->method('generateResponse');
@@ -254,6 +256,8 @@ class AssistantServiceTest extends TestCase {
 	 * A sessionId owned by another user returns 403 and never calls the LLM.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-assistant-surface/spec.md#requirement-ownership-scoped-session-reuse
 	 */
 	public function testForeignSessionReturns403(): void {
 		$conversation = $this->entity('conv-1', ['userId' => 'bob', 'agentId' => 'agent-1']);
@@ -275,6 +279,8 @@ class AssistantServiceTest extends TestCase {
 	 * A blocked input never reaches the LLM or persists an assistant message.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-assistant-surface/spec.md#requirement-guardrail-and-audit-parity-with-chatsendmessage
 	 */
 	public function testGuardrailBlockedInputNeverCallsLlm(): void {
 		$conversation = $this->entity('conv-1', ['userId' => 'alice', 'agentId' => 'agent-1']);
@@ -438,6 +444,8 @@ class AssistantServiceTest extends TestCase {
 	 * to guarantee no tool execution is possible (design.md Decision 1).
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/case-assistant-surface/spec.md#requirement-no-tool-execution-capability-on-this-surface
 	 */
 	public function testNoneSentinelAgentResolvesZeroToolsRegardlessOfSelection(): void {
 		$facade = $this->createMock(ToolRegistryFacade::class);

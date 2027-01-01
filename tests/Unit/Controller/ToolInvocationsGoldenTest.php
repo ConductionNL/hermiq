@@ -165,7 +165,7 @@ class ToolInvocationsGoldenTest extends TestCase {
 		$mcp = $this->entries(actions: ['mcp.search', 'mcp.create'], objects: ['o1', null, '']);
 		$runs = $this->entries(actions: ['run'], objects: ['s1', 's2', 's9', null]);
 
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnSelf();
 		$objectService->method('setSchema')->willReturnCallback(
 			function (string $schema) use (&$reads, $objectService): ObjectService {
@@ -181,7 +181,7 @@ class ToolInvocationsGoldenTest extends TestCase {
 			}
 		);
 
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			function (mixed ...$args) use (&$reads, $mcp, $runs): array {
 				$filters = ($args[2] ?? $args['filters'] ?? []);
@@ -194,23 +194,23 @@ class ToolInvocationsGoldenTest extends TestCase {
 			}
 		);
 
-		$user = $this->createMock(originalClassName: IUser::class);
+		$user = $this->createMock(type: IUser::class);
 		$user->method('getUID')->willReturn('alice');
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
-		$groups = $this->createMock(originalClassName: IGroupManager::class);
+		$groups = $this->createMock(type: IGroupManager::class);
 		$groups->method('isAdmin')->willReturn(false);
 		$logger = new NullLogger();
 
 		$services = new ToolOversightServices(
 			agents: new ToolOversightAgents(objectService: $objectService, agentAccess: new AgentAccessService(objectService: $objectService, logger: $logger, groupManager: $groups), groupManager: $groups, logger: $logger),
-			catalog: new ToolCatalogView(toolRegistry: $this->createMock(originalClassName: ToolRegistryFacade::class), grantResolver: new ToolGrantResolver(), appConfig: $this->createMock(originalClassName: IAppConfig::class)),
+			catalog: new ToolCatalogView(toolRegistry: $this->createMock(type: ToolRegistryFacade::class), grantResolver: new ToolGrantResolver(), appConfig: $this->createMock(type: IAppConfig::class)),
 			invocations: new ToolInvocationLog(objectService: $objectService, auditTrailMapper: $mapper),
-			grants: new ToolGrantWrites(objectService: $objectService, accessRequests: $this->createMock(originalClassName: ToolAccessRequestService::class)),
+			grants: new ToolGrantWrites(objectService: $objectService, accessRequests: $this->createMock(type: ToolAccessRequestService::class)),
 		);
 
 		return new class(
-			request: $this->createMock(originalClassName: IRequest::class),
+			request: $this->createMock(type: IRequest::class),
 			userSession: $session,
 			logger: $logger,
 			services: $services,

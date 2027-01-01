@@ -92,12 +92,14 @@ class BudgetLimits
      * @param int $used Tokens used in the period.
      *
      * @return array{usage: array<string, mixed>, hard: bool, soft: bool}
+     *
+     * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
      */
     public function tokenUsage(int $used): array
     {
         $tokenPercent = null;
         if ($this->hasTokenLimit() === true) {
-            $tokenPercent = round((($used / $this->tokenLimit) * 100), 1);
+            $tokenPercent = round((((float) ($used / $this->tokenLimit)) * 100.0), 1);
         }
 
         return [
@@ -130,12 +132,14 @@ class BudgetLimits
      * @param float|null $rate       EUR per 1000 tokens, or null when unset.
      *
      * @return array{usage: array<string, mixed>, hard: bool, soft: bool}
+     *
+     * @spec openspec/changes/archive/2026-07-12-cost-guardrails/tasks.md#task-2-budgetservice-status-hard-cap-check-soft-threshold-warn-estimate
      */
     public function eurUsage(int $tokensUsed, ?float $rate): array
     {
         $eurUsed = null;
         if ($rate !== null) {
-            $eurUsed = round((($tokensUsed * $rate) / 1000), 4);
+            $eurUsed = round((((float) $tokensUsed * $rate) / 1000.0), 4);
         }
 
         $eurPercent = $this->eurPercentOf(eurUsed: $eurUsed);
@@ -166,7 +170,7 @@ class BudgetLimits
             return null;
         }
 
-        return round((($eurUsed / $this->eurLimit) * 100), 1);
+        return round((($eurUsed / $this->eurLimit) * 100.0), 1);
 
     }//end eurPercentOf()
 

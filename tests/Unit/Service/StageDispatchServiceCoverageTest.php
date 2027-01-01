@@ -35,6 +35,7 @@ use RuntimeException;
  * A token the broker will not inject is a routing signal, never a fatal error.
  */
 #[CoversClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
 final class StageDispatchServiceCoverageTest extends TestCase {
 
 	/**
@@ -59,7 +60,7 @@ final class StageDispatchServiceCoverageTest extends TestCase {
 	 * @return StageDispatchService
 	 */
 	private function service(mixed $answer, LoggerInterface $logger): StageDispatchService {
-		$broker = $this->createMock(originalClassName: CredentialBrokerService::class);
+		$broker = $this->createMock(type: CredentialBrokerService::class);
 		$method = $broker->method('resolveInjectable')->with('cred-1', BrokerHttpClient::APP_ID, 'alice');
 		if ($answer instanceof \Throwable) {
 			$method->willThrowException($answer);
@@ -67,12 +68,12 @@ final class StageDispatchServiceCoverageTest extends TestCase {
 			$method->willReturn($answer);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->with(BrokerHttpClient::BROKER_CLASS)->willReturn($broker);
 
 		return new StageDispatchService(
 			logger: $logger,
-			runTokenService: $this->createMock(originalClassName: RunTokenService::class),
+			runTokenService: $this->createMock(type: RunTokenService::class),
 			container: $container
 		);
 	}//end service()
@@ -83,7 +84,7 @@ final class StageDispatchServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnInjectableTokenIsReturned(): void {
-		$service = $this->service(answer: 'ghp_x', logger: $this->createMock(originalClassName: LoggerInterface::class));
+		$service = $this->service(answer: 'ghp_x', logger: $this->createMock(type: LoggerInterface::class));
 		$this->assertSame('ghp_x', $this->call(service: $service, method: 'resolveForgeToken', args: ['credentialId' => 'cred-1', 'uid' => 'alice']));
 	}//end testAnInjectableTokenIsReturned()
 
@@ -93,7 +94,7 @@ final class StageDispatchServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testABrokerRefusalReadsAsNoToken(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains('would not inject'),
 			$this->callback(static fn (array $c): bool => $c['reason'] === 'Request not permitted' && $c['credentialId'] === 'cred-1')
@@ -109,7 +110,7 @@ final class StageDispatchServiceCoverageTest extends TestCase {
 	 */
 	public function testANonInjectableCredentialReadsAsNoToken(): void {
 		foreach ([null, ''] as $answer) {
-			$logger = $this->createMock(originalClassName: LoggerInterface::class);
+			$logger = $this->createMock(type: LoggerInterface::class);
 			$logger->expects($this->once())->method('debug');
 			$logger->expects($this->never())->method('warning');
 			$service = $this->service(answer: $answer, logger: $logger);
@@ -123,14 +124,14 @@ final class StageDispatchServiceCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testNoContainerFailsTheArchiveFetchSoftly(): void {
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->expects($this->once())->method('warning')->with(
 			$this->stringContains('could not be fetched'),
 			$this->callback(static fn (array $c): bool => str_contains($c['reason'], 'without a container'))
 		);
 		$service = new StageDispatchService(
 			logger: $logger,
-			runTokenService: $this->createMock(originalClassName: RunTokenService::class)
+			runTokenService: $this->createMock(type: RunTokenService::class)
 		);
 
 		$this->assertNull(

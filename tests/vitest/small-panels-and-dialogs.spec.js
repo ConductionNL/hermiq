@@ -244,6 +244,47 @@ describe('SkillLearnings', () => {
 		expect(w.vm.renderMarkdown(null)).toBe('')
 	})
 
+	it('renders the promoted sections, the candidate count and the last activity, with nothing to edit', async () => {
+		skillStore.fetchObject.mockResolvedValueOnce({
+			files: [
+				{
+					name: 'learnings.md',
+					content:
+						'## Patterns That Work\n\n- Check the TED deadline in CET\n',
+				},
+			],
+			levelEvidence: {
+				l6: {
+					candidateCount: 2,
+					learningsCount: 1,
+					lastCaptureAt: '2026-01-02T10:00:00Z',
+				},
+			},
+		})
+		const w = await mountIt(SkillLearnings)
+		const content = w.find('.skill-learnings__content')
+		expect(content.find('h2').text()).toBe('Patterns That Work')
+		expect(content.text()).toContain('Check the TED deadline in CET')
+		const facts = w.find('.skill-learnings__facts').text()
+		const candidates = w
+			.findAll('.skill-learnings__fact')
+			.find((fact) => fact.text().includes('Open candidates'))
+		expect(candidates.find('dd').text()).toBe('2')
+		expect(facts).toContain(new Date('2026-01-02T10:00:00Z').toLocaleString())
+		expect(w.find('.skill-learnings__empty').exists()).toBe(false)
+		expect(w.findAll('button, input, textarea')).toHaveLength(0)
+	})
+
+	it('shows an empty state and no error for a skill without learnings', async () => {
+		skillStore.fetchObject.mockResolvedValueOnce({ files: [] })
+		const w = await mountIt(SkillLearnings)
+		expect(w.find('.skill-learnings__empty').text()).toContain(
+			'No learnings yet',
+		)
+		expect(w.find('.skill-learnings__facts').exists()).toBe(false)
+		expect(w.vm.error).toBeFalsy()
+	})
+
 	it('counts candidates alone as activity, and nothing as none', async () => {
 		skillStore.fetchObject.mockResolvedValueOnce({
 			files: [{ name: 'learning-candidates.md' }],

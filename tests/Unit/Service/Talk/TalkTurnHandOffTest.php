@@ -121,7 +121,7 @@ class TalkTurnHandOffTest extends TestCase {
 			eval('namespace OCP\\TaskProcessing; interface ITriggerableProvider { public function trigger(): void; }');
 		}
 
-		$provider = $this->createMock(originalClassName: self::TRIGGERABLE_PROVIDER);
+		$provider = $this->createMock(type: self::TRIGGERABLE_PROVIDER);
 		$provider->expects($this->once())->method('trigger');
 
 		return $provider;

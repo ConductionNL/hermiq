@@ -43,9 +43,9 @@ namespace OCA\Hermiq\Tests\Unit\Service\Credential {
 	use OCA\Hermiq\Service\Llm\RunTokenRequest;
 	use OCA\Hermiq\Service\Llm\RunTokenService;
 	use OCA\OpenRegister\Db\ObjectEntity;
+	use OCA\OpenRegister\Kernel\Contracts\Value\CredentialMint;
+	use OCA\OpenRegister\Kernel\Contracts\Value\CredentialMintOptions;
 	use OCA\OpenRegister\Service\Credential\CredentialBrokerService;
-	use OCA\OpenRegister\Service\Credential\CredentialMint;
-	use OCA\OpenRegister\Service\Credential\CredentialMintOptions;
 	use OCP\App\IAppManager;
 	use OCP\Http\Client\IResponse;
 	use OCP\ICache;
@@ -63,6 +63,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Credential {
 	 */
 	#[CoversClass(SubscriptionLoginService::class)]
 	#[UsesClass(SubscriptionLoginException::class)]
+	#[UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
 	#[UsesClass(RunTokenRequest::class)]
 	final class SubscriptionLoginServiceTest extends TestCase {
 

@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  * Controller for managing Hermiq application settings.
  *
  * @spec openspec/specs/settings-management/spec.md
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SettingsController extends Controller {
 	/**

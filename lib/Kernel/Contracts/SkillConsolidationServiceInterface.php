@@ -147,4 +147,27 @@ interface SkillConsolidationServiceInterface {
 	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-draft-acceptance-runs-through-the-approval-state-machine-behind-action-authorization
 	 */
 	public function rejectDraftByDecision(string $draftId, string $deciderUid, string $note = '', array $refs = []): void;
+
+	/**
+	 * One full consolidation pass over every skill, the body of the background job.
+	 * One skill's failure never aborts the pass.
+	 *
+	 * @return array<string, int> Summary counts.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 */
+	public function runPass(): array;
+
+	/**
+	 * Parse the driving learnings entries out of `files['learnings.md']`, keyed by
+	 * their dated-entry ref, without the entries a prior rejected draft marked bad.
+	 *
+	 * @param array<string, mixed> $data         The skill payload.
+	 * @param array<int, string>   $excludedRefs Refs marked bad in prior rejected drafts.
+	 *
+	 * @return array<int, array{ref: string, text: string, runs: array<int, string>}> The entries.
+	 *
+	 * @spec openspec/specs/skill-self-improvement/spec.md#requirement-consolidation-proposes-a-draft-version-and-never-edits-the-active-skill
+	 */
+	public function drivingEntries(array $data, array $excludedRefs = []): array;
 }//end interface

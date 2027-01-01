@@ -309,10 +309,12 @@ final class AnthropicCliRunner {
 	 * @return string|null The token, or null/'' when the credential is not inject-only.
 	 *
 	 * @throws ProviderUnavailableException When the broker refuses to resolve it (503).
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerHttpClient::brokerFrom() is the one typed lookup
+	 *                                        of the OpenRegister broker, a class Hermiq cannot import.
 	 */
 	private function brokerToken(string $credentialId, ?string $uid): ?string {
 		try {
-			$broker = $this->serviceContainer()->get(BrokerHttpClient::BROKER_CLASS);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->serviceContainer());
 			return $broker->resolveInjectable($credentialId, BrokerHttpClient::APP_ID, $uid);
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -421,10 +423,17 @@ final class AnthropicCliRunner {
 	/**
 	 * Ask the runner to start the pooled process of a warm-up, with a short timeout.
 	 *
+	 * The request carries no messages, the same token, MCP config and pool key the
+	 * first turn will present, and the warm-only flag.
+	 *
 	 * @param CliTurn $turn  The warm-up.
 	 * @param string  $token The subscription token (credential env only).
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
 	 *
 	 * @spec openspec/changes/warm-start-and-cli-step-visibility/specs/warm-start-and-cli-step-visibility/spec.md#requirement-the-cli-process-is-warmed-before-the-first-question-not-by-it
 	 */
@@ -434,38 +443,21 @@ final class AnthropicCliRunner {
 			self::RUNNER_ROUTE,
 			$turn->uid,
 			'POST',
-			$this->warmupParams(turn: $turn, token: $token),
+			[
+				'provider' => 'anthropic',
+				'model' => $turn->model,
+				'messages' => [],
+				'credentialEnv' => ['CLAUDE_CODE_OAUTH_TOKEN' => $token],
+				'mcpConfig' => $turn->mcpConfig,
+				'runToken' => $turn->runToken,
+				'poolKey' => $turn->poolKey,
+				'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
+				'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
+				'warmOnly' => true,
+			],
 			['timeout' => self::WARM_TIMEOUT_SECONDS]
 		);
 	}//end warm()
-
-	/**
-	 * The runner request of a warm-up: no messages, the same token, MCP config and
-	 * pool key the first turn will present, and the warm-only flag.
-	 *
-	 * @param CliTurn $turn  The warm-up.
-	 * @param string  $token The subscription token.
-	 *
-	 * @return array<string, mixed> The request parameters.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
-	 *   digest shared with the invalidator, so the tag a pooled process is filed under
-	 *   and the tag a grant change reaps can never be computed two ways.
-	 */
-	private function warmupParams(CliTurn $turn, string $token): array {
-		return [
-			'provider' => 'anthropic',
-			'model' => $turn->model,
-			'messages' => [],
-			'credentialEnv' => ['CLAUDE_CODE_OAUTH_TOKEN' => $token],
-			'mcpConfig' => $turn->mcpConfig,
-			'runToken' => $turn->runToken,
-			'poolKey' => $turn->poolKey,
-			'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
-			'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
-			'warmOnly' => true,
-		];
-	}//end warmupParams()
 
 	/**
 	 * The runner request of a turn: the mapped history and subscription token, and the
@@ -475,10 +467,6 @@ final class AnthropicCliRunner {
 	 * @param string  $token The subscription token.
 	 *
 	 * @return array<string, mixed> The request parameters.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
-	 *   digest shared with the invalidator, so the tag a pooled process is filed under
-	 *   and the tag a grant change reaps can never be computed two ways.
 	 */
 	private function dispatchParams(CliTurn $turn, string $token): array {
 		// `credentialEnv`'s key is EXACTLY the one the runner's anthropic adapter allowlists.
@@ -506,6 +494,26 @@ final class AnthropicCliRunner {
 			$params['runToken'] = $turn->runToken;
 		}
 
+		return array_merge($params, $this->poolParams(turn: $turn));
+	}//end dispatchParams()
+
+	/**
+	 * The pool parameters of a turn: its pool key, the agent's tag and the process lifetime;
+	 * none when the turn has no pool key (the cold path).
+	 *
+	 * @param CliTurn $turn The turn.
+	 *
+	 * @return array<string, mixed> The pool parameters.
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
+	 */
+	private function poolParams(CliTurn $turn): array {
+		if ($turn->poolKey === '') {
+			return [];
+		}
+
 		// The pool key is (conversation, agent, user, model), hashed. A stream-json
 		// process REMEMBERS its turns (measured: a second turn recalled a canary with
 		// no history re-sent), so any key wider than one conversation carries one
@@ -513,18 +521,16 @@ final class AnthropicCliRunner {
 		// the cold path, which is always correct and never pooled. The full history
 		// is still sent: the runner writes only what the process has not seen, and
 		// spawns fresh when the history is not a strict extension of it.
-		if ($turn->poolKey !== '') {
-			$params['poolKey'] = $turn->poolKey;
+		return [
+			'poolKey' => $turn->poolKey,
 			// The agent's hashed tag, so a grant change reaps its processes at once (D2).
-			$params['poolAgent'] = CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId);
+			'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
 			// Sent rather than configured separately in the runner, so both sides agree
 			// on the cap. No token follows it: every turn brings its own fresh token,
 			// which the runner's relay presents for that turn only (D0.1 option (a)).
-			$params['poolLifetimeSeconds'] = $this->poolLifetimeSeconds;
-		}
-
-		return $params;
-	}//end dispatchParams()
+			'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
+		];
+	}//end poolParams()
 
 	/**
 	 * Refuse a dispatch the runner did not answer: AppAPI's never-throws error array,

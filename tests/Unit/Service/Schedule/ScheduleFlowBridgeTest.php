@@ -168,9 +168,9 @@ class ScheduleFlowBridgeTest extends TestCase {
 		$this->objectService->method('setSchema')->willReturnSelf();
 		$this->scheduleService = $this->createMock(ScheduleService::class);
 		$this->flowMapper = $this->createMock(FlowMapper::class);
-		$this->onceTimers = $this->createMock(originalClassName: ScheduleOnceTimerSync::class);
-		$this->retryTimers = $this->createMock(originalClassName: ScheduleRetryTimerSync::class);
-		$this->engineNextRuns = $this->createMock(originalClassName: ScheduleEngineNextRunSync::class);
+		$this->onceTimers = $this->createMock(type: ScheduleOnceTimerSync::class);
+		$this->retryTimers = $this->createMock(type: ScheduleRetryTimerSync::class);
+		$this->engineNextRuns = $this->createMock(type: ScheduleEngineNextRunSync::class);
 		$this->versionCalls = [];
 		$this->publishFailure = null;
 		$this->flowVersions = $this->createMock(FlowVersionService::class);
@@ -392,7 +392,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			$other = 'Europe/Amsterdam';
 		}
 
-		$this->config = $this->createMock(originalClassName: IConfig::class);
+		$this->config = $this->createMock(type: IConfig::class);
 		$this->config->method('getUserValue')->willReturn($other);
 		$this->config->method('getSystemValueString')->willReturn('UTC');
 		$this->engineReadsZones = true;
@@ -425,7 +425,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 * @spec openspec/changes/archive/2026-11-29-schedules-onto-engine-triggers/tasks.md#task-2-2
 	 */
 	public function testAZoneDriftRedefinesTheMirror(): void {
-		$this->config = $this->createMock(originalClassName: IConfig::class);
+		$this->config = $this->createMock(type: IConfig::class);
 		$this->config->method('getUserValue')->willReturn('Asia/Tokyo');
 		$this->config->method('getSystemValueString')->willReturn('UTC');
 		$this->engineReadsZones = true;
@@ -1111,7 +1111,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(type: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1159,7 +1159,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(type: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1208,7 +1208,7 @@ class ScheduleFlowBridgeTest extends TestCase {
 			}
 		);
 		$warnings = [];
-		$this->loggerOverride = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->loggerOverride = $this->createMock(type: LoggerInterface::class);
 		$this->loggerOverride->method('warning')->willReturnCallback(
 			static function (string $message) use (&$warnings): void {
 				$warnings[] = $message;
@@ -1393,6 +1393,8 @@ class ScheduleFlowBridgeTest extends TestCase {
 	 * An agent that cannot be read, or that names no actingUser, runs as the owner.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-actinguser-is-unset
 	 */
 	public function testAnUnreadableOrIdentitylessAgentRunsAsTheOwner(): void {
 		$agent = new ObjectEntity();

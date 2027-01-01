@@ -27,6 +27,7 @@ namespace OCA\Hermiq\Tests\Unit\Repair\Support;
 
 use OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,7 +37,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @spec openspec/specs/repair-steps/spec.md
  */
-#[CoversClass(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
+#[CoversTrait(\OCA\Hermiq\Repair\Support\RunsUnderSystemIdentity::class)]
 class RunsUnderSystemIdentityTest extends TestCase {
 	/**
 	 * A repair-step-shaped host exposing the trait's method.
@@ -100,6 +101,8 @@ class RunsUnderSystemIdentityTest extends TestCase {
 	 * A service without runAsSystem() still gets the work run, directly and once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-no-object-service-means-the-work-still-runs
 	 */
 	public function testAServiceWithoutRunAsSystemFallsThrough(): void {
 		$runs = 0;
@@ -114,6 +117,8 @@ class RunsUnderSystemIdentityTest extends TestCase {
 	 * No service at all still gets the work run, directly and once.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/repair-steps/spec.md#scenario-no-object-service-means-the-work-still-runs
 	 */
 	public function testNoServiceFallsThrough(): void {
 		$runs = 0;

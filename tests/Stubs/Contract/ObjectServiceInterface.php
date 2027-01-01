@@ -13,12 +13,12 @@ namespace OCA\OpenRegister\Contract;
 
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\BulkSaveOptions;
-use OCA\OpenRegister\Contract\LockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\LockRequest;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectDeletion;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectPatch;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectValidationVerdict;
-use OCA\OpenRegister\Contract\UnlockRequest;
+use OCA\OpenRegister\Kernel\Contracts\Value\UnlockRequest;
 use OCP\IUser;
 
 /**
@@ -431,9 +431,10 @@ interface ObjectServiceInterface {
 	/**
 	 * Take a lock on an object.
 	 *
-	 * @param LockRequest $request  The object, the process label, the duration in seconds and the flow
-	 *                              run step taking the lock. A run-scoped lock refuses every other caller,
-	 *                              the run's own runAs user included.
+	 * @param LockRequest $request The object, the process label, the duration in seconds, the flow run
+	 *                             step taking the lock and whether it is an advisory (pre-creation)
+	 *                             lock. A run-scoped lock refuses every other caller, the run's own
+	 *                             runAs user included.
 	 *
 	 * @return array The resulting lock state.
 	 */

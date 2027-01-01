@@ -34,6 +34,7 @@ use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Engine\Engine;
 use OCA\Hermiq\Service\Engine\MessageHistoryHandler;
 use OCA\Hermiq\Service\Engine\ResponseGenerationHandler;
+use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\RunTraceCollector;
 use OCA\Hermiq\Service\GuardrailBlockedException;
 use OCA\Hermiq\Service\GuardrailPolicyService;
@@ -544,7 +545,7 @@ class EngineTest extends TestCase {
 	}//end testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt()
 
 	/**
-	 * The uniqueness helper forwards to the conversation handler.
+	 * The title uniqueness helper forwards to the conversation handler.
 	 *
 	 * @return void
 	 *
@@ -769,6 +770,66 @@ class EngineTest extends TestCase {
 		$this->assertTrue($receivedDryRun);
 
 	}//end testProcessMessageThreadsDryRunToResponseHandler()
+
+	/**
+	 * The agent's assembled Context text reaches the response step as the turn's
+	 * preamble, which TurnSystemPrompt places after the prompt and ahead of the RAG block.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-context-system/spec.md#scenario-an-agent-with-an-attached-context-runs-a-turn
+	 */
+	public function testTheAssembledContextIsHandedToTheResponseAsThePreamble(): void {
+		$conversation = $this->entity(uuid: 'conv-1', payload: ['userId' => 'alice']);
+
+		$objectService = $this->createMock(type: ObjectService::class);
+		$objectService->method('setRegister')->willReturnSelf();
+		$objectService->method('setSchema')->willReturnSelf();
+		$objectService->method('find')->willReturn(value: $conversation);
+		$objectService->method('findAll')->willReturn(value: [1, 2, 3]);
+
+		$contextHandler = $this->createMock(type: ContextRetrievalHandler::class);
+		$contextHandler->method('retrieveContext')->willReturn(value: ['text' => 'Doc 1 says yes.', 'sources' => []]);
+
+		$contextAssembler = $this->createMock(type: ContextAssembler::class);
+		$contextAssembler->expects($this->once())->method('assembleForAgent')
+			->with(null, 'alice')
+			->willReturn(value: 'The team handbook, chapter 2.');
+
+		$received = null;
+		$responseHandler = $this->createMock(type: ResponseGenerationHandler::class);
+		$responseHandler->method('generateResponse')->willReturnCallback(
+			callback: function (ResponseTurnRun $run) use (&$received): string {
+				$received = ['preamble' => $run->contextPreamble, 'rag' => $run->context['text'] ?? null];
+				return 'Hi there!';
+			}
+		);
+		$responseHandler->lastUsage = [];
+
+		$conversationHandler = $this->createMock(type: ConversationManagementHandler::class);
+		$historyHandler = $this->createMock(type: MessageHistoryHandler::class);
+		$historyHandler->method('storeMessage')->willReturn(value: $this->entity(uuid: 'msg-1', payload: []));
+		$historyHandler->method('buildTurnHistory')->willReturnCallback(
+			callback: static fn (string $conversationId, ObjectEntity $turn, string $text): array => ['history' => [], 'turnText' => $text]
+		);
+
+		$engine = $this->engine(
+			objectService: $objectService,
+			contextHandler: $contextHandler,
+			responseHandler: $responseHandler,
+			conversationHandler: $conversationHandler,
+			historyHandler: $historyHandler,
+			contextAssembler: $contextAssembler
+		);
+
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Hi'));
+
+		$this->assertSame(
+			expected: ['preamble' => 'The team handbook, chapter 2.', 'rag' => 'Doc 1 says yes.'],
+			actual: $received
+		);
+
+	}//end testTheAssembledContextIsHandedToTheResponseAsThePreamble()
 	/**
 	 * An answer served from the answer cache is stored with the entry that served
 	 * it, so a thumbs down can remove that entry; a model answer is stored without.

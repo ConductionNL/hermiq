@@ -178,6 +178,7 @@ class ToolGrantResolverTest extends TestCase {
 	 *
 	 * @spec openspec/changes/agent-tool-governance-and-disclosure/tasks.md#task-1
 	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-a-hint-less-curated-tool-fails-closed
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testEmptyGrantsResolveToNoToolsAtAll(): void {
 		$resolver = new ToolGrantResolver();
@@ -200,6 +201,8 @@ class ToolGrantResolverTest extends TestCase {
 	 * turned a scoping change into 99 failing agents on this instance alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testAnUnconfiguredAgentIsToollessButNotReportedAsBroken(): void {
 		$resolver = new ToolGrantResolver();
@@ -554,6 +557,8 @@ class ToolGrantResolverTest extends TestCase {
 	 * Grants that named tools but produced none are reported as broken.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testResolvesToNothingFlagsConfiguredGrantsThatMatchedNothing(): void {
 		$resolver = new ToolGrantResolver();

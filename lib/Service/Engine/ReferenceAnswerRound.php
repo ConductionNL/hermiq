@@ -479,6 +479,6 @@ final class ReferenceAnswerRound {
 	 * @return int
 	 */
 	private static function elapsedMs(float $startedAt): int {
-		return max(0, (int)round((microtime(true) - $startedAt) * 1000));
+		return max(0, (int)round((microtime(true) - $startedAt) * 1000.0));
 	}//end elapsedMs()
 }//end class

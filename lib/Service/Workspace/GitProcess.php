@@ -79,7 +79,8 @@ final class GitProcess {
 			fwrite($this->pipes[0], $stdin);
 		}
 
-		fclose($this->pipes[0]);
+		$stdin = $this->pipes[0];
+		fclose($stdin);
 		stream_set_blocking($this->pipes[1], false);
 		stream_set_blocking($this->pipes[2], false);
 	}//end feed()
@@ -143,8 +144,9 @@ final class GitProcess {
 	 * @return void
 	 */
 	private function close(): void {
-		fclose($this->pipes[1]);
-		fclose($this->pipes[2]);
+		[, $stdout, $stderr] = $this->pipes;
+		fclose($stdout);
+		fclose($stderr);
 		proc_close($this->process);
 	}//end close()
 

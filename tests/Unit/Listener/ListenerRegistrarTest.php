@@ -33,6 +33,7 @@ use OCA\Hermiq\Listener\AiOversightRecordedListener;
 use OCA\Hermiq\Listener\FlowOversightRegistrationListener;
 use OCA\Hermiq\Listener\FlowRunTerminalListener;
 use OCA\Hermiq\Listener\ListenerRegistrar;
+use OCA\Hermiq\Listener\LiteracyLessonVersionListener;
 use OCA\Hermiq\Listener\EvalTemplateGuardListener;
 use OCA\Hermiq\Listener\PublicChannelGuardListener;
 use OCA\Hermiq\Listener\RegisterAgentLeafListener;
@@ -118,6 +119,7 @@ class ListenerRegistrarTest extends TestCase {
 				[ObjectUpdatingEvent::class, AgentEnsembleGuardListener::class],
 				[ObjectCreatingEvent::class, AgentModelPolicyGuardListener::class],
 				[ObjectUpdatingEvent::class, AgentModelPolicyGuardListener::class],
+				[ObjectUpdatedEvent::class, LiteracyLessonVersionListener::class],
 				[RegisterFlowNodesEvent::class, HermiqFlowNodeListener::class],
 				[RegisterFlowOversightEvent::class, FlowOversightRegistrationListener::class],
 				[RegisterLeafProvidersEvent::class, RegisterAgentLeafListener::class],

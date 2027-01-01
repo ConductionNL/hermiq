@@ -45,6 +45,8 @@ use Psr\Log\LoggerInterface;
  * POST /api/approvals/verify.
  *
  * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-answers-a-signed-verdict-on-a-toolcall-approval-req-apver-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ApprovalVerifyController extends Controller
 {

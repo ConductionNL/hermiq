@@ -474,6 +474,67 @@ test('the command child does NOT hold the credential when the stage may push', a
 	}
 })
 
+test('the credential is nowhere in the directory the child runs in, and the push still succeeds', async () => {
+	// The environment and the argv are asserted by their own tests. The third
+	// place the scenario names is the working directory: a token written into
+	// `.git/config` as `https://user:token@host` would sit there for the child
+	// to read. The pattern is assembled at run time so the tracked script does
+	// not contain the string it searches for.
+	let dump = ''
+	const f = await fixture((root) => {
+		dump = path.join(root, 'child-tree.txt')
+
+		return (
+			'mkdir -p lib && echo x > lib/A.php\n'
+			+ `{ echo "cwd=$(pwd -P)"; grep -rlF "$(printf '%s%s' 'test-forge-token' '-never-on-argv')" . 2>/dev/null; echo "scan-done"; } > ${dump}`
+		)
+	})
+	try {
+		const { runStage } = loadStage()
+
+		const result = await runStage({
+			repo: f.targetUrl,
+			ref: 'main',
+			command: [BUILDER],
+			forgeToken: PASSWORD,
+			forgeUser: 'x-access-token',
+			timeoutMs: 60000,
+			push: {
+				branch: 'feature/493/tree',
+				issue: 493,
+				scope: ['lib'],
+				allowedRepo: f.targetUrl,
+			},
+		})
+
+		const seen = fs.readFileSync(dump, 'utf8')
+		assert.match(
+			seen,
+			/scan-done/,
+			'the child scanned its whole working directory',
+		)
+		assert.strictEqual(
+			seen
+				.trim()
+				.split('\n')
+				.filter((l) => !l.startsWith('cwd=') && l !== 'scan-done').length,
+			0,
+			'no file in the working directory, .git included, holds the token',
+		)
+		assert.strictEqual(
+			result.push.pushed,
+			true,
+			'the push succeeds without the child holding it',
+		)
+		assert.ok(
+			refExists(f.target, 'refs/heads/feature/493/tree'),
+			'the change is at the remote',
+		)
+	} finally {
+		await f.cleanup()
+	}
+})
+
 test('an injected instruction cannot push: the child has no credential to push WITH', async () => {
 	// The prompt-injection control, stated as an experiment rather than a claim.
 	// The stub builder does exactly what repository content would talk a model

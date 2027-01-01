@@ -43,6 +43,7 @@ use Stringable;
  * @spec openspec/specs/settings-management/spec.md#req-cfg-003-reload-configuration-from-json-file-admin-only
  */
 #[CoversClass(\OCA\Hermiq\Service\SettingsService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\OpenRegisterAppImport::class)]
 class SettingsLoadConfigurationGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/settings-load-configuration.json';
@@ -136,10 +137,10 @@ class SettingsLoadConfigurationGoldenTest extends TestCase {
 			}
 		};
 
-		$appManager = $this->createMock(originalClassName: IAppManager::class);
+		$appManager = $this->createMock(type: IAppManager::class);
 		$appManager->method('isInstalled')->willReturn($outcome !== 'absent');
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($outcome, $importer): object {
 				if ($outcome === 'no-service') {
@@ -152,11 +153,11 @@ class SettingsLoadConfigurationGoldenTest extends TestCase {
 
 		$logger = $this->logger();
 		$service = new SettingsService(
-			appConfig: $this->createMock(originalClassName: IAppConfig::class),
+			appConfig: $this->createMock(type: IAppConfig::class),
 			appManager: $appManager,
 			container: $container,
-			groupManager: $this->createMock(originalClassName: IGroupManager::class),
-			userSession: $this->createMock(originalClassName: IUserSession::class),
+			groupManager: $this->createMock(type: IGroupManager::class),
+			userSession: $this->createMock(type: IUserSession::class),
 			logger: $logger
 		);
 

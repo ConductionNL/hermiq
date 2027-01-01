@@ -65,6 +65,8 @@ use Psr\Log\LoggerInterface;
  * @SuppressWarnings(PHPMD.LongVariable)           `$guardrailPolicyService` is a promoted
  * constructor collaborator named after its class (GuardrailPolicyService) —
  * shortening it would obscure which service is injected.
+ *
+ * @psalm-api Reached through AssistantServiceInterface, so psalm sees no caller of its public methods.
  */
 class AssistantService implements AssistantServiceInterface {
 	use SanitizesForSaveTrait;
@@ -339,7 +341,7 @@ class AssistantService implements AssistantServiceInterface {
 		$responseRun->cnAiContext = $this->cnAiContextFor(context: $context);
 		$reply = $this->responseHandler->generateResponse(run: $responseRun);
 
-		$spans = $this->parseDetectPiiReply(reply: $reply);
+		$spans = (new PiiSpanReply())->parse(reply: $reply);
 
 		return [
 			'spans' => $spans,
@@ -388,93 +390,10 @@ class AssistantService implements AssistantServiceInterface {
 				description: 'Auto-provisioned tool-free structured PII/redaction-span detector for '
 				. 'the ' . $app . ' woo-llm-anonymisation surface. Do not add tools — this Agent is '
 				. 'deliberately locked to zero tool execution.',
-				prompt: $this->detectPiiSystemPrompt()
+				prompt: (new PiiSpanReply())->systemPrompt()
 			)
 		);
 	}//end findOrCreateDetectorAgent()
-
-	/**
-	 * System prompt for the PII-span-detector agent — instructs strict
-	 * JSON-only output so `parseDetectPiiReply()` can parse a structured
-	 * span list instead of prose.
-	 *
-	 * @return string
-	 */
-	private function detectPiiSystemPrompt(): string {
-		return 'You are a precise PII and redaction-span detector for Dutch government Woo '
-			. '(Wet open overheid) document disclosure review. You are given a block of document text. '
-			. 'Identify every span that should be considered for redaction before public disclosure: '
-			. 'persons\' names, BSN (burgerservicenummer), postal addresses, phone numbers, email '
-			. 'addresses, signatures, and medical or financial mentions about an identifiable natural '
-			. 'person. Respond with STRICT JSON ONLY, no prose, no markdown code fence, in exactly this '
-			. 'shape: {"spans":[{"start":<int>,"end":<int>,"category":'
-			. '"<person|bsn|address|contact|signature|medical|financial>","confidence":"<low|medium|high>"}]}. '
-			. '`start`/`end` are character offsets into the EXACT text you were given (0-indexed, `end` '
-			. 'exclusive). Do NOT repeat the matched substring anywhere in your response — offsets and a '
-			. 'category label are sufficient. If nothing should be redacted, respond with {"spans":[]}.';
-	}//end detectPiiSystemPrompt()
-
-	/**
-	 * Parse a `detectPii()` model reply into a validated spans array.
-	 *
-	 * Strips a leading/trailing markdown code fence (models routinely wrap
-	 * JSON in ```json even when instructed not to), then requires the exact
-	 * `{"spans": [...]}` shape — anything else fails loud rather than
-	 * returning a partial/guessed result (design.md Decision 4).
-	 *
-	 * @param string $reply The raw model reply text.
-	 *
-	 * @return array<int, array<string, mixed>> The validated spans.
-	 *
-	 * @throws Exception (code 502) When the reply is not the expected JSON shape.
-	 */
-	private function parseDetectPiiReply(string $reply): array {
-		$cleaned = trim($reply);
-		$cleaned = preg_replace('/^```(?:json)?\s*/i', '', $cleaned) ?? $cleaned;
-		$cleaned = preg_replace('/\s*```$/', '', $cleaned) ?? $cleaned;
-
-		$decoded = json_decode(trim($cleaned), true);
-		if (is_array($decoded) === false || array_key_exists('spans', $decoded) === false
-			|| is_array($decoded['spans']) === false
-		) {
-			throw new Exception('AI response was not valid PII-span JSON', 502);
-		}
-
-		return array_values(array_filter(array_map([$this, 'validSpan'], $decoded['spans'])));
-	}//end parseDetectPiiReply()
-
-	/**
-	 * One PII span of the model reply in its validated shape, or null when it is malformed.
-	 *
-	 * @param mixed $span One entry of the reply's `spans`.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function validSpan(mixed $span): ?array {
-		if (is_array($span) === false || $this->hasSpanShape(span: $span) === false) {
-			return null;
-		}
-
-		return [
-			'start' => $span['start'],
-			'end' => $span['end'],
-			'category' => $span['category'],
-			'confidence' => (string)($span['confidence'] ?? 'medium'),
-		];
-	}//end validSpan()
-
-	/**
-	 * Whether a PII span has integer `start` and `end` and a string `category`.
-	 *
-	 * @param array<mixed> $span The span.
-	 *
-	 * @return bool
-	 */
-	private function hasSpanShape(array $span): bool {
-		$bounds = array_filter([($span['start'] ?? null), ($span['end'] ?? null)], 'is_int');
-
-		return count($bounds) === 2 && is_string($span['category'] ?? null);
-	}//end hasSpanShape()
 
 	/**
 	 * Validate the `message` field.
@@ -637,13 +556,34 @@ class AssistantService implements AssistantServiceInterface {
 	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
 	 */
 	private function provisionAgent(string $app, AgentProvisioning $agent): ObjectEntity {
-		$name = $agent->name;
-		$description = $agent->description;
-		$prompt = $agent->prompt;
 		if ($this->appManager->isEnabledForUser($app) === false) {
 			throw new Exception('context.app is not an installed and enabled app: ' . $app, 400);
 		}
 
+		$existing = $this->existingAgent(name: $agent->name);
+		if ($existing !== null) {
+			return $existing;
+		}
+
+		$this->logger->info(
+			message: '[AssistantService] Provisioning a dedicated tool-free agent',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'app' => $app, 'name' => $agent->name]
+		);
+
+		return $this->createAgent(agent: $agent);
+	}//end provisionAgent()
+
+	/**
+	 * The agent already provisioned under a name, if any (read with `_rbac: false`, see
+	 * provisionAgent()).
+	 *
+	 * @param string $name The agent name.
+	 *
+	 * @return ObjectEntity|null
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function existingAgent(string $name): ?ObjectEntity {
 		$existing = $this->objectService
 			->setRegister(self::REGISTER_SLUG)
 			->setSchema(self::AGENT_SCHEMA)
@@ -655,29 +595,48 @@ class AssistantService implements AssistantServiceInterface {
 			}
 		}
 
-		$this->logger->info(
-			message: '[AssistantService] Provisioning a dedicated tool-free agent',
-			context: ['file' => __FILE__, 'line' => __LINE__, 'app' => $app, 'name' => $name]
-		);
+		return null;
+	}//end existingAgent()
 
+	/**
+	 * Create the private, tool-free agent.
+	 *
+	 * @param AgentProvisioning $agent The name, description and prompt of the agent.
+	 *
+	 * @return ObjectEntity The saved Agent object.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function createAgent(AgentProvisioning $agent): ObjectEntity {
 		return $this->objectService->saveObject(
-			object: $this->sanitizeForSave(
-				data: [
-					'name' => $name,
-					'description' => $description,
-					'prompt' => $prompt,
-					'tools' => [self::NO_TOOLS_SENTINEL],
-					'isPrivate' => true,
-					'active' => true,
-				]
-			),
+			object: $this->sanitizeForSave(data: $this->agentData(agent: $agent)),
 			options: new ObjectSaveOptions(
 				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::AGENT_SCHEMA),
 				actor: new SaveActor(unowned: true)
 			),
 			_rbac: false
 		);
-	}//end provisionAgent()
+	}//end createAgent()
+
+	/**
+	 * The data of the private, tool-free agent.
+	 *
+	 * @param AgentProvisioning $agent The name, description and prompt of the agent.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-case-assistant-surface/design.md#decision-1
+	 */
+	private function agentData(AgentProvisioning $agent): array {
+		return [
+			'name' => $agent->name,
+			'description' => $agent->description,
+			'prompt' => $agent->prompt,
+			'tools' => [self::NO_TOOLS_SENTINEL],
+			'isPrivate' => true,
+			'active' => true,
+		];
+	}//end agentData()
 
 	/**
 	 * Render the caller-supplied `context` into the RAG-shaped grounding text

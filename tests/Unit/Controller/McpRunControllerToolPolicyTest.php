@@ -251,7 +251,7 @@ final class McpRunControllerToolPolicyTest extends TestCase {
 	 * @spec openspec/changes/agent-guardrails/specs/agent-guardrails/spec.md#requirement-a-confirm-classified-tool-call-reuses-the-existing-human-approval-gate
 	 */
 	public function testAConfirmToolAwaitsApprovalOnACliTurn(): void {
-		$facade = $this->createMock(originalClassName: ToolRegistryFacade::class);
+		$facade = $this->createMock(type: ToolRegistryFacade::class);
 		$facade->method('listTools')->willReturn([$this->descriptor()]);
 		$facade->expects($this->never())->method('invokeTool');
 

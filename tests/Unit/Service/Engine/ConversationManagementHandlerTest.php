@@ -26,6 +26,7 @@ namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Service\Engine\ConversationManagementHandler;
 use OCA\Hermiq\Service\Llm\ChatDriver;
+use OCA\Hermiq\Service\Llm\ModelPolicyViolationException;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use OCA\OpenRegister\Db\ObjectEntity;
@@ -132,6 +133,35 @@ class ConversationManagementHandlerTest extends TestCase {
 		$this->assertStringStartsWith('What is the maximum', $title);
 
 	}//end testGenerateTitleFallsBackWhenProviderUnavailable()
+
+	/**
+	 * A title for a conversation of an organisation whose policy rejects the model is
+	 * asked for under that organisation, makes no model call, and falls back to the message.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-conversation-title-generation-does-not-block-the-reply
+	 */
+	public function testAPolicyRefusedModelMakesNoCallAndTheTitleFallsBack(): void {
+		$factory = $this->createMock(ProviderFactory::class);
+		$factory->method('getLlmConfig')->willReturn(['chatProvider' => 'fireworks']);
+		$factory->expects($this->once())
+			->method('createChatDriver')
+			->with($this->anything(), null, null, 'org-uuid-1')
+			->willThrowException(new ModelPolicyViolationException('Model is outside the organisation policy', 422));
+		$factory->expects($this->never())->method('callFireworksChat');
+
+		$handler = new ConversationManagementHandler(
+			$this->createMock(ObjectService::class),
+			$factory,
+			new NullLogger()
+		);
+
+		$title = $handler->generateConversationTitle(firstMessage: 'Tell me about leave policy', organisation: 'org-uuid-1');
+
+		$this->assertSame('Tell me about leave policy', $title);
+
+	}//end testAPolicyRefusedModelMakesNoCallAndTheTitleFallsBack()
 
 	/**
 	 * ensureUniqueTitle appends the next free numeric suffix when the base title

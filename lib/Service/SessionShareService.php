@@ -38,6 +38,7 @@ namespace OCA\Hermiq\Service;
 use DateTime;
 use DateTimeInterface;
 use OCA\Hermiq\Kernel\Contracts\SessionShareServiceInterface;
+use OCA\Hermiq\Service\Chat\SessionsNewestFirst;
 use OCA\Hermiq\Service\SessionShare\SessionShareNotifier;
 use OCA\Hermiq\Service\SessionShare\SessionSharePeople;
 use OCA\Hermiq\Service\SessionShare\SessionShareRecords;
@@ -47,6 +48,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
  * Read-only shares on a session.
  *
  * @spec openspec/changes/archive/2026-11-24-chat-fork-and-share-link/specs/session-sharing/spec.md#requirement-the-owner-shares-a-session-with-named-users-or-groups-req-sshare-001
+ *
+ * @psalm-api Reached through SessionShareServiceInterface, so psalm sees no caller of its public methods.
  */
 class SessionShareService implements SessionShareServiceInterface {
 	/**
@@ -269,13 +272,7 @@ class SessionShareService implements SessionShareServiceInterface {
 			$sessions = array_merge($sessions, $this->sharedUnder(key: $key, uid: $uid));
 		}
 
-		$sessions = array_values($sessions);
-		usort(
-			$sessions,
-			static fn (ObjectEntity $a, ObjectEntity $b): int => ($b->getUpdated()?->getTimestamp() ?? 0) <=> ($a->getUpdated()?->getTimestamp() ?? 0)
-		);
-
-		return $sessions;
+		return (new SessionsNewestFirst())->sort(sessions: $sessions);
 	}//end sharedWith()
 
 	/**

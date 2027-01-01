@@ -35,6 +35,8 @@ use OCA\Hermiq\Service\ToolAccessRequestService;
  * approvals the caller reviews.
  *
  * @spec openspec/changes/archive/2026-11-12-session-about-a-subject/tasks.md
+ *
+ * @psalm-api Reached through SessionPendingApprovalsInterface, so psalm sees no caller of its public methods.
  */
 class SessionPendingApprovals implements SessionPendingApprovalsInterface {
 

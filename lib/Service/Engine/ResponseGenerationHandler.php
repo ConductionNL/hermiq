@@ -510,7 +510,7 @@ class ResponseGenerationHandler {
 			model: $run->progress->driver->model,
 			outcome: 'answered',
 			reason: '',
-			durationMs: (int)round((microtime(true) - $startedAt) * 1000),
+			durationMs: (int)round((microtime(true) - $startedAt) * 1000.0),
 			received: true
 		);
 

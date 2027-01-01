@@ -81,7 +81,7 @@ class HermiqSkillShareableConfigTypeTest extends TestCase {
 	 * @return HermiqSkillShareableConfigType
 	 */
 	private function type(?string $who, array &$calls): HermiqSkillShareableConfigType {
-		$marketplace = $this->createMock(originalClassName: SkillMarketplaceService::class);
+		$marketplace = $this->createMock(type: SkillMarketplaceService::class);
 		$marketplace->method('installFromSource')->willReturnCallback(
 			static function (string $package, string $source, string $createdBy) use (&$calls): ObjectEntity {
 				$calls[] = [$package, $source, $createdBy];
@@ -90,20 +90,20 @@ class HermiqSkillShareableConfigTypeTest extends TestCase {
 				return $saved;
 			}
 		);
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		if ($who === 'throws') {
 			$session->method('getUser')->willThrowException(new RuntimeException(message: 'no session'));
 		} else {
 			$user = null;
 			if ($who !== null) {
-				$user = $this->createMock(originalClassName: IUser::class);
+				$user = $this->createMock(type: IUser::class);
 				$user->method('getUID')->willReturn($who);
 			}
 
 			$session->method('getUser')->willReturn($user);
 		}
 
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static fn (string $id): object => [SkillMarketplaceService::class => $marketplace, IUserSession::class => $session][$id]
 		);

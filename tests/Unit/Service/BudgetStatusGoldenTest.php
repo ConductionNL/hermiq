@@ -166,7 +166,7 @@ class BudgetStatusGoldenTest extends TestCase {
 		$calls = [];
 		$schemaAnswers = $world['schemas'];
 		$schema = '';
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('setRegister')->willReturnCallback(
 			function (string $register) use (&$calls, $objectService): ObjectService {
 				$calls[] = ['setRegister', $register];
@@ -193,7 +193,7 @@ class BudgetStatusGoldenTest extends TestCase {
 		);
 
 		$runs = $world['runs'];
-		$mapper = $this->createMock(originalClassName: AuditTrailMapper::class);
+		$mapper = $this->createMock(type: AuditTrailMapper::class);
 		$mapper->method('findAll')->willReturnCallback(
 			function (mixed ...$args) use (&$calls, $runs): array {
 				$calls[] = ['auditFindAll', $this->passed(class: AuditTrailMapper::class, method: 'findAll', args: $args), count($runs)];
@@ -202,7 +202,7 @@ class BudgetStatusGoldenTest extends TestCase {
 		);
 
 		$rate = $world['rate'];
-		$appConfig = $this->createMock(originalClassName: IAppConfig::class);
+		$appConfig = $this->createMock(type: IAppConfig::class);
 		$appConfig->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default) use (&$calls, $rate): string {
 				$calls[] = ['getValueString', $app, $key, $default];
@@ -215,9 +215,9 @@ class BudgetStatusGoldenTest extends TestCase {
 			objectService: $objectService,
 			auditTrailMapper: $mapper,
 			appConfig: $appConfig,
-			organisationMapper: $this->createMock(originalClassName: OrganisationMapper::class),
-			deliveryService: $this->createMock(originalClassName: DeliveryService::class),
-			analyticsService: $this->createMock(originalClassName: AnalyticsService::class),
+			organisationMapper: $this->createMock(type: OrganisationMapper::class),
+			deliveryService: $this->createMock(type: DeliveryService::class),
+			analyticsService: $this->createMock(type: AnalyticsService::class),
 			logger: $logger
 		);
 

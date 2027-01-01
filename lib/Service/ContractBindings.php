@@ -195,7 +195,7 @@ use OCA\Hermiq\Service\Graph\GraphTools;
 use OCA\Hermiq\Service\Intake\IntakeService;
 use OCA\Hermiq\Service\Intake\IntakeSettings;
 use OCA\Hermiq\Service\Literacy\LiteracyCourse;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
+use OCA\Hermiq\Service\Literacy\EngineFigures;
 use OCA\Hermiq\Service\Literacy\LiteracyRequirement;
 use OCA\Hermiq\Service\Llm\GovernedMcpEndpoint;
 use OCA\Hermiq\Service\Llm\LlmSettingsHandler;
@@ -255,6 +255,150 @@ use OCA\Hermiq\Service\KnowledgeBase\SourceSharingInspector;
 final class ContractBindings {
 
 	/**
+	 * Every contract and the implementation it is aliased to, in registration order.
+	 *
+	 * @var array<class-string, class-string>
+	 */
+	private const ALIASES = [
+		ActingUserScopeInterface::class => ActingUserScope::class,
+		ActionAuthServiceInterface::class => ActionAuthService::class,
+		ActionMatrixInterface::class => ActionMatrix::class,
+		AgentAccessServiceInterface::class => AgentAccessService::class,
+		AgentAvailabilityServiceInterface::class => AgentAvailabilityService::class,
+		AgentCatalogInterface::class => PreferredAgentsFirst::class,
+		AgentContextBuilderInterface::class => AgentContextBuilder::class,
+		AgentDraftServiceInterface::class => AgentDraftService::class,
+		KnowledgeBaseServiceInterface::class => KnowledgeBaseService::class,
+		SourceSharingInspectorInterface::class => SourceSharingInspector::class,
+		AgentGitServiceInterface::class => AgentGitService::class,
+		AgentObjectMatcherInterface::class => AgentObjectMatcher::class,
+		AgentTemplateServiceInterface::class => AgentTemplateService::class,
+		AgentVersionServiceInterface::class => AgentVersionService::class,
+		AiFeatureBindingServiceInterface::class => AiFeatureBindingService::class,
+		AiFeatureServiceInterface::class => AiFeatureService::class,
+		AiOversightAccessInterface::class => AiOversightAccess::class,
+		AiOversightServiceInterface::class => AiOversightService::class,
+		AlgoritmekaderMapperInterface::class => AlgoritmekaderMapper::class,
+		AnalyticsServiceInterface::class => AnalyticsService::class,
+		AppAssistantServiceInterface::class => AppAssistantService::class,
+		AppTemplateOffersInterface::class => AppTemplateOffers::class,
+		ApprovalServiceInterface::class => ApprovalService::class,
+		ApprovalTaskBridgeInterface::class => ApprovalTaskBridge::class,
+		ApprovalVerdictServiceInterface::class => ApprovalVerdictService::class,
+		AssistantPromptLibraryInterface::class => AssistantPromptLibrary::class,
+		AssistantServiceInterface::class => AssistantService::class,
+		AsyncStageDispatchServiceInterface::class => AsyncStageDispatchService::class,
+		AttachmentStoreInterface::class => AttachmentStore::class,
+		BudgetServiceInterface::class => BudgetService::class,
+		ComplianceServiceInterface::class => ComplianceService::class,
+		ComputerUseServiceInterface::class => ComputerUseService::class,
+		ConnectionReporterInterface::class => ConnectionReporter::class,
+		ContextAgentInteractionServiceInterface::class => ContextAgentInteractionService::class,
+		ConversationTitleWriterInterface::class => ConversationTitleWriter::class,
+		TraceExportDeliveryInterface::class => TraceExportDelivery::class,
+		CourseRecommendationEngineInterface::class => CourseRecommendationEngine::class,
+		DelegationServiceInterface::class => DelegationService::class,
+		DemoDataServiceInterface::class => DemoDataService::class,
+		DocumentFeatureRunInterface::class => DocumentFeatureRun::class,
+		EffectiveModelPolicyInterface::class => EffectiveModelPolicy::class,
+		EngineInterface::class => Engine::class,
+		EvalRunServiceInterface::class => EvalRunService::class,
+		FlowAgentRunServiceInterface::class => FlowAgentRunService::class,
+		ForgeEgressPolicyInterface::class => ForgeEgressPolicy::class,
+		GitHubTemplateCatalogServiceInterface::class => FederatedStoreCatalog::class,
+		GitHubTemplatePushServiceInterface::class => FederatedStorePublisher::class,
+		GoalServiceInterface::class => GoalService::class,
+		GovernedMcpEndpointInterface::class => GovernedMcpEndpoint::class,
+		GrantWaiverAuditInterface::class => GrantWaiverAudit::class,
+		GraphExtractionServiceInterface::class => GraphExtractionService::class,
+		GraphToolsInterface::class => GraphTools::class,
+		GuardrailPolicyServiceInterface::class => GuardrailPolicyService::class,
+		ImageGenerationServiceInterface::class => ImageGenerationService::class,
+		InstructionVariablesServiceInterface::class => InstructionVariablesService::class,
+		IntakeServiceInterface::class => IntakeService::class,
+		IntakeSettingsInterface::class => IntakeSettings::class,
+		FormFillEngineInterface::class => FormFillEngine::class,
+		LessonAuthoringEngineInterface::class => LessonAuthoringEngine::class,
+		LiteracyCourseInterface::class => LiteracyCourse::class,
+		LiteracyReportInterface::class => EngineFigures::class,
+		LiteracyRequirementInterface::class => LiteracyRequirement::class,
+		LlmSettingsHandlerInterface::class => LlmSettingsHandler::class,
+		MailReadServiceInterface::class => MailReadService::class,
+		MemoryServiceInterface::class => MemoryService::class,
+		MessageHistoryHandlerInterface::class => MessageHistoryHandler::class,
+		MessageTranslationEngineInterface::class => MessageTranslationEngine::class,
+		ModelCapabilityRegistryInterface::class => ModelCapabilityRegistry::class,
+		NcNativeWriteServiceInterface::class => NcNativeWriteService::class,
+		OrganisationControlServiceInterface::class => OrganisationControlService::class,
+		OrganisationModelPolicyServiceInterface::class => OrganisationModelPolicyService::class,
+		OrganisationOpsServiceInterface::class => OrganisationOpsService::class,
+		OutsideAgentGatewayInterface::class => OutsideAgentGateway::class,
+		OutsideToolSurfaceInterface::class => OutsideToolSurface::class,
+		ProviderDataUseRegistryInterface::class => ProviderDataUseRegistry::class,
+		ProviderFactoryInterface::class => ProviderFactory::class,
+		ProviderResidencyRegistryInterface::class => ProviderResidencyRegistry::class,
+		PublicationGatewayInterface::class => PublicationGateway::class,
+		RecordSummaryServiceInterface::class => RecordSummaryService::class,
+		ReportSimilarityServiceInterface::class => ReportSimilarityService::class,
+		ReportSimilaritySettingsInterface::class => ReportSimilaritySettings::class,
+		RunHistoryServiceInterface::class => RunHistoryService::class,
+		RunRetentionCleanerInterface::class => RunRetentionCleaner::class,
+		RunRetentionPolicyInterface::class => RunRetentionPolicy::class,
+		RunStepBusInterface::class => RunStepBus::class,
+		RunTokenServiceInterface::class => RunTokenService::class,
+		ScheduleFlowBridgeInterface::class => ScheduleFlowBridge::class,
+		ScheduleServiceInterface::class => ScheduleService::class,
+		ScheduleWebhookSecretServiceInterface::class => ScheduleWebhookSecretService::class,
+		SeedCustodyServiceInterface::class => SeedCustodyService::class,
+		SeedFreshnessServiceInterface::class => SeedFreshnessService::class,
+		ServerSideWorkspaceProviderInterface::class => ServerSideWorkspaceProvider::class,
+		SessionParticipantServiceInterface::class => SessionParticipantService::class,
+		SessionShareServiceInterface::class => SessionShareService::class,
+		SessionPendingApprovalsInterface::class => SessionPendingApprovals::class,
+		SettingsServiceInterface::class => SettingsService::class,
+		SkillBundleInstallerInterface::class => SkillBundleInstaller::class,
+		SkillBundleSerializerInterface::class => SkillBundleSerializer::class,
+		SkillConsolidationServiceInterface::class => SkillConsolidationService::class,
+		SkillLearningsCaptureServiceInterface::class => SkillLearningsCaptureService::class,
+		SkillLearningsPromotionServiceInterface::class => SkillLearningsPromotionService::class,
+		SkillMarketplaceServiceInterface::class => SkillMarketplaceService::class,
+		SkillMergeServiceInterface::class => SkillMergeService::class,
+		SkillMaturityServiceInterface::class => SkillMaturityService::class,
+		SkillServiceInterface::class => SkillService::class,
+		SkillVersionServiceInterface::class => SkillVersionService::class,
+		SpeechClientInterface::class => SpeechClient::class,
+		StageDispatchServiceInterface::class => StageDispatchService::class,
+		TalkAgentBindingInterface::class => TalkAgentBinding::class,
+		TalkApprovalBindingInterface::class => TalkApprovalBinding::class,
+		TalkBotInstallerInterface::class => TalkBotInstaller::class,
+		TalkBridgeStatusInterface::class => TalkBridgeStatus::class,
+		TalkMentionMatcherInterface::class => TalkMentionMatcher::class,
+		TalkRoomBindingInterface::class => TalkRoomBinding::class,
+		TalkRoomGroupingInterface::class => TalkRoomGrouping::class,
+		TalkSessionRoomInterface::class => TalkSessionRoom::class,
+		TalkTurnDispatcherInterface::class => TalkTurnDispatcher::class,
+		TalkTurnMirrorInterface::class => TalkTurnMirror::class,
+		TalkTurnServiceInterface::class => TalkTurnService::class,
+		TaskWriteServiceInterface::class => TaskWriteService::class,
+		TalkMessageToolInterface::class => TalkMessageTool::class,
+		ToolAccessRequestServiceInterface::class => ToolAccessRequestService::class,
+		ToolLoopInterface::class => ToolLoop::class,
+		ToolSearchServiceInterface::class => ToolSearchService::class,
+		ValidatedTagSettingsInterface::class => ValidatedTagSettings::class,
+		WebFetchServiceInterface::class => WebFetchService::class,
+		WebResearchEgressGuardInterface::class => WebResearchEgressGuard::class,
+		WebResearchSettingsHandlerInterface::class => WebResearchSettingsHandler::class,
+		WebSearchClientInterface::class => WebSearchClient::class,
+		WebhookAgentRunServiceInterface::class => WebhookAgentRunService::class,
+		WebhookSecretServiceInterface::class => WebhookSecretService::class,
+		BudgetHardCapInterface::class => BudgetService::class,
+		AnswerProvenanceWriterInterface::class => AnswerProvenanceWriter::class,
+		SessionForkServiceInterface::class => SessionForkService::class,
+		AgentArtefactMarkerInterface::class => AgentArtefactMarker::class,
+		AiLabelStatsServiceInterface::class => AiLabelStatsService::class,
+	];
+
+	/**
 	 * Alias every contract to its implementation.
 	 *
 	 * @param IRegistrationContext $context Registration context
@@ -264,141 +408,8 @@ final class ContractBindings {
 	 * @spec openspec/changes/archive/2026-09-06-agent-schedule-dispatcher/tasks.md#task-1-2
 	 */
 	public function register(IRegistrationContext $context): void {
-		$context->registerServiceAlias(ActingUserScopeInterface::class, ActingUserScope::class);
-		$context->registerServiceAlias(ActionAuthServiceInterface::class, ActionAuthService::class);
-		$context->registerServiceAlias(ActionMatrixInterface::class, ActionMatrix::class);
-		$context->registerServiceAlias(AgentAccessServiceInterface::class, AgentAccessService::class);
-		$context->registerServiceAlias(AgentAvailabilityServiceInterface::class, AgentAvailabilityService::class);
-		$context->registerServiceAlias(AgentCatalogInterface::class, PreferredAgentsFirst::class);
-		$context->registerServiceAlias(AgentContextBuilderInterface::class, AgentContextBuilder::class);
-		$context->registerServiceAlias(AgentDraftServiceInterface::class, AgentDraftService::class);
-		$context->registerServiceAlias(KnowledgeBaseServiceInterface::class, KnowledgeBaseService::class);
-		$context->registerServiceAlias(SourceSharingInspectorInterface::class, SourceSharingInspector::class);
-		$context->registerServiceAlias(AgentGitServiceInterface::class, AgentGitService::class);
-		$context->registerServiceAlias(AgentObjectMatcherInterface::class, AgentObjectMatcher::class);
-		$context->registerServiceAlias(AgentTemplateServiceInterface::class, AgentTemplateService::class);
-		$context->registerServiceAlias(AgentVersionServiceInterface::class, AgentVersionService::class);
-		$context->registerServiceAlias(AiFeatureBindingServiceInterface::class, AiFeatureBindingService::class);
-		$context->registerServiceAlias(AiFeatureServiceInterface::class, AiFeatureService::class);
-		$context->registerServiceAlias(AiOversightAccessInterface::class, AiOversightAccess::class);
-		$context->registerServiceAlias(AiOversightServiceInterface::class, AiOversightService::class);
-		$context->registerServiceAlias(AlgoritmekaderMapperInterface::class, AlgoritmekaderMapper::class);
-		$context->registerServiceAlias(AnalyticsServiceInterface::class, AnalyticsService::class);
-		$context->registerServiceAlias(AppAssistantServiceInterface::class, AppAssistantService::class);
-		$context->registerServiceAlias(AppTemplateOffersInterface::class, AppTemplateOffers::class);
-		$context->registerServiceAlias(ApprovalServiceInterface::class, ApprovalService::class);
-		$context->registerServiceAlias(ApprovalTaskBridgeInterface::class, ApprovalTaskBridge::class);
-		$context->registerServiceAlias(ApprovalVerdictServiceInterface::class, ApprovalVerdictService::class);
-		$context->registerServiceAlias(AssistantPromptLibraryInterface::class, AssistantPromptLibrary::class);
-		$context->registerServiceAlias(AssistantServiceInterface::class, AssistantService::class);
-		$context->registerServiceAlias(AsyncStageDispatchServiceInterface::class, AsyncStageDispatchService::class);
-		$context->registerServiceAlias(AttachmentStoreInterface::class, AttachmentStore::class);
-		$context->registerServiceAlias(BudgetServiceInterface::class, BudgetService::class);
-		$context->registerServiceAlias(ComplianceServiceInterface::class, ComplianceService::class);
-		$context->registerServiceAlias(ComputerUseServiceInterface::class, ComputerUseService::class);
-		$context->registerServiceAlias(ConnectionReporterInterface::class, ConnectionReporter::class);
-		$context->registerServiceAlias(ContextAgentInteractionServiceInterface::class, ContextAgentInteractionService::class);
-		$context->registerServiceAlias(ConversationTitleWriterInterface::class, ConversationTitleWriter::class);
-		$context->registerServiceAlias(TraceExportDeliveryInterface::class, TraceExportDelivery::class);
-		$context->registerServiceAlias(CourseRecommendationEngineInterface::class, CourseRecommendationEngine::class);
-		$context->registerServiceAlias(DelegationServiceInterface::class, DelegationService::class);
-		$context->registerServiceAlias(DemoDataServiceInterface::class, DemoDataService::class);
-		$context->registerServiceAlias(DocumentFeatureRunInterface::class, DocumentFeatureRun::class);
-		$context->registerServiceAlias(EffectiveModelPolicyInterface::class, EffectiveModelPolicy::class);
-		$context->registerServiceAlias(EngineInterface::class, Engine::class);
-		$context->registerServiceAlias(EvalRunServiceInterface::class, EvalRunService::class);
-		$context->registerServiceAlias(FlowAgentRunServiceInterface::class, FlowAgentRunService::class);
-		$context->registerServiceAlias(ForgeEgressPolicyInterface::class, ForgeEgressPolicy::class);
-		$context->registerServiceAlias(GitHubTemplateCatalogServiceInterface::class, FederatedStoreCatalog::class);
-		$context->registerServiceAlias(GitHubTemplatePushServiceInterface::class, FederatedStorePublisher::class);
-		$context->registerServiceAlias(GoalServiceInterface::class, GoalService::class);
-		$context->registerServiceAlias(GovernedMcpEndpointInterface::class, GovernedMcpEndpoint::class);
-		$context->registerServiceAlias(GrantWaiverAuditInterface::class, GrantWaiverAudit::class);
-		$context->registerServiceAlias(GraphExtractionServiceInterface::class, GraphExtractionService::class);
-		$context->registerServiceAlias(GraphToolsInterface::class, GraphTools::class);
-		$context->registerServiceAlias(GuardrailPolicyServiceInterface::class, GuardrailPolicyService::class);
-		$context->registerServiceAlias(ImageGenerationServiceInterface::class, ImageGenerationService::class);
-		$context->registerServiceAlias(InstructionVariablesServiceInterface::class, InstructionVariablesService::class);
-		$context->registerServiceAlias(IntakeServiceInterface::class, IntakeService::class);
-		$context->registerServiceAlias(IntakeSettingsInterface::class, IntakeSettings::class);
-		$context->registerServiceAlias(FormFillEngineInterface::class, FormFillEngine::class);
-		$context->registerServiceAlias(LessonAuthoringEngineInterface::class, LessonAuthoringEngine::class);
-		$context->registerServiceAlias(LiteracyCourseInterface::class, LiteracyCourse::class);
-		$context->registerServiceAlias(LiteracyReportInterface::class, LiteracyReport::class);
-		$context->registerServiceAlias(LiteracyRequirementInterface::class, LiteracyRequirement::class);
-		$context->registerServiceAlias(LlmSettingsHandlerInterface::class, LlmSettingsHandler::class);
-		$context->registerServiceAlias(MailReadServiceInterface::class, MailReadService::class);
-		$context->registerServiceAlias(MemoryServiceInterface::class, MemoryService::class);
-		$context->registerServiceAlias(MessageHistoryHandlerInterface::class, MessageHistoryHandler::class);
-		$context->registerServiceAlias(MessageTranslationEngineInterface::class, MessageTranslationEngine::class);
-		$context->registerServiceAlias(ModelCapabilityRegistryInterface::class, ModelCapabilityRegistry::class);
-		$context->registerServiceAlias(NcNativeWriteServiceInterface::class, NcNativeWriteService::class);
-		$context->registerServiceAlias(OrganisationControlServiceInterface::class, OrganisationControlService::class);
-		$context->registerServiceAlias(OrganisationModelPolicyServiceInterface::class, OrganisationModelPolicyService::class);
-		$context->registerServiceAlias(OrganisationOpsServiceInterface::class, OrganisationOpsService::class);
-		$context->registerServiceAlias(OutsideAgentGatewayInterface::class, OutsideAgentGateway::class);
-		$context->registerServiceAlias(OutsideToolSurfaceInterface::class, OutsideToolSurface::class);
-		$context->registerServiceAlias(ProviderDataUseRegistryInterface::class, ProviderDataUseRegistry::class);
-		$context->registerServiceAlias(ProviderFactoryInterface::class, ProviderFactory::class);
-		$context->registerServiceAlias(ProviderResidencyRegistryInterface::class, ProviderResidencyRegistry::class);
-		$context->registerServiceAlias(PublicationGatewayInterface::class, PublicationGateway::class);
-		$context->registerServiceAlias(RecordSummaryServiceInterface::class, RecordSummaryService::class);
-		$context->registerServiceAlias(ReportSimilarityServiceInterface::class, ReportSimilarityService::class);
-		$context->registerServiceAlias(ReportSimilaritySettingsInterface::class, ReportSimilaritySettings::class);
-		$context->registerServiceAlias(RunHistoryServiceInterface::class, RunHistoryService::class);
-		$context->registerServiceAlias(RunRetentionCleanerInterface::class, RunRetentionCleaner::class);
-		$context->registerServiceAlias(RunRetentionPolicyInterface::class, RunRetentionPolicy::class);
-		$context->registerServiceAlias(RunStepBusInterface::class, RunStepBus::class);
-		$context->registerServiceAlias(RunTokenServiceInterface::class, RunTokenService::class);
-		$context->registerServiceAlias(ScheduleFlowBridgeInterface::class, ScheduleFlowBridge::class);
-		$context->registerServiceAlias(ScheduleServiceInterface::class, ScheduleService::class);
-		$context->registerServiceAlias(ScheduleWebhookSecretServiceInterface::class, ScheduleWebhookSecretService::class);
-		$context->registerServiceAlias(SeedCustodyServiceInterface::class, SeedCustodyService::class);
-		$context->registerServiceAlias(SeedFreshnessServiceInterface::class, SeedFreshnessService::class);
-		$context->registerServiceAlias(ServerSideWorkspaceProviderInterface::class, ServerSideWorkspaceProvider::class);
-		$context->registerServiceAlias(SessionParticipantServiceInterface::class, SessionParticipantService::class);
-		$context->registerServiceAlias(SessionShareServiceInterface::class, SessionShareService::class);
-		$context->registerServiceAlias(SessionPendingApprovalsInterface::class, SessionPendingApprovals::class);
-		$context->registerServiceAlias(SettingsServiceInterface::class, SettingsService::class);
-		$context->registerServiceAlias(SkillBundleInstallerInterface::class, SkillBundleInstaller::class);
-		$context->registerServiceAlias(SkillBundleSerializerInterface::class, SkillBundleSerializer::class);
-		$context->registerServiceAlias(SkillConsolidationServiceInterface::class, SkillConsolidationService::class);
-		$context->registerServiceAlias(SkillLearningsCaptureServiceInterface::class, SkillLearningsCaptureService::class);
-		$context->registerServiceAlias(SkillLearningsPromotionServiceInterface::class, SkillLearningsPromotionService::class);
-		$context->registerServiceAlias(SkillMarketplaceServiceInterface::class, SkillMarketplaceService::class);
-		$context->registerServiceAlias(SkillMergeServiceInterface::class, SkillMergeService::class);
-		$context->registerServiceAlias(SkillMaturityServiceInterface::class, SkillMaturityService::class);
-		$context->registerServiceAlias(SkillServiceInterface::class, SkillService::class);
-		$context->registerServiceAlias(SkillVersionServiceInterface::class, SkillVersionService::class);
-		$context->registerServiceAlias(SpeechClientInterface::class, SpeechClient::class);
-		$context->registerServiceAlias(StageDispatchServiceInterface::class, StageDispatchService::class);
-		$context->registerServiceAlias(TalkAgentBindingInterface::class, TalkAgentBinding::class);
-		$context->registerServiceAlias(TalkApprovalBindingInterface::class, TalkApprovalBinding::class);
-		$context->registerServiceAlias(TalkBotInstallerInterface::class, TalkBotInstaller::class);
-		$context->registerServiceAlias(TalkBridgeStatusInterface::class, TalkBridgeStatus::class);
-		$context->registerServiceAlias(TalkMentionMatcherInterface::class, TalkMentionMatcher::class);
-		$context->registerServiceAlias(TalkRoomBindingInterface::class, TalkRoomBinding::class);
-		$context->registerServiceAlias(TalkRoomGroupingInterface::class, TalkRoomGrouping::class);
-		$context->registerServiceAlias(TalkSessionRoomInterface::class, TalkSessionRoom::class);
-		$context->registerServiceAlias(TalkTurnDispatcherInterface::class, TalkTurnDispatcher::class);
-		$context->registerServiceAlias(TalkTurnMirrorInterface::class, TalkTurnMirror::class);
-		$context->registerServiceAlias(TalkTurnServiceInterface::class, TalkTurnService::class);
-		$context->registerServiceAlias(TaskWriteServiceInterface::class, TaskWriteService::class);
-		$context->registerServiceAlias(TalkMessageToolInterface::class, TalkMessageTool::class);
-		$context->registerServiceAlias(ToolAccessRequestServiceInterface::class, ToolAccessRequestService::class);
-		$context->registerServiceAlias(ToolLoopInterface::class, ToolLoop::class);
-		$context->registerServiceAlias(ToolSearchServiceInterface::class, ToolSearchService::class);
-		$context->registerServiceAlias(ValidatedTagSettingsInterface::class, ValidatedTagSettings::class);
-		$context->registerServiceAlias(WebFetchServiceInterface::class, WebFetchService::class);
-		$context->registerServiceAlias(WebResearchEgressGuardInterface::class, WebResearchEgressGuard::class);
-		$context->registerServiceAlias(WebResearchSettingsHandlerInterface::class, WebResearchSettingsHandler::class);
-		$context->registerServiceAlias(WebSearchClientInterface::class, WebSearchClient::class);
-		$context->registerServiceAlias(WebhookAgentRunServiceInterface::class, WebhookAgentRunService::class);
-		$context->registerServiceAlias(WebhookSecretServiceInterface::class, WebhookSecretService::class);
-		$context->registerServiceAlias(BudgetHardCapInterface::class, BudgetService::class);
-		$context->registerServiceAlias(AnswerProvenanceWriterInterface::class, AnswerProvenanceWriter::class);
-		$context->registerServiceAlias(SessionForkServiceInterface::class, SessionForkService::class);
-		$context->registerServiceAlias(AgentArtefactMarkerInterface::class, AgentArtefactMarker::class);
-		$context->registerServiceAlias(AiLabelStatsServiceInterface::class, AiLabelStatsService::class);
+		foreach (self::ALIASES as $contract => $implementation) {
+			$context->registerServiceAlias($contract, $implementation);
+		}
 	}//end register()
 }//end class

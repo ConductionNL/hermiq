@@ -1474,6 +1474,52 @@ class ScheduleServiceTest extends TestCase {
 	}//end testRunNowDrivesDispatchPath()
 
 	/**
+	 * agent-schedule: the owner's run-now on a dead-lettered schedule runs the agent again
+	 * and, on success, clears the dead-letter state and the consecutive-dead-letter counter.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/agent-schedule/spec.md#scenario-owner-re-runs-a-dead-lettered-schedule
+	 */
+	public function testRunNowOnADeadLetteredScheduleClearsTheDeadLetterState(): void {
+		$schedule = $this->schedule(
+			[
+				'kind' => 'interval',
+				'intervalMinutes' => 60,
+				'agentId' => 'agent-uuid',
+				'prompt' => 'try again',
+				'deliver' => 'none',
+				'enabled' => true,
+				'lastStatus' => 'dead_letter',
+				'consecutiveDeadLetters' => 2,
+				'retryState' => null,
+				'nextRun' => '2030-01-01T00:00:00+00:00',
+				'repeat' => ['times' => 0, 'completed' => 0],
+			],
+			'dead-sched'
+		);
+
+		$this->objectService->method('findAll')->willReturn([]);
+
+		$saved = [];
+		$this->objectService->method('saveObject')->willReturnCallback(
+			function (array $object) use (&$saved): ObjectEntity {
+				$saved[] = $object;
+				return new ObjectEntity();
+			}
+		);
+
+		$this->service->runNow($schedule);
+
+		$this->assertNotEmpty($saved, 'The run must persist the schedule state.');
+		$final = end($saved);
+		$this->assertSame('ok', $final['lastStatus'], 'A successful re-run replaces the dead_letter status.');
+		$this->assertSame(0, $final['consecutiveDeadLetters'], 'A success resets the dead-letter streak to zero.');
+		$this->assertSame('ok', $this->auditCalls[0]['context']['status'], 'The agent ran again as a normal dispatch.');
+
+	}//end testRunNowOnADeadLetteredScheduleClearsTheDeadLetterState()
+
+	/**
 	 * An engaged kill-switch halts a due schedule for that organisation: the agent
 	 * NEVER runs, the schedule records lastStatus='skipped_killswitch', and one audit
 	 * entry captures the skip. Runs for other organisations are unaffected.
@@ -2402,6 +2448,95 @@ class ScheduleServiceTest extends TestCase {
 	}//end testEngineFlagOnCapturesToolStepsFromCollector()
 
 	/**
+	 * A scheduled run that calls two tools writes one run audit entry whose
+	 * step timeline holds one step per tool call, each with its name, start
+	 * and end, duration and outcome.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-audit-log/spec.md#scenario-a-scheduled-run-is-fully-audited
+	 */
+	public function testAScheduledRunWithTwoToolCallsIsAuditedOnceWithOneStepPerCall(): void {
+		$this->appConfig = $this->createMock(IAppConfig::class);
+		$this->appConfig->method('getValueString')->willReturn('true');
+
+		$this->engine = $this->createMock(Engine::class);
+		$this->engine->method('processMessage')->willReturnCallback(EngineTurnArgs::spread(
+			static function (
+				string $conversationId,
+				string $userId,
+				string $userMessage,
+				array $selectedViews = [],
+				array $selectedTools = [],
+				array $ragSettings = [],
+				array $context = [],
+				$channel = null,
+				$trace = null,
+			): array {
+				// Simulate a tool call happening during the turn, on the SAME
+				// collector ScheduleService threaded through processMessage().
+				$first = $trace?->startStep(type: 'tool', name: 'openregister.searchObjects');
+				if ($first !== null) {
+					$trace?->endStep(token: $first, outcome: 'ok');
+				}
+
+				$second = $trace?->startStep(type: 'tool', name: 'hermiq.webFetch');
+				if ($second !== null) {
+					$trace?->endStep(token: $second, outcome: 'error');
+				}
+
+				return ['message' => 'engine output', 'usage' => []];
+			}
+		));
+		$this->service = $this->makeService();
+
+		$agentObject = new ObjectEntity();
+		$agentObject->setUuid('agent-uuid');
+		$agentObject->setObject(['name' => 'Scheduled agent']);
+		$this->objectService->method('find')->willReturn($agentObject);
+		$this->objectService->method('findAll')->willReturn([]);
+		$this->objectService->method('saveObject')->willReturnCallback(
+			static function (mixed $object, ObjectSaveOptions $options = new ObjectSaveOptions()): ObjectEntity {
+				$extend = $options->extend;
+				$register = $options->target->register;
+				$schema = $options->target->schema;
+				$entity = new ObjectEntity();
+				$entity->setUuid('conv-uuid-1');
+				return $entity;
+			}
+		);
+
+		$this->service->runNow(
+			$this->schedule(
+				[
+					'kind' => 'interval',
+					'intervalMinutes' => 60,
+					'agentId' => 'agent-uuid',
+					'prompt' => 'go',
+					'deliver' => 'none',
+					'enabled' => true,
+					'nextRun' => '2020-01-01T00:00:00+00:00',
+					'repeat' => ['times' => 0, 'completed' => 0],
+				],
+				'two-tools-sched'
+			)
+		);
+
+		$this->assertCount(1, $this->auditCalls, 'One run writes exactly one audit entry.');
+		$this->assertSame('run', $this->auditCalls[0]['action']);
+		$steps = array_values(array_filter($this->auditCalls[0]['context']['steps'], static fn (array $step): bool => $step['type'] === 'tool'));
+		$this->assertSame(['openregister.searchObjects', 'hermiq.webFetch'], array_column($steps, 'name'));
+		$this->assertSame(['ok', 'error'], array_column($steps, 'outcome'));
+		foreach ($steps as $step) {
+			$this->assertNotSame('', $step['startedAt']);
+			$this->assertNotSame('', $step['endedAt']);
+			$this->assertIsInt($step['durationMs']);
+			$this->assertGreaterThanOrEqual(0, $step['durationMs']);
+		}
+
+	}//end testAScheduledRunWithTwoToolCallsIsAuditedOnceWithOneStepPerCall()
+
+	/**
 	 * models-no-training-guarantee: the provider disclosure the run's collector
 	 * recorded, data-use term included, is written onto the run record, so a
 	 * later change to the declaration does not change what this run shows.
@@ -2708,6 +2843,8 @@ class ScheduleServiceTest extends TestCase {
 	 *
 	 * @spec openspec/changes/agent-capability-profile/tasks.md#task-3-2
 	 * @spec openspec/changes/agent-capability-profile/tasks.md#task-3-3
+	 *
+	 * @spec openspec/specs/agent-capability-profile/spec.md#scenario-a-schedules-agent-has-a-valid-actinguser-configured
 	 */
 	public function testActingUserOverridesOwnerImpersonation(): void {
 		$this->appConfig = $this->createMock(IAppConfig::class);
@@ -4397,7 +4534,7 @@ class ScheduleServiceTest extends TestCase {
 
 		$this->service->run();
 
-		$this->assertGreaterThan(expected: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
+		$this->assertGreaterThan(minimum: 0, actual: $saves, message: 'A schedule the engine does not own must keep running on the local clock.');
 
 	}//end testAnUndelegatedScheduleKeepsTheLocalClock()
 
@@ -5124,7 +5261,7 @@ class ScheduleServiceTest extends TestCase {
 		$this->deliveryService->expects($this->never())->method('deliver');
 		$this->approvalService = $this->createMock(ApprovalService::class);
 		$this->approvalService->expects($this->once())->method('ensurePendingQuestion')
-			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isType('string'));
+			->with($this->isInstanceOf(ObjectEntity::class), $question, $this->isString());
 		$this->approvalService->expects($this->never())->method('ensurePendingDraft');
 		$this->service = $this->makeService();
 

@@ -394,7 +394,7 @@ final class AgentGitServiceTest extends TestCase {
 			}
 		};
 
-		$push = $this->createMock(originalClassName: FederatedStorePublisher::class);
+		$push = $this->createMock(type: FederatedStorePublisher::class);
 		$push->method('push')->willReturnCallback(
 			function (string $package, string $owner, string $repo, string $visibility, string $credentialId, ?string $actingUserId = null, string $kind = '', array $auxFiles = []): array {
 				$this->pushCalls['push'][] = compact('package', 'owner', 'repo', 'visibility', 'credentialId', 'actingUserId', 'kind');
@@ -412,7 +412,7 @@ final class AgentGitServiceTest extends TestCase {
 			}
 		);
 
-		$catalog = $this->createMock(originalClassName: FederatedStoreCatalog::class);
+		$catalog = $this->createMock(type: FederatedStoreCatalog::class);
 		$catalog->method('fetchPackageFile')->willReturnCallback(
 			function (string $kind, string $owner, string $repo, ?string $ref = null, ?string $actingUserId = null, ?string $credentialId = null): ?string {
 				$this->fetchCalls[] = compact('kind', 'owner', 'repo', 'ref', 'actingUserId', 'credentialId');

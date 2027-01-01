@@ -3,18 +3,28 @@
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
  * src/settings.js, the admin settings entry point: it waits for the app's
- * translations, then mounts AdminRoot into #hermiq-settings with t/n global
- * and the app's pinia installed.
+ * translations (the promise @nextcloud/l10n 4 returns), then mounts AdminRoot
+ * into #hermiq-settings with t/n global and the app's pinia installed. A
+ * catalogue that cannot load still mounts the page.
  */
 
 import { getActivePinia } from 'pinia'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 
 const loaded = []
 
+/**
+ * Let pending promise callbacks run.
+ *
+ * @return {Promise<void>}
+ */
+const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
+
 vi.mock('@nextcloud/l10n', () => ({
-	loadTranslations: (app, callback) => loaded.push({ app, callback }),
+	loadTranslations: (app, ...rest) => new Promise((resolve, reject) => {
+		loaded.push({ app, rest, resolve, reject })
+	}),
 	translate: (app, text) => `t:${app}:${text}`,
 	translatePlural: (app, singular, plural, count) =>
 		`n:${app}:${count === 1 ? singular : plural}`,
@@ -36,21 +46,34 @@ vi.mock('../../src/views/AdminRoot.vue', () => ({
 }))
 
 describe('admin settings entry point', () => {
-	it('mounts AdminRoot only after the hermiq translations are loaded', async () => {
-		const target = document.createElement('div')
-		target.id = 'hermiq-settings'
-		document.body.appendChild(target)
+	beforeEach(() => {
+		vi.resetModules()
+		loaded.length = 0
+		document.body.innerHTML = '<div id="hermiq-settings"></div>'
+	})
 
+	it('mounts AdminRoot only after the hermiq translations are loaded', async () => {
 		await import('../../src/settings.js')
 
 		expect(loaded).toHaveLength(1)
 		expect(loaded[0].app).toBe('hermiq')
-		expect(target.querySelector('.admin-root')).toBeNull()
+		expect(loaded[0].rest).toEqual([])
+		expect(document.querySelector('.admin-root')).toBeNull()
 
-		loaded[0].callback()
+		loaded[0].resolve()
+		await flushPromises()
 
 		const root = document.querySelector('.admin-root')
 		expect(root).not.toBeNull()
 		expect(root.textContent).toBe('t:hermiq:Settings|n:hermiq:agents|pinia')
+	})
+
+	it('still mounts AdminRoot when the translations cannot load', async () => {
+		await import('../../src/settings.js')
+
+		loaded[0].reject(new Error('404'))
+		await flushPromises()
+
+		expect(document.querySelector('.admin-root')).not.toBeNull()
 	})
 })

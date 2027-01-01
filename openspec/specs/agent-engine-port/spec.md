@@ -36,11 +36,15 @@ credential-picker UI is covered by the settings Playwright run.
 - **THEN** the driver throws `ProviderUnavailableException` with status 503
 - **AND** no outbound call to the provider is made
 
+@e2e exclude a server-side rule with no screen of its own. `ProviderFactoryTest::testOpenAiWithoutKeyThrowsUnavailable` (phpunit) sees the OpenAI driver refused with `ProviderUnavailableException` and code 503 when no credential is configured. The refusal comes before any client is built, so no outbound call exists to assert separately.
+
 #### Scenario: The library's auth header never reaches the provider
 
 - **WHEN** openai-php sets a Bearer header and the request passes through the broker client
 - **THEN** that header is stripped before the broker call
 - **AND** the broker injects the real secret server-side
+
+@e2e exclude a server-side rule with no screen of its own. `BrokerHttpClientTest::testAuthHeadersAreStripped` (phpunit) sends a request with a Bearer and an API-key header and sees both removed while the other headers stay. That the broker injects the real secret is the broker's, not asserted here.
 
 #### Scenario: A submitted API key is not persisted
 
@@ -48,11 +52,15 @@ credential-picker UI is covered by the settings Playwright run.
 - **THEN** the key is not written into the `hermiq.llm` blob
 - **AND** the submission is logged as ignored
 
+@e2e exclude a server-side rule with no screen of its own. `LlmSettingsHandlerTest::testASubmittedApiKeyIsNeverPersisted` (phpunit) patches an `apiKey` into `openaiConfig` and sees it absent from the written blob while the credential id is kept. The log line that the submission was ignored is not asserted.
+
 #### Scenario: A legacy cleartext key is never echoed back
 
 - **WHEN** the stored blob still contains a cleartext `apiKey` (written before this release)
 - **THEN** the read endpoint strips it from the response
 - **AND** the raw value appears nowhere in the serialised payload
+
+@e2e exclude a server-side rule with no screen of its own. `LlmSettingsControllerTest::testGetStripsALegacyCleartextApiKey` (phpunit) reads a blob with cleartext keys for two providers and sees neither key nor its value anywhere in the serialised response.
 
 ### Requirement: The legacy cleartext keys are deleted
 
@@ -72,6 +80,8 @@ planting a cleartext key, running the step, and confirming its removal.
 - **WHEN** the repair step runs against a blob containing a cleartext `apiKey`
 - **THEN** the key is removed from the stored blob
 - **AND** the provider selection, models and Ollama URL are unchanged
+
+@e2e exclude a repair step with no screen of its own. `RemoveLegacyLlmKeysGoldenTest::testEveryBranch` (phpunit) runs the step on a blob with cleartext keys and sees only those keys removed, with the provider, model and URL entries and another provider's key kept.
 
 ### Requirement: Conversation-title generation does not block the reply
 
@@ -100,7 +110,11 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 - **AND** the reply's wall time MUST NOT include the title's LLM round-trip
 - **AND** the generated title MUST arrive afterwards
 
+@e2e exclude a server-side rule with no screen of its own. `EngineTest::testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt` (phpunit) sends the first message on an untitled conversation and sees the reply returned with no call to `generateConversationTitle` or `ensureUniqueTitle` on the reply's path, and a `ConversationTitleJob` queued with the conversation id and the user message. `ConversationTitleWriterTest::testTitleWriteCarriesTheWholeObjectForward` (phpunit) sees the queued job's writer store the generated title afterwards, and `QueuedJobsTest::testATitleIsWrittenOnlyForACompleteRequest` sees the job call the writer for a complete request only. The wall time itself is not measured: it follows from the title round trip not being on the path
+
 #### Scenario: Only one CLI process is spawned on the reply path
+
+@e2e exclude covered in part by `EngineTest::testProcessMessageQueuesTheTitleInsteadOfBlockingOnIt` (phpunit): the first message of an untitled conversation gets its reply with no call to `generateConversationTitle` or `ensureUniqueTitle` on the reply's path and the naming is queued as a `ConversationTitleJob`, so the title's process is not spawned there. Not asserted: that exactly one `claude` process is spawned for the reply, because the response handler is doubled in that test
 
 - **GIVEN** one user message
 - **WHEN** the turn runs
@@ -114,6 +128,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 - **THEN** the reply MUST still have been delivered
 - **AND** the conversation MUST retain its placeholder title rather than being left unreadable
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testAFailedGenerationIsSwallowedAndWritesNothing` (phpunit) makes generation throw and sees the error swallowed and nothing written, so the placeholder title stays. That the reply was delivered first is the reply path's, not asserted here.
+
 #### Scenario: A user-set title is never overwritten
 
 - **GIVEN** a conversation the user has titled themselves
@@ -121,6 +137,8 @@ decision in it directly (placeholder recognition, failure swallowing, missing co
 - **THEN** the conversation's title MUST be left alone
 - **AND** the placeholder test MUST be re-read at write time rather than trusted from the
   job payload
+
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testAUserTitledConversationIsLeftAlone` (phpunit) runs the job on a conversation the user titled and sees no write; the placeholder check is made on a fresh read, as `testTheLowercasePlaceholderIsRecognisedAsUntitled` and `testTheSessionPlaceholderIsRecognisedAsUntitled` show for the placeholder spellings.
 
 ### Requirement: The deferred title write preserves the whole conversation object
 
@@ -153,6 +171,8 @@ from a patch. `ConversationTitleWriterTest` pins every clause of this requiremen
 - **THEN** the conversation's `userId`, `agentId` and `metadata` MUST be unchanged
 - **AND** only the `title` MUST differ
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testTitleWriteCarriesTheWholeObjectForward` (phpunit) sees the written object keep its owner, agent and metadata with only the title changed.
+
 #### Scenario: The impersonated session is released when the write throws
 
 - **GIVEN** a deferred title write that raises
@@ -160,12 +180,16 @@ from a patch. `ConversationTitleWriterTest` pins every clause of this requiremen
 - **THEN** the prior session user MUST be restored
 - **AND** the next job in the same worker MUST NOT inherit the conversation owner's identity
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testTheSessionIsReleasedEvenWhenTheWriteThrows` (phpunit) makes the write throw and sees the session user reset to none. The next job's identity is not run; the reset is what keeps it clean.
+
 #### Scenario: A payload naming the wrong owner is refused
 
 - **GIVEN** a job payload whose `userId` differs from the conversation's own `userId`
 - **WHEN** the writer runs
 - **THEN** no title MUST be written
 - **AND** the mismatch MUST be logged
+
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testAConversationOwnedBySomeoneElseIsNotTitled` (phpunit) sees no generation and no write for a conversation owned by someone else, and the session released. The mismatch log line is not asserted.
 
 ### Requirement: Deferring title generation preserves tenant-model-policy enforcement
 
@@ -187,12 +211,16 @@ policy, which is the part deferral could have broken.
 - **THEN** the system MUST pass that organisation to title generation
 - **AND** the organisation's model policy MUST be enforced for the title's LLM call
 
+@e2e exclude a background job with no screen of its own. `ConversationTitleWriterTest::testTheConversationsOrganisationIsPassedToGeneration` (phpunit) sees the conversation's organisation handed to title generation. That the policy then rejects a model is the policy's own tests, not asserted here.
+
 #### Scenario: A model policy would reject the title's model
 
 - **GIVEN** an organisation whose model policy rejects the configured background model
 - **WHEN** deferred title generation runs
 - **THEN** the policy MUST be enforced exactly as it is on the synchronous path it replaced
 - **AND** the system MUST NOT bypass the policy by passing a null organisation
+
+@e2e exclude a background job with no screen of its own. `ConversationManagementHandlerTest::testAPolicyRefusedModelMakesNoCallAndTheTitleFallsBack` (phpunit) has the policy refuse the model for an organisation and sees the organisation passed to the driver, no model call made, and the title falling back to the message. Seen failing with the organisation not passed. The policy's own decision is `ProviderFactoryTest::testOutOfPolicyPairIsRefusedAtTheChokepoint`.
 
 ### Requirement: The model receives the user's turn once
 
@@ -252,6 +280,8 @@ Rows: `ch-stream`. Board: `hermiq/HmChat`.
 - **AND** after `final` the bubble holds the whole answer as stored
 
 #### Scenario: A broken stream falls back once
+@e2e exclude partly covered by tests/vitest/chat-page.spec.js 'falls back to a post when the stream cannot open, but not on a server-side failure' (vitest): a stream that cannot open sends the turn once to the non-streaming path with the same message and session, and a server-side failure does not. That the conversation holds the person's message once is not asserted there.
+
 - **GIVEN** a proxy that closes the event stream before any event
 - **WHEN** a person sends a message
 - **THEN** the page sends the turn once to the non-streaming endpoint and shows its answer
@@ -271,6 +301,8 @@ and a message that does not belong to the conversation (404). The ratings SHALL 
 Rows: `ch-feedback`. Board: `hermiq/HmChat`.
 
 #### Scenario: A thumbs down with a comment is kept
+@e2e exclude partly covered by tests/Unit/Controller/ChatControllerTest.php::testSendFeedbackCreatesFeedbackObject (phpunit: a negative rating with a comment is stored as one new Feedback object and answered with the type). The thumbs down staying marked after a reload is not asserted.
+
 - **GIVEN** an answer in a person's conversation
 - **WHEN** they choose thumbs down, type "Mist de bron" and send the feedback
 - **THEN** one `Feedback` object holds type `negative` and that comment

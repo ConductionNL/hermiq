@@ -38,6 +38,8 @@ use Psr\Log\LoggerInterface;
  * Service for managing Hermiq application configuration and settings.
  *
  * @spec openspec/specs/settings-management/spec.md
+ *
+ * @psalm-api Reached through SettingsServiceInterface, so psalm sees no caller of its public methods.
  */
 class SettingsService implements SettingsServiceInterface {
 
@@ -116,25 +118,17 @@ class SettingsService implements SettingsServiceInterface {
 			$settings[$key] = $this->appConfig->getValueString(AppIdentity::APP_ID, $key, '');
 		}
 
+		$user = $this->userSession->getUser();
+
 		return array_merge(
 			$settings,
 			[
 				'openregisters' => $this->isOpenRegisterAvailable(),
-				'isAdmin' => $this->currentUserIsAdmin(),
+				'isAdmin' => ($user !== null && $this->groupManager->isAdmin($user->getUID())),
 				'retrievalTier' => $this->retrievalTier(),
 			]
 		);
 	}//end getSettings()
-
-	/**
-	 * Whether the signed-in user is an instance admin; false when nobody is signed in.
-	 *
-	 * @return bool
-	 */
-	private function currentUserIsAdmin(): bool {
-		$user = $this->userSession->getUser();
-		return ($user !== null && $this->groupManager->isAdmin($user->getUID()));
-	}//end currentUserIsAdmin()
 
 	/**
 	 * Update settings with the provided data.
@@ -234,11 +228,9 @@ class SettingsService implements SettingsServiceInterface {
 		$configVersion = ($configData['info']['version'] ?? '0.0.0');
 		$configurationService = $this->container->get('OCA\OpenRegister\Service\ConfigurationService');
 
-		$result = $configurationService->importFromApp(
-			appId: AppIdentity::APP_ID,
-			data: $configData,
-			version: $configVersion,
-			force: $force
+		$result = (new OpenRegisterAppImport())->run(
+			importer: $configurationService,
+			import: ['appId' => AppIdentity::APP_ID, 'data' => $configData, 'version' => $configVersion, 'force' => $force]
 		);
 
 		if (empty($result) === true) {

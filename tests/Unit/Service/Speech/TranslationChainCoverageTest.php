@@ -67,7 +67,7 @@ final class TranslationChainCoverageTest extends TestCase {
 	 * @return TranslationChain
 	 */
 	private function chain(array $o = []): TranslationChain {
-		$speech = $this->createMock(originalClassName: SpeechClientInterface::class);
+		$speech = $this->createMock(type: SpeechClientInterface::class);
 		$speech->method('transcribe')->willReturnCallback(
 			static function () use ($o): array {
 				$r = ($o['transcribe'] ?? ['text' => 'hallo', 'language' => 'nl', 'engine' => 'w']);
@@ -89,7 +89,7 @@ final class TranslationChainCoverageTest extends TestCase {
 			}
 		);
 
-		$providers = $this->createMock(originalClassName: ProviderFactoryInterface::class);
+		$providers = $this->createMock(type: ProviderFactoryInterface::class);
 		$providers->method('getLlmConfig')->willReturn([]);
 		$providers->method('createChatDriver')->willReturn(new ChatDriver(provider: 'ollama', chat: null, model: 'qwen3'));
 		$providers->method('generateText')->willReturnCallback(
@@ -103,30 +103,30 @@ final class TranslationChainCoverageTest extends TestCase {
 			}
 		);
 
-		$voices = $this->createMock(originalClassName: SpeechVoiceMap::class);
+		$voices = $this->createMock(type: SpeechVoiceMap::class);
 		$voices->method('voiceFor')->willReturn(($o['voice'] ?? 'af_heart'));
 		$voices->method('all')->willReturn(['en' => 'af_heart']);
 
 		$feature = new ObjectEntity();
 		$feature->setObject(['lifecycle' => 'enabled']);
-		$features = $this->createMock(originalClassName: AiFeatureService::class);
+		$features = $this->createMock(type: AiFeatureService::class);
 		if (isset($o['featureThrows']) === true) {
 			$features->method('findBySlugForGate')->willThrowException(new RuntimeException('register down'));
 		} else {
 			$features->method('findBySlugForGate')->willReturn($feature);
 		}
 
-		$residencies = $this->createMock(originalClassName: ProviderResidencyRegistry::class);
+		$residencies = $this->createMock(type: ProviderResidencyRegistry::class);
 		$residencies->method('forProvider')->willReturn(['residency' => 'on-premise', 'location' => 'here']);
 
-		$organisations = $this->createMock(originalClassName: OrganisationMapper::class);
+		$organisations = $this->createMock(type: OrganisationMapper::class);
 		if (isset($o['orgThrows']) === true) {
 			$organisations->method('getActiveOrganisationWithFallback')->willThrowException(new RuntimeException('no org'));
 		} else {
 			$organisations->method('getActiveOrganisationWithFallback')->willReturn('org-1');
 		}
 
-		$logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$logger = $this->createMock(type: LoggerInterface::class);
 		$logger->method('warning')->willReturnCallback(function (): void {
 			$this->warnings++;
 		});
@@ -135,8 +135,8 @@ final class TranslationChainCoverageTest extends TestCase {
 			speech: $speech,
 			providers: $providers,
 			voices: $voices,
-			files: ($o['files'] ?? $this->createMock(originalClassName: TranslatedAudioFiles::class)),
-			marker: $this->createMock(originalClassName: AgentArtefactMarkerInterface::class),
+			files: ($o['files'] ?? $this->createMock(type: TranslatedAudioFiles::class)),
+			marker: $this->createMock(type: AgentArtefactMarkerInterface::class),
 			features: $features,
 			residencies: $residencies,
 			organisations: $organisations,
@@ -250,7 +250,7 @@ final class TranslationChainCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testReadRecordingDelegates(): void {
-		$files = $this->createMock(originalClassName: TranslatedAudioFiles::class);
+		$files = $this->createMock(type: TranslatedAudioFiles::class);
 		$files->expects($this->once())->method('readRecording')->with('alice', 7, 100)
 			->willReturn(['bytes' => 'b', 'name' => 'n', 'size' => 1]);
 		$this->assertSame(
@@ -265,7 +265,7 @@ final class TranslationChainCoverageTest extends TestCase {
 	 * @return void
 	 */
 	public function testKeepSaveFailure(): void {
-		$files = $this->createMock(originalClassName: TranslatedAudioFiles::class);
+		$files = $this->createMock(type: TranslatedAudioFiles::class);
 		$files->method('save')->willThrowException(new RuntimeException('disk full'));
 		try {
 			$this->chain(o: ['files' => $files])->keep(uid: 'alice', audio: 'RIFF', record: ['detectedLanguage' => 'nl', 'targetLanguage' => 'en']);

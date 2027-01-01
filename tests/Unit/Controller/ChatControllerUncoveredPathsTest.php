@@ -44,6 +44,7 @@ use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -60,7 +61,7 @@ use RuntimeException;
 #[UsesClass(\OCA\Hermiq\Service\Talk\ConversationParticipation::class)]
 #[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
-#[UsesClass(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
+#[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\TurnScope::class)]
 #[UsesClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
 #[UsesClass(\OCA\Hermiq\Controller\ChatErrorResponses::class)]
