@@ -173,8 +173,16 @@ describe('EvalRunPanelWidget mounted', () => {
 						passRateWithout: 0.5,
 						baselineDelta: 0.3,
 						baselineResults: [
-							{ caseIndex: 0, passed: true, prompt: 'Summarise the memo' },
-							{ caseIndex: 1, passed: false, prompt: 'List the deadlines' },
+							{
+								caseIndex: 0,
+								passed: true,
+								prompt: 'Summarise the memo',
+							},
+							{
+								caseIndex: 1,
+								passed: false,
+								prompt: 'List the deadlines',
+							},
 						],
 					},
 				],

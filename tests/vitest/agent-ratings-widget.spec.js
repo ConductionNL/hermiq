@@ -17,10 +17,13 @@ vi.mock('../../src/api/analytics.js', () => ({
 }))
 
 const { getAnalytics, listLowRatings } = await import('../../src/api/analytics.js')
-const { default: AgentRatingsWidget } = await import('../../src/widgets/AgentRatingsWidget.vue')
+const { default: AgentRatingsWidget } =
+	await import('../../src/widgets/AgentRatingsWidget.vue')
 
-function translate (app, text, vars = {}) {
-  return text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? String(vars[key]) : match))
+function translate(app, text, vars = {}) {
+	return text.replace(/\{(\w+)\}/g, (match, key) =>
+		key in vars ? String(vars[key]) : match,
+	)
 }
 
 /**
@@ -45,7 +48,9 @@ afterEach(() => {
 
 describe('AgentRatingsWidget', () => {
 	it('shows the share rated helpful with the thumbs up and down', async () => {
-		getAnalytics.mockResolvedValue({ feedback: { positive: 3, negative: 1, helpfulRate: 0.75 } })
+		getAnalytics.mockResolvedValue({
+			feedback: { positive: 3, negative: 1, helpfulRate: 0.75 },
+		})
 		listLowRatings.mockResolvedValue([])
 
 		const tile = (await widget()).find('[data-testid="agent-ratings-tile"]')
@@ -58,25 +63,37 @@ describe('AgentRatingsWidget', () => {
 
 	it('lists the latest thumbs-down comments with their date, never the rater', async () => {
 		const date = '2026-12-20T09:30:00+00:00'
-		getAnalytics.mockResolvedValue({ feedback: { positive: 3, negative: 1, helpfulRate: 0.75 } })
-		listLowRatings.mockResolvedValue([{ comment: 'Gave the old opening hours', date, user: 'alice' }])
+		getAnalytics.mockResolvedValue({
+			feedback: { positive: 3, negative: 1, helpfulRate: 0.75 },
+		})
+		listLowRatings.mockResolvedValue([
+			{ comment: 'Gave the old opening hours', date, user: 'alice' },
+		])
 
 		const items = (await widget()).findAll('.agent-ratings__item')
 
 		expect(listLowRatings).toHaveBeenCalledWith('permit-helper')
 		expect(items).toHaveLength(1)
-		expect(items[0].find('.agent-ratings__comment').text()).toBe('Gave the old opening hours')
-		expect(items[0].find('.agent-ratings__date').text()).toBe(new Date(date).toLocaleString())
+		expect(items[0].find('.agent-ratings__comment').text()).toBe(
+			'Gave the old opening hours',
+		)
+		expect(items[0].find('.agent-ratings__date').text()).toBe(
+			new Date(date).toLocaleString(),
+		)
 		expect(items[0].text()).not.toContain('alice')
 	})
 
 	it('says so when nobody rated yet', async () => {
-		getAnalytics.mockResolvedValue({ feedback: { positive: 0, negative: 0, helpfulRate: null } })
+		getAnalytics.mockResolvedValue({
+			feedback: { positive: 0, negative: 0, helpfulRate: null },
+		})
 		listLowRatings.mockResolvedValue([])
 
 		const wrapper = await widget()
 
-		expect(wrapper.find('[data-testid="agent-ratings-tile"]').text()).toContain('No ratings yet')
+		expect(wrapper.find('[data-testid="agent-ratings-tile"]').text()).toContain(
+			'No ratings yet',
+		)
 		expect(wrapper.text()).toContain('No thumbs down with a comment yet.')
 	})
 })

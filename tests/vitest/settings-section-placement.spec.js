@@ -34,12 +34,17 @@ describe('the guardrail policy placement', () => {
 	})
 
 	it('is registered as a page component the manifest can render', () => {
-		const registry = fs.readFileSync(path.resolve(__dirname, '../../src/customComponents.js'), 'utf8')
+		const registry = fs.readFileSync(
+			path.resolve(__dirname, '../../src/customComponents.js'),
+			'utf8',
+		)
 		expect(registry).toMatch(/^\tGuardrailPolicySettings,$/m)
 	})
 
 	it('is not on Tenant ops, which registers no guardrail policy component', () => {
 		const registered = Object.keys(TenantOps.components ?? {})
-		expect(registered.filter((name) => /guardrailpolicy/i.test(name))).toEqual([])
+		expect(registered.filter((name) => /guardrailpolicy/i.test(name))).toEqual(
+			[],
+		)
 	})
 })
