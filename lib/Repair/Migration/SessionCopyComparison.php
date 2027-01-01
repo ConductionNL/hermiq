@@ -50,15 +50,15 @@ final class SessionCopyComparison {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public static function differences(array $source, array $copy, string $targetSchema): array {
+	public function differences(array $source, array $copy, string $targetSchema): array {
 		$differing = [];
-		foreach (SessionCopyPayload::build(source: $source, targetSchema: $targetSchema) as $name => $expected) {
+		foreach ((new SessionCopyPayload())->build(source: $source, targetSchema: $targetSchema) as $name => $expected) {
 			$name = (string) $name;
 			if (str_starts_with($name, '@') === true || str_starts_with($name, '_') === true) {
 				continue;
 			}
 
-			if (array_key_exists($name, $copy) === false || self::same(expected: $expected, actual: $copy[$name]) === false) {
+			if (array_key_exists($name, $copy) === false || $this->same(expected: $expected, actual: $copy[$name]) === false) {
 				$differing[] = $name;
 			}
 		}
@@ -78,9 +78,9 @@ final class SessionCopyComparison {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	private static function same(mixed $expected, mixed $actual): bool {
+	private function same(mixed $expected, mixed $actual): bool {
 		if (is_array($expected) === true && is_array($actual) === true) {
-			return self::canonical(value: $expected) === self::canonical(value: $actual);
+			return $this->canonical(value: $expected) === $this->canonical(value: $actual);
 		}
 
 		return $expected === $actual;
@@ -95,12 +95,12 @@ final class SessionCopyComparison {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	private static function canonical(mixed $value): mixed {
+	private function canonical(mixed $value): mixed {
 		if (is_array($value) === false) {
 			return $value;
 		}
 
-		$value = array_map(static fn (mixed $item): mixed => self::canonical(value: $item), $value);
+		$value = array_map(fn (mixed $item): mixed => $this->canonical(value: $item), $value);
 		if (array_is_list($value) === false) {
 			ksort($value);
 		}

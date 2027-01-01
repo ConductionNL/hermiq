@@ -53,7 +53,7 @@ final class SessionCopyComparisonTest extends TestCase {
 	public function testAFaithfulSessionCopyHasNoDifferences(): void {
 		$copy = ['id' => 'c-1', 'title' => 'Hello', 'tags' => ['b' => 2, 'a' => 1], 'messages' => 3, 'triggerOrigin' => 'human', '@self' => ['id' => 'x'], '_owner' => 'alice'];
 
-		$this->assertSame([], SessionCopyComparison::differences(source: $this->conversation(), copy: $copy, targetSchema: 'agentsession'));
+		$this->assertSame([], (new SessionCopyComparison())->differences(source: $this->conversation(), copy: $copy, targetSchema: 'agentsession'));
 	}//end testAFaithfulSessionCopyHasNoDifferences()
 
 	/**
@@ -64,7 +64,7 @@ final class SessionCopyComparisonTest extends TestCase {
 	public function testAnAlteredPropertyIsNamed(): void {
 		$copy = ['id' => 'c-1', 'title' => 'Hellp', 'tags' => ['a' => 1, 'b' => 2], 'messages' => 3, 'triggerOrigin' => 'human'];
 
-		$this->assertSame(['title'], SessionCopyComparison::differences(source: $this->conversation(), copy: $copy, targetSchema: 'agentsession'));
+		$this->assertSame(['title'], (new SessionCopyComparison())->differences(source: $this->conversation(), copy: $copy, targetSchema: 'agentsession'));
 	}//end testAnAlteredPropertyIsNamed()
 
 	/**
@@ -75,7 +75,7 @@ final class SessionCopyComparisonTest extends TestCase {
 	public function testAnEmptyCopyNamesEveryProperty(): void {
 		$this->assertSame(
 			['id', 'messages', 'tags', 'title', 'triggerOrigin'],
-			SessionCopyComparison::differences(source: $this->conversation(), copy: [], targetSchema: 'agentsession')
+			(new SessionCopyComparison())->differences(source: $this->conversation(), copy: [], targetSchema: 'agentsession')
 		);
 	}//end testAnEmptyCopyNamesEveryProperty()
 
@@ -87,7 +87,7 @@ final class SessionCopyComparisonTest extends TestCase {
 	public function testATurnIsComparedUnderItsRenamedParent(): void {
 		$message = ['id' => 'm-1', 'conversationId' => 'c-1', 'content' => 'Hi'];
 
-		$this->assertSame([], SessionCopyComparison::differences(source: $message, copy: ['id' => 'm-1', 'sessionId' => 'c-1', 'content' => 'Hi'], targetSchema: 'agentsessionturn'));
-		$this->assertSame(['sessionId'], SessionCopyComparison::differences(source: $message, copy: ['id' => 'm-1', 'sessionId' => 'c-2', 'content' => 'Hi'], targetSchema: 'agentsessionturn'));
+		$this->assertSame([], (new SessionCopyComparison())->differences(source: $message, copy: ['id' => 'm-1', 'sessionId' => 'c-1', 'content' => 'Hi'], targetSchema: 'agentsessionturn'));
+		$this->assertSame(['sessionId'], (new SessionCopyComparison())->differences(source: $message, copy: ['id' => 'm-1', 'sessionId' => 'c-2', 'content' => 'Hi'], targetSchema: 'agentsessionturn'));
 	}//end testATurnIsComparedUnderItsRenamedParent()
 }//end class

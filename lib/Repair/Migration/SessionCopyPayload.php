@@ -60,7 +60,7 @@ final class SessionCopyPayload {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	public static function build(array $source, string $targetSchema): array {
+	public function build(array $source, string $targetSchema): array {
 		if ($targetSchema === self::TURN_SCHEMA && isset($source['conversationId']) === true) {
 			$source['sessionId'] = $source['conversationId'];
 			unset($source['conversationId']);

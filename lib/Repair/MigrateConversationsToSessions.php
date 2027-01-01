@@ -310,7 +310,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 				continue;
 			}
 
-			$differing = SessionCopyComparison::differences(
+			$differing = (new SessionCopyComparison())->differences(
 				source: $source->getObject(),
 				copy: $copies[$uuid]->getObject(),
 				targetSchema: $targetSchema
@@ -573,7 +573,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 
 		// A message's `conversationId` becomes a turn's `sessionId` and every migrated session
 		// is opened by a person; the verification pass reads the same mapping.
-		$data = SessionCopyPayload::build(source: $data, targetSchema: $targetSchema);
+		$data = (new SessionCopyPayload())->build(source: $data, targetSchema: $targetSchema);
 
 		$self = $this->buildSelf(source: $source);
 		if ($self !== []) {
