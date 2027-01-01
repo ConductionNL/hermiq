@@ -846,10 +846,97 @@
 		{
 			"id": "Runs",
 			"route": "/runs",
-			"type": "custom",
-			"component": "Runs",
+			"type": "index",
 			"title": "Runs",
-			"_note": "Custom page: the cross-agent run list. Not an index page, because runs are not OpenRegister objects — they are `action` in ('run','agent-run') AuditTrail entries, read through AnalyticsService so the list and the dashboard KPIs share one tenant boundary. Two things had no surface before it: the failures behind a dropped success rate (the only run listing was per-schedule), and flow-triggered runs, whose audit entries hang on the triggering object and so matched no schedule-scoped query at all. `?schedule=` narrows it to one schedule, which is where run-history and Talk delivery links now point — both previously built /apps/hermiq/schedules/<uuid>, a route this manifest never declared, so they answered 200 with the app shell and landed the reader on the dashboard. Standard nav page — not a dashboard."
+			"config": {
+				"_note": "declarative-pages-mixed-2-runs: an index over the audit-trail run list. Runs are `run` and `agent-run` AuditTrail entries, not OpenRegister objects, so the page reads GET /api/runs (AnalyticsController::runs), which shares its tenant boundary with the dashboard KPIs. `schedule` narrows the list to one schedule on the server, which is where run-history and Talk delivery links point. Two selected runs open RunCompare through the mass-actions slot; the flow run comparison is a header action.",
+				"entitySource": "endpoint",
+				"sourceConfig": {
+					"url": "/apps/hermiq/api/runs",
+					"rowsPath": "results",
+					"totalPath": "total",
+					"searchFields": {
+						"agentId": {
+							"param": "agentId",
+							"single": true
+						},
+						"status": {
+							"param": "status",
+							"single": true
+						},
+						"schedule": {
+							"param": "schedule",
+							"single": true
+						}
+					}
+				},
+				"showAdd": false,
+				"quickFilters": [
+					{
+						"label": "All",
+						"filter": {},
+						"default": true
+					},
+					{
+						"label": "Succeeded",
+						"filter": {
+							"status": "ok"
+						}
+					},
+					{
+						"label": "Failed",
+						"filter": {
+							"status": "error"
+						}
+					}
+				],
+				"columns": [
+					{
+						"key": "created",
+						"label": "When",
+						"formatter": "runWhen"
+					},
+					{
+						"key": "agentName",
+						"label": "Agent"
+					},
+					{
+						"key": "status",
+						"label": "Status"
+					},
+					{
+						"key": "trigger",
+						"label": "Trigger",
+						"formatter": "runTrigger"
+					},
+					{
+						"key": "durationMs",
+						"label": "Duration",
+						"formatter": "runDuration"
+					},
+					{
+						"key": "providerDisclosure",
+						"label": "AI provider",
+						"formatter": "runProvider"
+					},
+					{
+						"key": "summary",
+						"label": "Summary"
+					}
+				],
+				"headerActions": [
+					{
+						"id": "compare-flow-runs",
+						"label": "Compare flow runs",
+						"icon": "Compare",
+						"handler": "navigate",
+						"route": "FlowRunCompare"
+					}
+				]
+			},
+			"slots": {
+				"mass-actions": "RunCompareMassAction"
+			}
 		},
 		{
 			"id": "RunCompare",

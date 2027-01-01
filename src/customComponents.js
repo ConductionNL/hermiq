@@ -25,6 +25,7 @@
 // See hydra ADR-036 for the v2 registry design.
 
 import { generateUrl } from '@nextcloud/router'
+import RunCompareMassAction from './components/runs/RunCompareMassAction.vue'
 import AgentDeleteDialog from './dialogs/AgentDeleteDialog.vue'
 import AgentFormModal from './modals/AgentFormModal.vue'
 // Context form (hermiq-context-documents): resolved by the Contexts page's
@@ -86,6 +87,8 @@ export default {
 	// Run comparison (observability-compare-two-runs): two agent runs side by
 	// side, and two runs of one flow node by node.
 	RunCompare,
+	// The Runs index page's `mass-actions` slot: compare two selected runs.
+	RunCompareMassAction,
 	FlowRunCompare,
 	// Tenant ops (multi-tenant-ops change). Custom page: per-org quota + EU AI Act audit
 	// export over OR objects/AuditTrail, capability-gated to org owners/admins.
