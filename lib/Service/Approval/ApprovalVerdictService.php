@@ -42,6 +42,8 @@ use Throwable;
  * Builds and signs the verdict on a staged-batch toolcall approval.
  *
  * @spec openspec/specs/human-approval-gate/spec.md#requirement-hermiq-answers-a-signed-verdict-on-a-toolcall-approval-req-apver-001
+ *
+ * @psalm-api Reached through ApprovalVerdictServiceInterface, so psalm sees no caller of its public methods.
  */
 class ApprovalVerdictService implements ApprovalVerdictServiceInterface
 {

@@ -52,6 +52,8 @@ use Throwable;
  * Tenant-scoped quota + AI Act audit-export + agent-lifecycle-governance endpoints.
  *
  * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#2-controller-routes
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class OrganisationOpsController extends Controller {
 	/**

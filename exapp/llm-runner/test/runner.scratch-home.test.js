@@ -54,7 +54,9 @@ function stubProvider(dir, body) {
  * @returns {string[]} Their names.
  */
 function scratchDirs() {
-	return fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('llm-runner-'))
+	return fs
+		.readdirSync(os.tmpdir())
+		.filter((name) => name.startsWith('llm-runner-'))
 }
 
 test('the child home, temp directory and working directory are one scratch, apart from any workspace', async () => {
@@ -63,15 +65,25 @@ test('the child home, temp directory and working directory are one scratch, apar
 	try {
 		const { run } = loadRunner({ RUNNER_TIMEOUT_MS: '60000' })
 		const result = await run({
-			provider: stubProvider(dir, 'cat >/dev/null\nprintf "%s\\n%s\\n%s" "$HOME" "$TMPDIR" "$(pwd -P)"'),
+			provider: stubProvider(
+				dir,
+				'cat >/dev/null\nprintf "%s\\n%s\\n%s" "$HOME" "$TMPDIR" "$(pwd -P)"',
+			),
 			model: 'm',
 			messages: [{ role: 'user', content: 'hi' }],
 		})
 		const [home, tmp, cwd] = result.text.split('\n')
 
 		assert.strictEqual(home, tmp, 'HOME and TMPDIR are the same directory')
-		assert.strictEqual(path.join(fs.realpathSync(os.tmpdir()), path.basename(home)), cwd, 'the working directory is that directory')
-		assert.ok(path.basename(home).startsWith('llm-runner-'), 'it is the per-call scratch')
+		assert.strictEqual(
+			path.join(fs.realpathSync(os.tmpdir()), path.basename(home)),
+			cwd,
+			'the working directory is that directory',
+		)
+		assert.ok(
+			path.basename(home).startsWith('llm-runner-'),
+			'it is the per-call scratch',
+		)
 		assert.notStrictEqual(home, saved.HOME, 'it is not the host home')
 		assert.ok(
 			!home.startsWith(process.cwd()) && !process.cwd().startsWith(home),
@@ -96,10 +108,16 @@ test('the scratch is removed after a turn that succeeds, one that fails and one 
 		})
 
 		await run(turn('cat >/dev/null\ntouch "$HOME/left-behind"\nprintf ok'))
-		await assert.rejects(run(turn('cat >/dev/null\ntouch "$HOME/left-behind"\nexit 2')))
+		await assert.rejects(
+			run(turn('cat >/dev/null\ntouch "$HOME/left-behind"\nexit 2')),
+		)
 		await assert.rejects(run(turn('touch "$HOME/left-behind"\nexec sleep 30')))
 
-		assert.deepStrictEqual(scratchDirs().filter((name) => !before.includes(name)), [], 'no scratch survives a turn')
+		assert.deepStrictEqual(
+			scratchDirs().filter((name) => !before.includes(name)),
+			[],
+			'no scratch survives a turn',
+		)
 	} finally {
 		process.env = saved
 		fs.rmSync(dir, { recursive: true, force: true })

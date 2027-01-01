@@ -14,7 +14,9 @@ import * as path from 'path'
 import { describe, expect, it } from 'vitest'
 
 const root = path.resolve(__dirname, '../..')
-const { pages } = JSON.parse(fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'))
+const { pages } = JSON.parse(
+	fs.readFileSync(path.join(root, 'src/manifest.json'), 'utf8'),
+)
 const page = (id) => pages.find((candidate) => candidate.id === id)
 
 describe('the agent detail page', () => {
@@ -34,7 +36,9 @@ describe('the agent detail page', () => {
 		expect([...placed].sort()).toEqual(widgets.map((widget) => widget.id).sort())
 		for (const cell of layout) {
 			expect(Number.isInteger(cell.gridWidth) && cell.gridWidth > 0).toBe(true)
-			expect(Number.isInteger(cell.gridHeight) && cell.gridHeight > 0).toBe(true)
+			expect(Number.isInteger(cell.gridHeight) && cell.gridHeight > 0).toBe(
+				true,
+			)
 			expect(cell.gridX + cell.gridWidth).toBeLessThanOrEqual(12)
 		}
 	})
@@ -55,16 +59,23 @@ describe('the eval dataset pages', () => {
 		const detail = page('EvalDatasetDetail')
 
 		expect(detail.type).toBe('detail')
-		expect(detail.config.widgets.map((widget) => widget.id)).toContain('eval-run-panel')
+		expect(detail.config.widgets.map((widget) => widget.id)).toContain(
+			'eval-run-panel',
+		)
 	})
 })
 
 describe('the retired custom AgentDetail page', () => {
 	it('has no custom component entry and no view file', () => {
-		const registered = fs.readFileSync(path.join(root, 'src/customComponents.js'), 'utf8')
+		const registered = fs.readFileSync(
+			path.join(root, 'src/customComponents.js'),
+			'utf8',
+		)
 
 		expect(registered).not.toMatch(/\bAgentDetail\b\s*[:,]/)
 		expect(registered).not.toMatch(/AgentDetail\.vue/)
-		expect(fs.existsSync(path.join(root, 'src/views/AgentDetail.vue'))).toBe(false)
+		expect(fs.existsSync(path.join(root, 'src/views/AgentDetail.vue'))).toBe(
+			false,
+		)
 	})
 })

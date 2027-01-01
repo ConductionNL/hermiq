@@ -274,12 +274,22 @@ class SeedComplianceControls implements IRepairStep {
 	 * NIST AI RMF, each mapped to exactly one of the seven evidenceSource seams.
 	 *
 	 * @return array<int, array<string, mixed>> The seed objects.
-	 *
-	 * @SuppressWarnings(PHPMD.ExcessiveMethodLength) One literal seed row per spec'd
-	 *   compliance control (design.md Seed Data) — the length tracks the control
-	 *   catalogue, there is no logic to split.
 	 */
 	private function seedControls(): array {
+		return array_merge(
+			$this->euAiActControls(),
+			$this->isoControls(),
+			$this->nistControls(),
+		);
+
+	}//end seedControls()
+
+	/**
+	 * The seed Control rows of EU AI Act (design.md Seed Data).
+	 *
+	 * @return array<int, array<string, mixed>> The seed objects.
+	 */
+	private function euAiActControls(): array {
 		return [
 			[
 				'frameworkSlug' => 'eu-ai-act',
@@ -325,6 +335,17 @@ class SeedComplianceControls implements IRepairStep {
 				'evidenceDescription' => 'Satisfied when the organisation has a provisioned stop mechanism '
 					. '(kill-switch), regardless of whether it is currently engaged.',
 			],
+		];
+
+	}//end euAiActControls()
+
+	/**
+	 * The seed Control rows of ISO/IEC 42001 (design.md Seed Data).
+	 *
+	 * @return array<int, array<string, mixed>> The seed objects.
+	 */
+	private function isoControls(): array {
+		return [
 			[
 				'frameworkSlug' => 'iso-42001',
 				'controlId' => '9.1',
@@ -358,6 +379,17 @@ class SeedComplianceControls implements IRepairStep {
 				'evidenceDescription' => 'Satisfied when every agent in the organisation has a current '
 					. '(non-stale) periodic access review.',
 			],
+		];
+
+	}//end isoControls()
+
+	/**
+	 * The seed Control rows of NIST AI RMF (design.md Seed Data).
+	 *
+	 * @return array<int, array<string, mixed>> The seed objects.
+	 */
+	private function nistControls(): array {
+		return [
 			[
 				'frameworkSlug' => 'nist-ai-rmf',
 				'controlId' => 'GOVERN-1.1',
@@ -402,9 +434,10 @@ class SeedComplianceControls implements IRepairStep {
 				'evidenceDescription' => 'Satisfied when the organisation has a provisioned stop mechanism '
 					. '(kill-switch), regardless of whether it is currently engaged.',
 			],
+		
 		];
 
-	}//end seedControls()
+	}//end nistControls()
 
 	/**
 	 * The two bias-testing controls (reuse-scheduled-bias-evals): ISO/IEC 42001

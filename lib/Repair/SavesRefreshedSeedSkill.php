@@ -55,4 +55,23 @@ trait SavesRefreshedSeedSkill {
 			_multitenancy: false
 		);
 	}//end saveRefreshedSkill()
+
+	/**
+	 * Save a new seed skill in system context (no RBAC, no multitenancy).
+	 *
+	 * @param object               $objectService OpenRegister's ObjectService.
+	 * @param array<string, mixed> $skill         The skill payload to create.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-maturity/spec.md#requirement-seeded-example-skills-demonstrate-distinct-maturity-levels
+	 */
+	private function saveNewSkill(object $objectService, array $skill): void {
+		$objectService->saveObject(
+			object: $skill,
+			options: new ObjectSaveOptions(target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::SKILL_SCHEMA)),
+			_rbac: false,
+			_multitenancy: false
+		);
+	}//end saveNewSkill()
 }//end trait

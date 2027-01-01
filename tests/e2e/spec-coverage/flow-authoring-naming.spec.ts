@@ -56,8 +56,11 @@ function sourceFiles(dir: string): string[] {
  * @return True for the manifest's old `/graphs` routes and their explanation.
  */
 function isLegacyAddress(file: string, line: string): boolean {
-	return file === 'src/manifest.json'
-		&& (/"route":\s*"\/graphs(\/:id)?"/.test(line) || /"_note":\s*"Legacy path\./.test(line))
+	return (
+		file === 'src/manifest.json'
+		&& (/"route":\s*"\/graphs(\/:id)?"/.test(line)
+			|| /"_note":\s*"Legacy path\./.test(line))
+	)
 }
 
 test.describe('flow-authoring naming', () => {
@@ -66,12 +69,19 @@ test.describe('flow-authoring naming', () => {
 		const offenders: string[] = []
 		for (const file of SOURCE_DIRS.flatMap(sourceFiles)) {
 			const rel = relative(ROOT, file)
-			readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
-				const code = line.replace(/^\s*(\/\/|\*|\/\*)\s?.*$/, '')
-				if (GRAPH_WORD.test(code.replace(ICON_LIBRARY_NAME, '')) && !isLegacyAddress(rel, code)) {
-					offenders.push(`${rel}:${index + 1}: ${line.trim().slice(0, 100)}`)
-				}
-			})
+			readFileSync(file, 'utf8')
+				.split('\n')
+				.forEach((line, index) => {
+					const code = line.replace(/^\s*(\/\/|\*|\/\*)\s?.*$/, '')
+					if (
+						GRAPH_WORD.test(code.replace(ICON_LIBRARY_NAME, ''))
+						&& !isLegacyAddress(rel, code)
+					) {
+						offenders.push(
+							`${rel}:${index + 1}: ${line.trim().slice(0, 100)}`,
+						)
+					}
+				})
 		}
 
 		expect(offenders, 'a flow is not called a graph').toEqual([])

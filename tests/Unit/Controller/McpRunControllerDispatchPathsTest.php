@@ -218,6 +218,8 @@ final class McpRunControllerDispatchPathsTest extends TestCase {
 	 * The chat is shown the step as the conversation organisation's output policy filters it.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/warm-start-and-cli-step-visibility/spec.md#scenario-a-governed-tool-call-appears-as-a-step
 	 */
 	public function testTheChatIsShownTheStepThroughTheConversationsOutputPolicy(): void {
 		$conversation = new ObjectEntity();

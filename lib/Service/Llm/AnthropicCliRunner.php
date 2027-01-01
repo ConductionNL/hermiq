@@ -309,10 +309,12 @@ final class AnthropicCliRunner {
 	 * @return string|null The token, or null/'' when the credential is not inject-only.
 	 *
 	 * @throws ProviderUnavailableException When the broker refuses to resolve it (503).
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerHttpClient::brokerFrom() is the one typed lookup
+	 *                                        of the OpenRegister broker, a class Hermiq cannot import.
 	 */
 	private function brokerToken(string $credentialId, ?string $uid): ?string {
 		try {
-			$broker = $this->serviceContainer()->get(BrokerHttpClient::BROKER_CLASS);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->serviceContainer());
 			return $broker->resolveInjectable($credentialId, BrokerHttpClient::APP_ID, $uid);
 		} catch (Throwable $e) {
 			$this->logger->warning(
@@ -421,10 +423,17 @@ final class AnthropicCliRunner {
 	/**
 	 * Ask the runner to start the pooled process of a warm-up, with a short timeout.
 	 *
+	 * The request carries no messages, the same token, MCP config and pool key the
+	 * first turn will present, and the warm-only flag.
+	 *
 	 * @param CliTurn $turn  The warm-up.
 	 * @param string  $token The subscription token (credential env only).
 	 *
 	 * @return void
+	 *
+	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
+	 *   digest shared with the invalidator, so the tag a pooled process is filed under
+	 *   and the tag a grant change reaps can never be computed two ways.
 	 *
 	 * @spec openspec/changes/warm-start-and-cli-step-visibility/specs/warm-start-and-cli-step-visibility/spec.md#requirement-the-cli-process-is-warmed-before-the-first-question-not-by-it
 	 */
@@ -434,38 +443,21 @@ final class AnthropicCliRunner {
 			self::RUNNER_ROUTE,
 			$turn->uid,
 			'POST',
-			$this->warmupParams(turn: $turn, token: $token),
+			[
+				'provider' => 'anthropic',
+				'model' => $turn->model,
+				'messages' => [],
+				'credentialEnv' => ['CLAUDE_CODE_OAUTH_TOKEN' => $token],
+				'mcpConfig' => $turn->mcpConfig,
+				'runToken' => $turn->runToken,
+				'poolKey' => $turn->poolKey,
+				'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
+				'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
+				'warmOnly' => true,
+			],
 			['timeout' => self::WARM_TIMEOUT_SECONDS]
 		);
 	}//end warm()
-
-	/**
-	 * The runner request of a warm-up: no messages, the same token, MCP config and
-	 * pool key the first turn will present, and the warm-only flag.
-	 *
-	 * @param CliTurn $turn  The warm-up.
-	 * @param string  $token The subscription token.
-	 *
-	 * @return array<string, mixed> The request parameters.
-	 *
-	 * @SuppressWarnings(PHPMD.StaticAccess) `CliPoolInvalidator::agentTag()` is a pure
-	 *   digest shared with the invalidator, so the tag a pooled process is filed under
-	 *   and the tag a grant change reaps can never be computed two ways.
-	 */
-	private function warmupParams(CliTurn $turn, string $token): array {
-		return [
-			'provider' => 'anthropic',
-			'model' => $turn->model,
-			'messages' => [],
-			'credentialEnv' => ['CLAUDE_CODE_OAUTH_TOKEN' => $token],
-			'mcpConfig' => $turn->mcpConfig,
-			'runToken' => $turn->runToken,
-			'poolKey' => $turn->poolKey,
-			'poolAgent' => CliPoolInvalidator::agentTag(agentId: (string)$turn->agentId),
-			'poolLifetimeSeconds' => $this->poolLifetimeSeconds,
-			'warmOnly' => true,
-		];
-	}//end warmupParams()
 
 	/**
 	 * The runner request of a turn: the mapped history and subscription token, and the

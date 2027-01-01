@@ -78,6 +78,8 @@ use OCA\OpenRegister\Service\ObjectService;
  * Computes run metrics from Hermiq's OpenRegister run audit entries (tenant-scoped).
  *
  * @spec openspec/changes/archive/2026-09-06-run-analytics/tasks.md#1-analyticsservice
+ *
+ * @psalm-api Reached through AnalyticsServiceInterface, so psalm sees no caller of its public methods.
  */
 class AnalyticsService implements AnalyticsServiceInterface
 {

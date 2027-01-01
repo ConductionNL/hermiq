@@ -130,6 +130,8 @@ use Throwable;
  *   ensure/find/decide entry points consumed by distinct callers.
  *
  * @spec openspec/changes/archive/2026-09-06-human-approval-gate-enforcement/tasks.md#1-approvalservice-create-pending-apply-decision
+ *
+ * @psalm-api Reached through ApprovalServiceInterface, so psalm sees no caller of its public methods.
  */
 class ApprovalService implements ApprovalServiceInterface {
 

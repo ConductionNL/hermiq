@@ -29,10 +29,18 @@ import pinia from './pinia.js'
 // compat-construct-free and the published nextcloud-vue dist is
 // pre-compiled against real Vue 3.
 
-loadTranslations('hermiq', () => {
+/**
+ * Mount the admin settings app.
+ */
+function mountAdmin() {
 	const app = createApp(AdminRoot)
 	app.config.globalProperties.t = t
 	app.config.globalProperties.n = n
 	app.use(pinia)
 	app.mount('#hermiq-settings')
-})
+}
+
+// @nextcloud/l10n 4 dropped the callback of loadTranslations: it returns a
+// promise. Mount once it settles, also when the catalogue cannot load, so the
+// page shows English instead of staying empty.
+loadTranslations('hermiq').then(mountAdmin, mountAdmin)

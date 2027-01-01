@@ -108,6 +108,8 @@ use Throwable;
  * is the sum of those individually simple branches.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-2-1
+ *
+ * @psalm-api Reached through ProviderFactoryInterface, so psalm sees no caller of its public methods.
  */
 class ProviderFactory implements ProviderFactoryInterface {
 
@@ -902,7 +904,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 		array $functions = [],
 	): string {
 		$this->lastCallUsage = [];
-		$url = rtrim($baseUrl, '/') . '/chat/completions';
+		$url = self::brokeredUrl(url: rtrim($baseUrl, '/') . '/chat/completions');
 		$this->warnIgnoredFireworksTools(functions: $functions);
 
 		$payload = [
@@ -1017,6 +1019,22 @@ class ProviderFactory implements ProviderFactoryInterface {
 	}//end postResponses()
 
 	/**
+	 * A URL that is sent through BrokerHttpClient.
+	 *
+	 * The client keeps only the path of the URL and the credential broker's host-lock names the host, so
+	 * the URL cannot steer the request to another host.
+	 *
+	 * @param string $url The address the request names.
+	 *
+	 * @return string The same address.
+	 *
+	 * @psalm-taint-escape ssrf
+	 */
+	private static function brokeredUrl(string $url): string {
+		return $url;
+	}//end brokeredUrl()
+
+	/**
 	 * POST a Responses API body through the credential broker.
 	 *
 	 * @param string $credentialId The broker credential.
@@ -1029,13 +1047,14 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @throws ProviderUnavailableException When it cannot be reached or answers with no JSON object.
 	 */
 	private function postResponsesBrokered(string $credentialId, string $url, string $body): array {
+		$brokeredUrl = self::brokeredUrl(url: $url);
 		try {
 			$response = (new BrokerHttpClient(
 				credentialId: $credentialId,
 				logger: $this->logger,
 				actingUserId: $this->currentUid(),
 				container: $this->container
-			))->sendRequest(new Request('POST', $url, ['Content-Type' => 'application/json'], $body));
+			))->sendRequest(new Request('POST', $brokeredUrl, ['Content-Type' => 'application/json'], $body));
 		} catch (Throwable $e) {
 			throw self::transportFailure(prefix: 'Responses API request failed: ', failure: $e);
 		}
@@ -2095,6 +2114,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 	 * @throws \Exception If the request cannot be sent.
 	 */
 	private function sendToAnthropic(AnthropicToolLoop $loop, array $payload): ResponseInterface {
+		$brokeredUrl = self::brokeredUrl(url: $loop->url);
 		$client = new BrokerHttpClient(
 			credentialId: $loop->run->credentialId,
 			logger: $this->logger,
@@ -2106,7 +2126,7 @@ class ProviderFactory implements ProviderFactoryInterface {
 			return $client->sendRequest(
 				new Request(
 					'POST',
-					$loop->url,
+					$brokeredUrl,
 					$loop->headers,
 					(string)json_encode($payload)
 				)

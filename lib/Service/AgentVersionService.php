@@ -61,6 +61,8 @@ use Throwable;
  * version's values via the normal `ObjectService::saveObject()` write-path.
  *
  * @spec openspec/changes/archive/2026-07-13-agent-versioning/tasks.md#task-1-agentversionservice-list-history-diff-rollback-current-version-lookup
+ *
+ * @psalm-api Reached through AgentVersionServiceInterface, so psalm sees no caller of its public methods.
  */
 class AgentVersionService implements AgentVersionServiceInterface {
 

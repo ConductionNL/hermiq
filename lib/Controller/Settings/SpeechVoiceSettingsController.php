@@ -42,6 +42,8 @@ use Throwable;
  * Read and replace the language-to-voice map.
  *
  * @spec openspec/changes/archive/2026-12-06-chat-translate-a-recording/tasks.md#task-4-the-voice-map-in-admin-settings
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class SpeechVoiceSettingsController extends Controller {
 

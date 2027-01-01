@@ -67,6 +67,8 @@ use Throwable;
  * The public, secret-authenticated per-agent webhook trigger endpoint.
  *
  * @spec openspec/changes/archive/2026-07-12-agent-webhook-trigger/tasks.md#task-3-webhooktriggercontroller-public-secret-authenticated-enumeration-safe
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class WebhookTriggerController extends Controller {
 

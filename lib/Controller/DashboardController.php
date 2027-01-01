@@ -34,6 +34,8 @@ use OCP\IRequest;
  * Controller for the main Hermiq dashboard page.
  *
  * @spec openspec/changes/archive/2026-09-06-human-approval-gate-ui/tasks.md#task-4-1
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class DashboardController extends Controller {
 

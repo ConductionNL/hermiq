@@ -42,6 +42,8 @@ use InvalidArgumentException;
  * Lists, adds and changes a dataset's eval schedules for its owner.
  *
  * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-dataset-can-run-against-an-agent-on-a-schedule-req-biaseval-003
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class EvalScheduleController extends Controller {
 

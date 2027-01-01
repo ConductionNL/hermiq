@@ -40,6 +40,8 @@ class ChatTurnFollowUpTest extends TestCase
      * The result gains the tool calls and approvals of this conversation and agent, and the turn is mirrored.
      *
      * @return void
+     *
+     * @spec openspec/specs/warm-start-and-cli-step-visibility/spec.md#scenario-a-governed-tool-call-appears-as-a-step
      */
     public function testCompleteAddsToolCallsAndApprovals(): void
     {
