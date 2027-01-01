@@ -78,6 +78,7 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 
 #### Scenario: The scoped list names its scope
 
+@e2e tests/e2e/spec-coverage/session-entity-links.spec.ts
 - **GIVEN** the companion opened on `subsidiebesluit.docx`
 - **WHEN** the sessions menu is shown
 - **THEN** the recent list MUST be headed with that document's label
@@ -95,6 +96,7 @@ is scoped reads an empty one as "I have no sessions", not as "none about this".
 
 #### Scenario: No context means no scoping
 
+@e2e tests/e2e/spec-coverage/session-entity-links.spec.ts
 - **GIVEN** the companion opened on a page with no file or object reference
 - **WHEN** the sessions menu is shown
 - **THEN** the unscoped recent list MUST be shown, with no scope heading
@@ -109,6 +111,7 @@ independently of the documents themselves.
 
 #### Scenario: A user removes a link
 
+@e2e tests/e2e/spec-coverage/session-entity-links.spec.ts
 - **GIVEN** a session with a link recorded automatically
 - **WHEN** the user removes it from session settings
 - **THEN** the session MUST no longer carry that link
@@ -165,6 +168,7 @@ not one.
 
 #### Scenario: The speech control sits left of the attachment control
 
+@e2e tests/e2e/spec-coverage/session-entity-links.spec.ts
 - **GIVEN** the chat window is open
 - **WHEN** the composer is rendered
 - **THEN** a speech-input control MUST be present

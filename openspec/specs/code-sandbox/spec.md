@@ -49,6 +49,7 @@ Hermiq MUST contribute a `hermiq.code-step` flow node that sends each item's JSO
 Hermiq MUST let an admin choose between the own sandbox ExApp and a hosted sandbox reached through an integriq source whose key is in the credential broker. Hermiq MUST send hosted runs only through integriq, and MUST show which backend is live.
 
 #### Scenario: An admin switches to a hosted sandbox
+@e2e tests/e2e/spec-coverage/code-sandbox.spec.ts
 - GIVEN an admin in Admin settings, Code sandbox, with an integriq source "hosted-sandbox"
 - WHEN they choose "Hosted sandbox", pick that source and press "Run a test"
 - THEN the section shows "Test passed: 2" and "Code runs at: hosted-sandbox (outside this server)", and the grant editor shows `hermiq.runCode` with reach external
@@ -58,6 +59,7 @@ Hermiq MUST let an admin choose between the own sandbox ExApp and a hosted sandb
 Hermiq MUST record each code run as a tool step with the code, the language, the limits, the exit code, the duration and whether it timed out, with stdout and stderr cut to 4 KB and redacted before they are persisted.
 
 #### Scenario: An auditor reads what ran
+@e2e tests/e2e/spec-coverage/code-sandbox.spec.ts
 - GIVEN a run in which an agent called `hermiq.runCode`
 - WHEN an auditor opens the run on the Runs page
 - THEN the tool step shows the code and at most 4 KB of each output, with any e-mail address in the output replaced by the redaction marker

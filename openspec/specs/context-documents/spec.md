@@ -159,6 +159,7 @@ form does not surface (`viewRefs`, `charBudget`, `needsConsolidation`).
 
 #### Scenario: Author a document and save
 
+@e2e tests/e2e/spec-coverage/context-documents.spec.ts
 - GIVEN the Context editor is open in create mode
 - WHEN the operator sets a `name`, adds a `documents` entry, writes its Markdown `body` in the editor, and clicks Save
 - THEN a Context object persists with that `documents` entry via the OpenRegister object write path
@@ -166,6 +167,7 @@ form does not surface (`viewRefs`, `charBudget`, `needsConsolidation`).
 
 #### Scenario: Edit preserves unsurfaced fields
 
+@e2e tests/e2e/spec-coverage/context-documents.spec.ts
 - GIVEN an existing Context with a `charBudget` and a `viewRefs` value
 - WHEN the operator edits its documents in the editor and saves
 - THEN the saved object retains its prior `charBudget` and `viewRefs`
@@ -173,6 +175,7 @@ form does not surface (`viewRefs`, `charBudget`, `needsConsolidation`).
 
 #### Scenario: Add, rename, and remove document entries
 
+@e2e tests/e2e/spec-coverage/context-documents.spec.ts
 - GIVEN the Context editor with one document entry
 - WHEN the operator adds a second entry, renames it, and removes the first
 - THEN the saved `documents` array reflects exactly the remaining, renamed entry set
@@ -187,6 +190,7 @@ this surface an operator MUST be able to list, create, and edit Context objects.
 
 #### Scenario: Open the editor from the management page
 
+@e2e tests/e2e/spec-coverage/context-documents.spec.ts
 - GIVEN the Context management page is shown
 - WHEN the operator triggers create (or edit on a row)
 - THEN the Context editor modal opens via the page's `form-dialog` slot

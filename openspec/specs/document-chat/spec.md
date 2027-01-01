@@ -14,6 +14,7 @@ numbered passages for that turn.
 
 #### Scenario: A question about the open document uses only that document
 
+@e2e tests/e2e/spec-coverage/document-chat.spec.ts
 - GIVEN a person who can open `besluit-2026-0042.pdf` and several other files that mention the same applicant
 - WHEN they ask "Wat is de beslistermijn?" with the scope set to that file
 - THEN every source of the answer is `besluit-2026-0042.pdf`
@@ -34,6 +35,7 @@ that the person can read, and MUST NOT search outside it.
 
 #### Scenario: A question about a dossier folder stays inside it
 
+@e2e tests/e2e/spec-coverage/document-chat.spec.ts
 - GIVEN a dossier folder with twelve documents and a file outside it that matches the question better
 - WHEN the person asks a question scoped to the folder
 - THEN every source of the answer lies under that folder
@@ -57,6 +59,7 @@ question and MUST NOT answer from general knowledge.
 
 #### Scenario: Nothing in scope matches
 
+@e2e tests/e2e/spec-coverage/document-chat.spec.ts
 - GIVEN a document about a building permit
 - WHEN the person asks about parking fines with the scope set to that document
 - THEN the answer says the document does not answer this, and `sources` is empty
@@ -72,6 +75,7 @@ where the viewer supports it.
 
 #### Scenario: The person asks from a filinq document page
 
+@e2e tests/e2e/spec-coverage/document-chat.spec.ts
 - GIVEN a person on a filinq document page with the companion open
 - WHEN they ask a question
 - THEN the chip reads "Over dit document", and the answer lists its sources as links to that file
@@ -79,6 +83,7 @@ where the viewer supports it.
 
 #### Scenario: Removing the chip widens the question again
 
+@e2e tests/e2e/spec-coverage/document-chat.spec.ts
 - GIVEN the chip is shown
 - WHEN the person removes it and asks again
 - THEN the turn carries no scope
@@ -95,6 +100,7 @@ Rows: `ch-citations` (hermiq matrix). Board: `hermiq/HmChat`.
 
 #### Scenario: An unscoped answer shows linked sources
 
+@e2e tests/e2e/spec-coverage/document-chat.spec.ts
 - GIVEN an agent with a knowledge context and a turn without a scope
 - WHEN the answer rests on two files
 - THEN the chat page lists both files under the answer, each as a link that opens it

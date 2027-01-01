@@ -8,6 +8,7 @@ TBD - created by archiving change chat-carry-a-conversation-across-channels. Upd
 Hermiq MUST list a session bound to a Talk room on `/chat` for its owner and its listed participants, with the room's name as title until the owner renames it. Hermiq MUST let the owner or a listed participant send a turn in that session from `/chat`, with the full history of the turns typed in Talk.
 
 #### Scenario: A buyer picks up on the desktop what she began in Talk
+@e2e tests/e2e/spec-coverage/chat-carry-a-conversation-across-channels.spec.ts
 - GIVEN Anne de Vries asked the agent "Inkoopassistent" two questions in the Talk room "Inkoop overleg" on her phone
 - WHEN she opens `/chat` on her desktop
 - THEN the list shows "Inkoop overleg" with a Talk icon, and opening it shows both questions and both answers
@@ -42,6 +43,7 @@ When a session has a Talk room, Hermiq MUST post a question typed on `/chat` and
 Hermiq MUST show an "Open in Talk" action on `/chat` for a session with a room. Hermiq MUST end the agent's first answer in a room with a link to that session on `/chat`.
 
 #### Scenario: From the Chat page to the room
+@e2e tests/e2e/spec-coverage/chat-carry-a-conversation-across-channels.spec.ts
 - GIVEN a session with a Talk room
 - WHEN the owner chooses "Open in Talk" in the session's menu
 - THEN the Talk room opens
@@ -59,6 +61,7 @@ Hermiq MUST show an "Open in Talk" action on `/chat` for a session with a room. 
 Hermiq MUST record on every human turn whether it was typed in Talk or on the Chat page, and MUST show "via Talk" under a turn typed in Talk.
 
 #### Scenario: A mixed thread shows its origins
+@e2e tests/e2e/spec-coverage/chat-carry-a-conversation-across-channels.spec.ts
 - GIVEN a session with two turns typed in Talk and one on `/chat`
 - WHEN the owner opens it on `/chat`
 - THEN the two Talk turns show "via Talk" and the third shows no channel line

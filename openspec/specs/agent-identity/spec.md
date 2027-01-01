@@ -77,6 +77,7 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: An administrator gives an agent its own service account
 
+@e2e tests/e2e/spec-coverage/agent-acting-identity.spec.ts
 - **GIVEN** an administrator editing the agent "Woo-triage" and an enabled user `woo-triage`
 - **WHEN** they choose "Als eigen serviceaccount", pick `woo-triage` and save
 - **THEN** the agent's `actingUser` is `woo-triage`
@@ -84,6 +85,7 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: Going back to the person who uses it
 
+@e2e tests/e2e/spec-coverage/agent-acting-identity.spec.ts
 - **GIVEN** an agent whose `actingUser` is `woo-triage`
 - **WHEN** its owner chooses "Namens de persoon die hem gebruikt" and saves
 - **THEN** the agent's `actingUser` is empty
@@ -119,6 +121,7 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: The option is disabled for a viewer without the action
 
+@e2e tests/e2e/spec-coverage/agent-acting-identity.spec.ts
 - **GIVEN** a person without `agent.set-acting-user` editing an agent they own
 - **WHEN** the edit page opens
 - **THEN** the service account option is disabled and says an administrator sets it
@@ -135,6 +138,7 @@ Rows: `ag-identity`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A departed service account shows a warning
 
+@e2e tests/e2e/spec-coverage/agent-acting-identity.spec.ts
 - **GIVEN** an agent whose `actingUser` names the disabled user `oud-account`
 - **WHEN** an administrator opens the agent's edit page
 - **THEN** "Als eigen serviceaccount: oud-account" is selected with a warning that runs are refused

@@ -110,6 +110,7 @@ term, and nobody notices until the term has run.
 
 #### Scenario: The threshold is readable
 
+@e2e tests/e2e/spec-coverage/a-conversational-intake-that-files-for-the-citizen.spec.ts
 
 - **WHEN** an administrator asks what the abstention threshold is
 - **THEN** the system MUST answer with the value in force
@@ -245,6 +246,7 @@ register must be able to say so independently of the assistant that helps a hand
 
 #### Scenario: Intake is classified separately from the handler assistant
 
+@e2e tests/e2e/spec-coverage/a-conversational-intake-that-files-for-the-citizen.spec.ts
 - **WHEN** the AI feature register is read
 - **THEN** the conversational intake MUST appear as its own feature with its own risk
   category

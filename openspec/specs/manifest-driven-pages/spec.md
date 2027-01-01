@@ -12,6 +12,7 @@ reserved empty grid cells (ADR-062).
 
 #### Scenario: Visiting an agent's detail route renders the grid
 
+@e2e tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts
 
 - GIVEN an authenticated user with access to an agent
 - WHEN they navigate to `/agents/:id`
@@ -24,6 +25,7 @@ reserved empty grid cells (ADR-062).
 
 #### Scenario: A missing or inaccessible agent still shows a graceful empty state
 
+@e2e tests/e2e/spec-coverage/agent-detail-route.spec.ts
 - GIVEN an agent id that does not exist or is not visible to the caller
 - WHEN the page loads
 - THEN the page shows an empty/not-found state instead of throwing an unhandled error
@@ -40,6 +42,7 @@ this widget's `content.include[]`.
 
 #### Scenario: Editing a scalar field in place
 
+@e2e tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts
 - GIVEN the agent detail page is loaded
 - WHEN the user clicks the `model` field and changes its value
 - THEN the change is persisted through the same `agentStore` save path the widget already
@@ -49,6 +52,7 @@ this widget's `content.include[]`.
 
 #### Scenario: Editing tools uses the existing Edit-agent modal
 
+@e2e tests/e2e/spec-coverage/agent-form-tools.spec.ts
 - GIVEN the agent detail page is loaded
 - WHEN the user opens "Edit agent" from the header
 - THEN `AgentFormModal` opens with its existing tools `NcSelect` fed by the live
@@ -78,6 +82,7 @@ an attach control offering catalogue skills not yet installed.
 
 #### Scenario: Attaching a catalogue skill
 
+@e2e tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts
 - GIVEN a skill in the tenant catalogue not yet installed on this agent
 - WHEN the user selects it and attaches it
 - THEN the agent's `skillInstalls` includes the skill's uuid
@@ -85,6 +90,7 @@ an attach control offering catalogue skills not yet installed.
 
 #### Scenario: Detaching an installed skill
 
+@e2e tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts
 - GIVEN a skill currently installed on this agent
 - WHEN the user detaches it
 - THEN the agent's `skillInstalls` no longer includes the skill's uuid
@@ -97,6 +103,7 @@ this agent.
 
 #### Scenario: Owner edits a tool grant
 
+@e2e tests/e2e/spec-coverage/agent-tool-governance-grants.spec.ts
 - GIVEN the current user owns this agent
 - WHEN they change a tool's grant scope and save
 - THEN the change persists via the existing tool-grants endpoint
@@ -166,6 +173,7 @@ The system MUST expose "Edit agent", "Version history", and "View compliance fac
 
 #### Scenario: Edit agent reuses the create-flow modal
 
+@e2e tests/e2e/spec-coverage/agent-form-create-and-edit.spec.ts
 - GIVEN the agent detail page is loaded
 - WHEN the user triggers the "Edit agent" action
 - THEN the SAME `AgentFormModal` registry entry used by `AgentCatalog`'s create action opens,
@@ -189,12 +197,14 @@ entry as REQ-008) and "Browse templates" (navigate to `AgentTemplateGallery`).
 
 #### Scenario: Opening an agent from the list
 
+@e2e tests/e2e/spec-coverage/agent-detail-route.spec.ts
 - GIVEN the agent list is loaded
 - WHEN the user clicks a row
 - THEN the browser navigates to that agent's `/agents/:id` detail page
 
 #### Scenario: Creating an agent from the list
 
+@e2e tests/e2e/spec-coverage/agent-form-create-and-edit.spec.ts
 - GIVEN the agent list is loaded
 - WHEN the user triggers "Create agent"
 - THEN `AgentFormModal` opens in create mode (no pre-filled agent)
@@ -219,6 +229,7 @@ unchanged. The system MUST NOT implement "Approve" as a declarative `object-op` 
 
 #### Scenario: Approving a quarantined template still enforces the server-side authorization gate
 
+@e2e tests/e2e/spec-coverage/template-approve-authorization.spec.ts
 - GIVEN a quarantined template and a caller without the `agenttemplate.approve-quarantined`
   action grant
 - WHEN the caller triggers "Approve"
@@ -246,6 +257,7 @@ history (pass rate, regression-gate result, status).
 
 #### Scenario: The dataset list has no per-row run controls
 
+@e2e tests/e2e/spec-coverage/agent-form-create-and-edit.spec.ts
 
 - GIVEN the eval dataset list page
 - WHEN it renders

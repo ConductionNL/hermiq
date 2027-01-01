@@ -24,6 +24,7 @@ Hermiq MUST let only a Nextcloud administrator switch on scheduled backups and s
 Hermiq MUST let an administrator choose a backup file or a moment in time and MUST show, before anything is written, per schema how many objects will be put back, changed, created after the point, and missing at the point.
 
 #### Scenario: An administrator checks a restore before running it
+@e2e tests/e2e/spec-coverage/backup-restore.spec.ts
 - GIVEN a bad bulk edit to 12 agents this morning
 - WHEN the administrator chooses "Restore" and picks yesterday's 02:00 backup
 - THEN the preview shows "Agents: 12 will be changed back, 1 was created after this backup", and nothing has been written yet

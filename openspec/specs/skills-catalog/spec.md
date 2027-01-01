@@ -246,6 +246,7 @@ as an agentskills.io package file that can be imported again without loss.
 Rows: `sk-export`. Board: `hermiq/HmSkills`.
 
 #### Scenario: A skill is downloaded
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** the skill "meeting-notes-cleanup" in the catalogue
 - **WHEN** a person chooses "Export" on its row
 - **THEN** a file with the skill's frontmatter and body downloads

@@ -258,6 +258,7 @@ repair step MUST apply the change as a FORCED import (openregister#2075).
 
 #### Scenario: Linking a skill is a plain object write
 
+@e2e tests/e2e/spec-coverage/eval-dataset-skill-links.spec.ts
 - GIVEN an EvalDataset owned by the caller and an active Skill in their tenant
 - WHEN the caller updates the dataset setting `skillRefs` to `[<skill uuid>]`
 - THEN the dataset MUST persist with that reference through the generic object
@@ -640,6 +641,7 @@ The system MUST support a case type `counterfactualPair` with two inputs that di
 The system MUST seed a read-only bias test set template in English and Dutch with pairs over name, gender, age, origin and disability. An agent owner MUST be able to copy it into an editable dataset for their agent.
 
 #### Scenario: An owner adds the bias check to an agent
+@e2e tests/e2e/spec-coverage/bias-evals.spec.ts
 - GIVEN the owner of "Permit intake helper" on the evals page
 - WHEN they open "Bias check: public services (template)" and choose "Use for this agent"
 - THEN a new dataset with 20 pairs is linked to the agent and can be edited
@@ -659,6 +661,7 @@ The system MUST let an agent owner run a dataset against an agent on a cron sche
 The system MUST show on an agent's factsheet the date and pass rate of its latest bias check, or "No bias check run". The compliance dashboard MUST compute a bias-testing status from how recent every scheduled agent's bias run is.
 
 #### Scenario: A compliance officer reads the factsheet
+@e2e tests/e2e/spec-coverage/bias-evals.spec.ts
 - GIVEN an agent with a bias run on 1 September 2026 at 95%
 - WHEN the compliance officer opens its factsheet
 - THEN it shows "Bias check: 95% on 2026-09-01" with a link to the run

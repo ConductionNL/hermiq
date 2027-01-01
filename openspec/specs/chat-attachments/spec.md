@@ -24,6 +24,7 @@ Hermiq MUST register `POST /api/chat/attachments` as an authenticated route that
 The Chat page MUST offer "Upload from device" and "Choose from Files" on its attach control. A file chosen from Files MUST be sent on the turn by its file id, without a second copy.
 
 #### Scenario: A policy officer asks about a memo already in Files
+@e2e tests/e2e/spec-coverage/chat-attachments.spec.ts
 - GIVEN a policy officer on `/chat` with a session open
 - WHEN they choose "Choose from Files", select `Beleid/nota-warmtetransitie.pdf` and send "Vat de drie hoofdpunten samen"
 - THEN the sent turn shows the file as an attachment, and no copy of the file is created in their Files
@@ -66,12 +67,14 @@ Hermiq MUST let an administrator declare, per provider and model, which of `imag
 For an attachment the model cannot read natively, hermiq MUST use the file's text when it can extract it and MUST leave the file out when it cannot. In both cases the answer MUST carry a notice in plain language that names the file and what was done. The notice MUST travel inside the existing `final` event and MUST NOT add an SSE event type.
 
 #### Scenario: A PDF is read as text by a model without PDF support
+@e2e tests/e2e/spec-coverage/chat-attachments.spec.ts
 - GIVEN the agent's model has no declared `pdf` capability
 - WHEN a person attaches `jaarverslag-2025.pdf` and asks for the total costs
 - THEN the answer uses the PDF's text, and above it the page shows "This model does not read PDFs directly. hermiq used the text of jaarverslag-2025.pdf instead."
 - e2e: `tests/e2e/spec-coverage/chat-attachments.spec.ts`
 
 #### Scenario: An image is not silently dropped
+@e2e tests/e2e/spec-coverage/chat-attachments.spec.ts
 - GIVEN the agent's model has no declared `image` capability
 - WHEN a person attaches `plattegrond.png` and asks a question
 - THEN the answer is given without the image, and the page shows "This model cannot see images. plattegrond.png was not sent."

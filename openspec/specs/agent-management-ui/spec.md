@@ -21,6 +21,7 @@ the agents themselves live in OpenRegister.
 The system MUST list the agents the user may see, showing name, model, whether a schedule is attached, and last-run status.
 
 #### Scenario: Open the agent catalog
+@e2e tests/e2e/spec-coverage/agent-detail-memory-and-catalog.spec.ts
 - GIVEN a user with access to several agents
 - WHEN they open Hermiq
 - THEN the system MUST show those agents (scoped by Nextcloud group/RBAC) with their schedule and last-run status
@@ -36,11 +37,13 @@ from the caller's effective `ModelPolicy` rather than free text, and the system 
 saving an agent whose provider/model falls outside that effective policy.
 
 #### Scenario: Create an agent
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - **GIVEN** the create form
 - **WHEN** the user fills in name, selects a model, writes a prompt, and saves
 - **THEN** the system MUST create the agent as an OpenRegister object owned by the user's organisation
 
 #### Scenario: Edit a config field inline from the detail view
+@e2e tests/e2e/spec-coverage/agent-detail-grid-and-inline-edit.spec.ts
 - **GIVEN** an agent detail view rendering the schema-driven config widget
 - **WHEN** the user clicks a config field (e.g. name, prompt, temperature) and saves a new value
 - **THEN** the system MUST persist the change via OpenRegister
@@ -54,6 +57,7 @@ saving an agent whose provider/model falls outside that effective policy.
 @e2e exclude live-verified end-to-end: opening the tools field rendered the dynamic /api/agents/tools catalog, selecting a tool and confirming issued the agent PUT (200), and the Tools cell displayed the saved tool. Dedicated Playwright coverage deferred.
 
 #### Scenario: Model and Provider choices are filtered to the organisation's policy
+@e2e tests/e2e/spec-coverage/agent-form-model-policy.spec.ts
 - **GIVEN** the create/edit agent form for a user in an organisation whose effective
   `ModelPolicy` allows only `ollama` (any model)
 - **WHEN** the user opens the Provider field
@@ -155,6 +159,7 @@ uninstalled catalog skill, and let the user detach an installed skill, without n
 away from the detail page.
 
 #### Scenario: Attach a skill from the detail page
+@e2e tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts
 - GIVEN an agent detail view and a `Skill` in `active` state not yet installed on this agent
 - WHEN the user selects it in the attach picker
 - THEN the system MUST install the skill onto the agent
@@ -162,6 +167,7 @@ away from the detail page.
 - e2e: `tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts`
 
 #### Scenario: Detach a skill from the detail page
+@e2e tests/e2e/spec-coverage/agent-skills-attach-detach.spec.ts
 - GIVEN an agent detail view showing an installed skill
 - WHEN the user triggers the detach action for that skill
 - THEN the system MUST remove the skill from the agent's installed skills
@@ -174,6 +180,7 @@ input, Consolidate action) using the same implementation as the standalone memor
 memory can be reviewed and updated without leaving the detail page.
 
 #### Scenario: Add a memory fact from the detail page
+@e2e tests/e2e/spec-coverage/agent-detail-memory-and-catalog.spec.ts
 - GIVEN an agent detail view with its Memory section visible
 - WHEN the user submits a new fact via the add-fact input
 - THEN the system MUST persist the fact to the agent's `Memory` object
@@ -193,6 +200,7 @@ afterward, only its prefix.
 
 #### Scenario: Creating a webhook from the agent detail page
 
+@e2e tests/e2e/spec-coverage/agent-webhook-panel.spec.ts
 - **GIVEN** an agent detail view for an agent with no webhook configured
 - **WHEN** the owner clicks "Create webhook"
 - **THEN** the system MUST create the secret and show it once in a
@@ -203,6 +211,7 @@ afterward, only its prefix.
 
 #### Scenario: Rotating a webhook secret from the agent detail page
 
+@e2e tests/e2e/spec-coverage/agent-webhook-panel.spec.ts
 - **GIVEN** an agent detail view showing an enabled webhook
 - **WHEN** the owner rotates its secret
 - **THEN** the system MUST show the new secret once in the same copy-once
@@ -212,6 +221,7 @@ afterward, only its prefix.
 
 #### Scenario: Revoking a webhook from the agent detail page
 
+@e2e tests/e2e/spec-coverage/agent-webhook-panel.spec.ts
 - **GIVEN** an agent detail view showing an enabled webhook
 - **WHEN** the owner revokes it
 - **THEN** the panel MUST show the webhook as disabled
@@ -224,6 +234,7 @@ a sub-task to) from the agent create/edit form, presenting the caller's visible 
 selectable options, and MUST default a newly created agent's `delegationAllowlist` to empty.
 
 #### Scenario: Configure an agent's delegation allowlist
+@e2e tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts
 - **GIVEN** the agent create/edit form for agent A, with other agents B and C visible in the
   caller's agent catalog
 - **WHEN** the user selects agent B in the delegation-allowlist field and saves
@@ -233,6 +244,7 @@ selectable options, and MUST default a newly created agent's `delegationAllowlis
 - e2e: `tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts`
 
 #### Scenario: A newly created agent cannot delegate until configured
+@e2e tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts
 - **GIVEN** the agent create form with the delegation-allowlist field left empty
 - **WHEN** the user saves the new agent
 - **THEN** the system MUST create the agent with `delegationAllowlist: []`
@@ -241,6 +253,7 @@ selectable options, and MUST default a newly created agent's `delegationAllowlis
 - e2e: `tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts`
 
 #### Scenario: An agent cannot select itself in its own allowlist
+@e2e tests/e2e/spec-coverage/agent-delegation-allowlist.spec.ts
 - **GIVEN** the agent edit form for agent A
 - **WHEN** the user opens the delegation-allowlist field
 - **THEN** the system MUST NOT offer agent A itself as a selectable option
@@ -299,6 +312,7 @@ the hole and break sharing in the same commit.
 The system MUST let the agent owner, an instance admin, or the owner of the agent's organisation switch an agent off and on from the agent page. Switching off MUST require a reason. The system MUST record who switched the agent, when and why, on the agent and in the audit trail. Any other user MUST get HTTP 403.
 
 #### Scenario: An organisation admin switches off an agent that sends wrong reminders
+@e2e tests/e2e/spec-coverage/agents-switch-off-and-stop.spec.ts
 - GIVEN an organisation admin on the page of the agent "Permit reminder" owned by a colleague
 - WHEN they choose "Switch off", enter the reason "Sends reminders for closed permits" and confirm
 - THEN the page shows "Switched off" with their name, the time and the reason, and the agent catalog shows the agent as switched off
@@ -310,6 +324,7 @@ The system MUST let the agent owner, an instance admin, or the owner of the agen
 - @e2e exclude authorization contract on the endpoint, covered by PHPUnit and Newman
 
 #### Scenario: Switching on again
+@e2e tests/e2e/spec-coverage/agents-switch-off-and-stop.spec.ts
 - GIVEN a switched-off agent
 - WHEN its owner chooses "Switch on"
 - THEN the agent runs again from chat and its schedules fire at their next due time
@@ -325,6 +340,7 @@ The system MUST refuse to start a turn for a switched-off agent from chat, the c
 - @e2e exclude background job, covered by PHPUnit on ScheduleService
 
 #### Scenario: A person opens chat with a switched-off agent
+@e2e tests/e2e/spec-coverage/agents-switch-off-and-stop.spec.ts
 - GIVEN a switched-off agent
 - WHEN a user sends it a message on the chat page
 - THEN the chat shows "This agent is switched off." and no answer is generated
@@ -344,6 +360,7 @@ The system MUST stop a running turn of an agent that is switched off while it ru
 The system MUST delete every schedule of an agent when the agent is deleted, declared as `onDelete: CASCADE` on `Schedule.agentId`. The delete confirmation MUST say how many schedules are deleted with the agent.
 
 #### Scenario: An agent with two schedules is deleted
+@e2e tests/e2e/spec-coverage/agents-switch-off-and-stop.spec.ts
 - GIVEN the owner of an agent with two schedules on the agent catalog
 - WHEN they choose delete on its row
 - THEN the confirmation says "2 schedules are deleted with this agent", and after confirming neither schedule exists or fires
@@ -367,6 +384,7 @@ The system MUST let an organisation admin mark one agent per app per organisatio
 - THEN the answer comes from "Subsidy desk helper", named at the top of the chat panel
 
 #### Scenario: A second assistant for the same app is refused
+@e2e tests/e2e/spec-coverage/agent-app-assistant.spec.ts
 - GIVEN an app that already has an assistant
 - WHEN an organisation admin marks another agent as its assistant
 - THEN the save is refused with "Another agent already answers in this app"
@@ -392,6 +410,7 @@ The system MUST replace the placeholders `{{user.displayName}}`, `{{user.id}}`, 
 - @e2e exclude model input, covered by PHPUnit on PromptVariableResolver and ResponseGenerationHandler
 
 #### Scenario: The owner previews the filled-in instructions
+@e2e tests/e2e/spec-coverage/agents-instruction-variables.spec.ts
 - GIVEN the owner of that agent on its agent form
 - WHEN they choose "Preview"
 - THEN the preview shows the instructions with their own name and today's date
@@ -401,6 +420,7 @@ The system MUST replace the placeholders `{{user.displayName}}`, `{{user.id}}`, 
 The system MUST let an agent owner declare up to ten start fields of type short text, long text, choice, number or date. When a person starts a session with that agent, the chat page MUST show the fields before the composer and MUST NOT send the first message until every required field is filled. The answers MUST be stored on the session and usable as `{{field.<key>}}`.
 
 #### Scenario: A person picks a department before asking
+@e2e tests/e2e/spec-coverage/agents-instruction-variables.spec.ts
 - GIVEN an agent with a required choice field "Department" with the options "Permits" and "Taxes"
 - WHEN a person starts a new session with it
 - THEN the chat page asks for the department first, and after choosing "Permits" and sending a question the session header shows "Department: Permits"
@@ -420,6 +440,7 @@ the page or opening a dialog.
 Rows: `ag-capability-profile`. Board: `hermiq/HmAgent`.
 
 #### Scenario: An owner checks what an agent can reach
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** an agent "Permit helper" with the skill "Summarise a permit", a read grant on the
   permits schema and the model `qwen2.5` on `ollama`
 - **WHEN** its owner opens the agent page
@@ -442,6 +463,7 @@ Rows: `dm-temperature`. Board: `hermiq/HmEditAgent`.
 
 #### Scenario: A value out of range is refused
 
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **WHEN** the owner enters 3 as the temperature and saves
 - **THEN** the form says the temperature must be between 0 and 2
 - **AND** the stored agent keeps its old temperature
@@ -460,11 +482,13 @@ The system MUST provide a seeded "Agent builder" agent that answers a descriptio
 The system MUST offer "Open as agent" on an assistant message that carries a draft. It MUST check the draft against the tool catalogue, the organisation's model policy, the groups the user can see and the schedule syntax, and MUST open the full agent form pre-filled with the draft and each finding shown next to its field. The agent MUST only exist after the person saves the form.
 
 #### Scenario: The team lead opens the draft and fixes the model
+@e2e tests/e2e/spec-coverage/agents-plain-language-builder.spec.ts
 - GIVEN the draft from the previous scenario names a model the organisation's policy does not allow
 - WHEN the team lead chooses "Open as agent"
 - THEN the agent form opens with every field filled in, the model field says "Not allowed by your organisation" and suggests an allowed model, and after choosing it and saving the agent appears in the catalog
 
 #### Scenario: The proposed schedule is offered after saving
+@e2e tests/e2e/spec-coverage/agents-plain-language-builder.spec.ts
 - GIVEN a saved agent from a draft with a weekly schedule
 - WHEN the agent form closes
 - THEN the schedule form opens pre-filled with "every Monday at 08:00", and the team lead saves or skips it
@@ -480,11 +504,13 @@ The system MUST offer "Open as agent" on an assistant message that carries a dra
 The system MUST let an agent owner choose on the agent form between "Only me", "People and groups I choose" and "Everyone in my organisation". The choice MUST be stored in `isPrivate`, `invitedUsers` and `groups`. Only the owner MUST be able to change it.
 
 #### Scenario: A team lead shares an agent with the planning desk
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - GIVEN the owner of the agent "Permit intake helper" on its agent form
 - WHEN they choose "People and groups I choose", pick the group "Planning desk" and save
 - THEN a member of the planning desk sees the agent in their catalog and can chat with it, and a colleague outside the group does not see it
 
 #### Scenario: A new agent is private
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - GIVEN a user creating an agent without touching the sharing field
 - WHEN they save it
 - THEN the agent form shows "Only me" and no colleague sees the agent
@@ -494,12 +520,14 @@ The system MUST let an agent owner choose on the agent form between "Only me", "
 The system MUST grant read and use of a private agent to a member of any group in its `groups`, in the one access predicate every hermiq route uses. A user outside the owner, the invited users and the groups MUST get HTTP 404 for the agent.
 
 #### Scenario: A member of a shared group opens the agent
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - GIVEN a private agent shared with the group "Planning desk"
 - WHEN a member of that group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 200 with the agent
 - e2e: `tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts`
 
 #### Scenario: Someone outside the group cannot confirm the agent exists
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - GIVEN the same agent
 - WHEN a user who is not the owner, not invited and not in the group calls `GET /api/agents/{id}`
 - THEN the answer is HTTP 404
@@ -510,6 +538,7 @@ The system MUST grant read and use of a private agent to a member of any group i
 The system MUST list in the agent catalog only the agents the user may use, with the columns Name, Owner, Who can use it, Status and Model. Paging and the total count MUST count only those agents.
 
 #### Scenario: A case handler looks for an agent to use
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - GIVEN a case handler with access to twelve agents in an organisation of forty
 - WHEN they open the agent catalog
 - THEN they see twelve rows, each with its owner, who can use it, and "On" or "Switched off"
@@ -520,6 +549,7 @@ The system MUST list in the agent catalog only the agents the user may use, with
 The system MUST show an organisation admin every agent of their organisation in the catalog, with the same columns. For a private agent the admin could not otherwise use, the agent page MUST show name, owner, status, sharing and run history, and MUST NOT show its prompt or tools.
 
 #### Scenario: An organisation admin reviews all agents
+@e2e tests/e2e/spec-coverage/agents-sharing-and-catalog-columns.spec.ts
 - GIVEN an organisation admin whose organisation has forty agents, ten of them private
 - WHEN they open the agent catalog
 - THEN they see forty rows, and opening a private agent shows its owner and run history but not its prompt

@@ -45,6 +45,7 @@ under a sub-path.
 
 #### Scenario: Hermiq's own pages get exactly one companion
 
+@e2e tests/e2e/spec-coverage/companion-everywhere.spec.ts
 - **GIVEN** a page of the Hermiq app
 - **WHEN** the global bundle runs
 - **THEN** it MUST NOT mount
@@ -73,6 +74,7 @@ Absence of a file id MUST be normal and silent — most pages are not showing a 
 
 #### Scenario: A page with no file passes none, without error
 
+@e2e tests/e2e/spec-coverage/companion-everywhere.spec.ts
 - **GIVEN** a page that is not showing a file
 - **WHEN** the companion mounts
 - **THEN** it MUST mount with no document context and MUST NOT log an error
@@ -88,6 +90,7 @@ the host.
 
 #### Scenario: The host page's DOM is untouched
 
+@e2e tests/e2e/spec-coverage/companion-everywhere.spec.ts
 - **GIVEN** any page the companion attaches to
 - **WHEN** the DOM is compared before and after mounting
 - **THEN** the only addition MUST be the companion's own container

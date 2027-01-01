@@ -69,6 +69,7 @@ Rows: `op-setup-wizard`. Board: `hermiq/HmSetup`.
 @e2e exclude Needs a fresh install with no provider and an answering Ollama endpoint, which the shared e2e instance is not; the wizard's presence is checked by dismissTour() in tests/e2e/spec-coverage/_fixtures.ts on every run.
 
 #### Scenario: A new user gets the walkthrough
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** setup is complete
 - **WHEN** a user opens hermiq for the first time
 - **THEN** the walkthrough starts and points at the agents page

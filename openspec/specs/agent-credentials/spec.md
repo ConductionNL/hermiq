@@ -34,6 +34,7 @@ reachable.
 - AND that entry MUST follow the same `{provider, reason, scopes}` shape as the existing entries
 
 #### Scenario: The Credentials tab offers anthropic-cli because hermiq declares it
+@e2e tests/e2e/spec-coverage/cli-runner-credential-declaration.spec.ts
 - GIVEN hermiq declares `anthropic-cli` in its manifest and OpenRegister's catalogue registers it
 - WHEN a user opens hermiq's Settings and the "Agent credentials" section
 - THEN the surface MUST offer `anthropic-cli` as a credential the user can add
@@ -178,6 +179,7 @@ NOT be creatable or widenable through any API.
 - AND its `$comment` MUST record that the secret leaves OpenRegister into the calling app
 
 #### Scenario: A user can create an anthropic-cli credential
+@e2e tests/e2e/spec-coverage/cli-runner-credential-declaration.spec.ts
 - GIVEN a signed-in user and a catalogue containing the `anthropic-cli` provider
 - WHEN they create a personal-scope credential with provider `anthropic-cli` and `hermiq` in its `allowedApps`
 - THEN the system MUST accept the credential and store the secret in the vault
@@ -208,6 +210,7 @@ host-locked `anthropic` and `anthropic-oauth` proxy providers preserve, and it i
 CLI cannot be reached through a proxy seam at all.
 
 #### Scenario: The broker refuses to proxy an anthropic-cli credential
+@e2e tests/e2e/spec-coverage/cli-runner-credential-declaration.spec.ts
 - GIVEN a stored `anthropic-cli` credential owned by the acting user and allowing `hermiq`
 - WHEN a caller asks the broker to perform a proxied request with that credential
 - THEN the broker MUST deny the request

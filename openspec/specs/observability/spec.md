@@ -112,16 +112,19 @@ answer SHALL hold no credential or endpoint secret.
 Rows: `op-health`. Board: `hermiq/HmConnections`.
 
 #### Scenario: A provider is configured
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** a configured chat provider that answers
 - **WHEN** the companion requests `GET /api/chat/health`
 - **THEN** the answer is 200 with status "ok"
 
 #### Scenario: No provider is configured
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** no chat provider is configured
 - **WHEN** the companion requests `GET /api/chat/health`
 - **THEN** the answer says chat is not configured and holds no secret
 
 #### Scenario: The connections page shows chat health with each dependency
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** a functional administrator at Gemeente Zuiddrecht, with Ollama answering and the speech service not reachable
 - **WHEN** they open the connections page in Hermiq
 - **THEN** the page shows whether chat works, above a list of the AI provider, the default model, OpenRegister, Talk, the speech service and web search, each with its own state and the time it was checked

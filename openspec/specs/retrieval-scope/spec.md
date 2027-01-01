@@ -19,6 +19,7 @@ Hermiq MUST let an agent owner set file filters on owner (users or groups), file
 Hermiq MUST let an administrator choose the system tag that marks a document as validated. Hermiq MUST NOT keep a validated status of its own, and MUST leave who may assign the tag to Nextcloud's tag permissions.
 
 #### Scenario: An administrator sets up validation
+@e2e tests/e2e/spec-coverage/retrieval-scope.spec.ts
 - GIVEN a Nextcloud administrator on hermiq's admin settings
 - WHEN they choose "Create the Validated tag" and restrict it to the group `informatiebeheer`
 - THEN the tag exists as a restricted tag, hermiq's setting names it, and a member of another group cannot assign it in Files
@@ -45,6 +46,7 @@ When an agent's "Answer only from validated documents" is on, hermiq MUST search
 Hermiq MUST record on each assistant turn the file filters applied, whether validated mode was on, how many passages passed the floor, the best similarity found, and whether hermiq abstained without calling the model.
 
 #### Scenario: A reviewer checks an abstention
+@e2e tests/e2e/spec-coverage/retrieval-scope.spec.ts
 - GIVEN an abstained answer in a session
 - WHEN a quality officer reads the session
 - THEN the turn shows that validated mode was on, that no passage passed the floor of 0.55, and that the best match scored 0.41

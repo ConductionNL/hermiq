@@ -8,6 +8,7 @@ TBD - created by archiving change flows-hand-off-and-wait. Update Purpose after 
 Hermiq MUST let an admin register a `RemoteAgent` with a name, a description and an integriq source. Hermiq MUST fetch the remote agent card once through that source, keep it as a snapshot, and MUST NOT store the remote server's credential.
 
 #### Scenario: An admin adds the KvK agent
+@e2e tests/e2e/spec-coverage/hand-off-and-wait.spec.ts
 - GIVEN an admin on Admin settings, Remote agents, and an integriq source "kvk-a2a"
 - WHEN they add "KvK-assistent" with that source and save
 - THEN the list shows the agent with the skill "Bedrijfsgegevens opzoeken op KvK-nummer" read from its card, and switched off until they turn it on

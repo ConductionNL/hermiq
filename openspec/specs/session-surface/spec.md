@@ -22,10 +22,12 @@ Every user-visible string, component name, store, route name and API call on the
 The new-session control MUST change something the user can see, whether or not a session is open. With a session open it closes the thread and shows the start-a-session surface; with none open it moves focus to the first agent card's start button, so the click is never silently ignored.
 
 #### Scenario: A session is open
+@e2e tests/e2e/spec-coverage/session-surface-start-and-rows.spec.ts
 - **WHEN** the user has a session open and activates the new-session control
 - **THEN** the thread closes and the start-a-session surface is shown
 
 #### Scenario: No session is open
+@e2e tests/e2e/spec-coverage/session-surface-start-and-rows.spec.ts
 - **WHEN** no session is open and the user activates the new-session control
 - **THEN** the interface still changes visibly rather than appearing to ignore the click
 
@@ -34,10 +36,12 @@ The new-session control MUST change something the user can see, whether or not a
 When no session is selected, the thread column MUST show a "Start a session" empty state above the agent cards, and the cards MUST NOT be clipped by their scroll container.
 
 #### Scenario: No session selected
+@e2e tests/e2e/spec-coverage/session-surface-start-and-rows.spec.ts
 - **WHEN** the user has no session selected
 - **THEN** the thread column shows a "Start a session" empty state rather than a bare grid of agent cards
 
 #### Scenario: Agent cards are fully visible
+@e2e tests/e2e/spec-coverage/session-surface-start-and-rows.spec.ts
 - **WHEN** the start-a-session surface renders its agent cards
 - **THEN** the first row is fully visible, not clipped above the top of its scroll container
 
@@ -46,10 +50,12 @@ When no session is selected, the thread column MUST show a "Start a session" emp
 Each row in the session list MUST show an icon for how the session started (by a person, cron, event or flow), the session title, and a line with the agent's name and the time the session was last updated. When the agent is no longer known, the line MUST show the time alone rather than an id the user cannot read.
 
 #### Scenario: Reading the session list
+@e2e tests/e2e/spec-coverage/session-surface-start-and-rows.spec.ts
 - **WHEN** the session list renders a row for a session whose agent is known
 - **THEN** the row shows the origin icon, the title, and the agent's name followed by the session's time, not a bare date
 
 #### Scenario: The agent has been deleted
+@e2e tests/e2e/spec-coverage/session-surface-start-and-rows.spec.ts
 - **WHEN** the session list renders a row whose agent is not in the loaded agent list
 - **THEN** the row's meta line shows only the session's time
 
@@ -58,10 +64,12 @@ Each row in the session list MUST show an icon for how the session started (by a
 Each session row MUST carry a "Session actions" menu instead of a single archive button. The menu MUST offer Continue (disabled for the session already open), Archive session (Restore session on the Archive tab) and Delete session. Archive, Restore and Delete MUST NOT be offered to a user who only takes part in the session; Invite colleagues MUST appear only when the user may invite.
 
 #### Scenario: Acting on an own session
+@e2e tests/e2e/spec-coverage/session-row-actions.spec.ts
 - **WHEN** the owner of a session opens its row's action menu on the Active tab
 - **THEN** Continue, Archive session and Delete session are offered, replacing the single archive button
 
 #### Scenario: Acting on an archived session
+@e2e tests/e2e/spec-coverage/session-row-actions.spec.ts
 - **WHEN** the owner opens the action menu of a row on the Archive tab
 - **THEN** Restore session is offered in place of Archive session
 
@@ -140,6 +148,7 @@ A session SHALL be able to carry its subject in `metadata.subject` (`objectUuid`
 Hermiq MUST accept a `search` term on `GET /api/sessions` and MUST return only the caller's own sessions whose title or turn text matches it, within the tab asked for. Each result MUST carry an excerpt and the uuid of the first matching turn. Without a `search` term the list MUST behave as before.
 
 #### Scenario: A tax officer finds the session about a WOZ objection
+@e2e tests/e2e/spec-coverage/session-search-and-bulk.spec.ts
 - GIVEN a municipal tax officer with 40 sessions, one of which contains the turn "Hoe beoordeel ik een WOZ-bezwaar over een monument?"
 - WHEN they type "monument" in the search field on `/chat`
 - THEN the list shows that one session with the excerpt, and opening it scrolls to the matching turn
@@ -156,6 +165,7 @@ Hermiq MUST accept a `search` term on `GET /api/sessions` and MUST return only t
 Hermiq MUST offer `POST /api/sessions/bulk` with an action of `archive`, `restore` or `delete` and 1 to 100 session uuids. It MUST check each uuid as the caller's own and MUST answer per uuid. A uuid that is not the caller's MUST be reported the same way as a missing one.
 
 #### Scenario: A team lead clears out last year's test sessions
+@e2e tests/e2e/spec-coverage/session-search-and-bulk.spec.ts
 - GIVEN a team lead on the Archive tab of `/chat` with 12 archived test sessions
 - WHEN they choose "Select", tick all 12 and choose Delete, then confirm "Delete 12 sessions? This cannot be undone."
 - THEN all 12 sessions leave the list, and a reload does not bring them back

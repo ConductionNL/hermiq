@@ -34,6 +34,7 @@ name.
 
 #### Scenario: No surface still says graph
 
+@e2e tests/e2e/spec-coverage/flow-authoring-naming.spec.ts
 - **WHEN** the built frontend sources are searched for "graph" as a name for a flow
 - **THEN** there are no matches in routes, page ids, component names, store
   symbols or translated strings
@@ -79,6 +80,7 @@ references.
 
 #### Scenario: A node with no step type is called out
 
+@e2e tests/e2e/spec-coverage/flow-authoring-untyped-node.spec.ts
 - **GIVEN** a node with no type
 - **WHEN** the flow is opened
 - **THEN** the card shows that no step is set, styled as a warning

@@ -8,11 +8,13 @@ TBD - created by archiving change tools-custom-tools-without-code. Update Purpos
 Hermiq MUST let an organisation admin or instance admin create a `CustomTool` with a slug, a name, a description, an input schema of simple types and a target that is either an OpenRegister flow or an integriq source with a method, a path and a body template. Other users MUST NOT create or edit one.
 
 #### Scenario: An organisation admin adds the permit check
+@e2e tests/e2e/spec-coverage/custom-tools.spec.ts
 - GIVEN an organisation admin on the MCP tools page
 - WHEN they choose "Add a custom tool", name it "Vergunningcheck", add the inputs `adres` and `activiteit`, choose "Changes nothing", pick the flow "Vergunningcheck" and save
 - THEN "Vergunningcheck" appears on the Custom tools page and in the MCP tools list as `hermiq.custom_vergunningcheck`
 
 #### Scenario: Try it runs the saved tool once
+@e2e tests/e2e/spec-coverage/custom-tools.spec.ts
 - GIVEN the saved custom tool "Vergunningcheck" open in its editor
 - WHEN the admin fills in `adres` and `activiteit` under "Try it" and presses "Try it"
 - THEN the editor warns "This really runs the flow or calls the system.", sends the sample inputs once to the tool's try route and shows the answer

@@ -171,6 +171,7 @@ The system MUST let the owner of an agent replace the text of one memory entry w
 
 #### Scenario: An owner corrects a wrong fact
 
+@e2e tests/e2e/spec-coverage/memory-correct-and-forget.spec.ts
 - GIVEN the owner of the agent "Permit helper" on its page, whose memory holds "The permit desk closes at 16:00"
 - WHEN they choose "Correct" on that fact, change it to "The permit desk closes at 17:00" and save
 - THEN the memory list shows "The permit desk closes at 17:00" and no longer shows the old time
@@ -182,6 +183,7 @@ The system MUST let the owner of an agent soft-delete one memory entry with `DEL
 
 #### Scenario: An owner removes a fact
 
+@e2e tests/e2e/spec-coverage/memory-correct-and-forget.spec.ts
 - GIVEN the owner of "Permit helper" on its memory list
 - WHEN they choose "Forget" on a fact and confirm
 - THEN the fact is gone from the list and the agent no longer recalls it
@@ -204,6 +206,7 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: An owner consolidates an over-budget memory
 
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** an agent whose memory holds 40 facts and is over its character budget
 - **WHEN** its owner chooses "Consolidate" on the Memory page
 - **THEN** the memory holds fewer facts, is within its budget, and the nudge is gone
@@ -211,6 +214,7 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 
 #### Scenario: Someone else cannot consolidate
 
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **WHEN** a user who does not own the agent calls the consolidate endpoint
 - **THEN** the call is refused and the memory is unchanged
 - @e2e exclude covered by MemoryControllerTest::testConsolidateIsRefusedForANonOwner (phpunit): a non-owner gets 404 and the service is never reached
@@ -220,6 +224,7 @@ Rows: `me-consolidate`. Board: `hermiq/HmMemory`.
 Hermiq MUST keep for each agent exactly one memory with scope `shared` and at most one memory per project key. Existing memories MUST become the shared memory without moving their entries. A session MAY name a project key when it starts, and MUST keep that key for its life.
 
 #### Scenario: A policy advisor starts a project session
+@e2e tests/e2e/spec-coverage/memory-project-scopes.spec.ts
 - GIVEN the agent "Beleidsondersteuner" with the project "Omgevingsvisie 2040"
 - WHEN a policy advisor starts a session on `/chat` and picks the project "Omgevingsvisie 2040"
 - THEN the session header shows "Project: Omgevingsvisie 2040", and the session carries that project key
@@ -250,6 +255,7 @@ In a session with a project key, hermiq MUST store a fact the agent remembers wi
 The Memory page MUST show the shared memory and each project memory apart, and MUST let the agent owner move an entry from a project to the shared memory and back. A move MUST pass redaction again.
 
 #### Scenario: A general rule moves to shared
+@e2e tests/e2e/spec-coverage/memory-project-scopes.spec.ts
 - GIVEN the entry "Beleidsstukken gebruiken B1-taalniveau." in the project memory of "Omgevingsvisie 2040"
 - WHEN the agent owner chooses "Move to shared" on it on the Memory page
 - THEN the entry shows under "Shared" and no longer under the project

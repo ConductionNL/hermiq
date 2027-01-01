@@ -140,11 +140,13 @@ run (see `multi-tenant-ops`'s budget hard-cap requirement).
 `GET /api/analytics` MUST return a `feedback` block with `positive`, `negative` and `helpfulRate`, on the same tenant boundary and agent scope as the run metrics, and each `perAgent` row MUST carry `positive` and `negative`. The agent page MUST show a "Rated helpful" tile with the share and the counts, and "No ratings yet" when there are none.
 
 #### Scenario: An owner checks how an agent is received
+@e2e tests/e2e/spec-coverage/observability-feedback-per-agent.spec.ts
 - GIVEN the owner of "Permit helper", whose answers got three thumbs up and one thumbs down
 - WHEN they open the agent page
 - THEN the "Rated helpful" tile shows 75% with 3 up and 1 down
 
 #### Scenario: The dashboard compares agents
+@e2e tests/e2e/spec-coverage/observability-feedback-per-agent.spec.ts
 - GIVEN two agents with ratings
 - WHEN a user opens the dashboard
 - THEN the per-agent breakdown shows the thumbs up and thumbs down for each agent beside its runs
@@ -154,6 +156,7 @@ run (see `multi-tenant-ops`'s budget hard-cap requirement).
 The agent page MUST list the last ten thumbs-down ratings that carry a comment, newest first, with the date and without the rater's name. `GET /api/analytics/agents/{agentId}/low-ratings` MUST answer HTTP 404 to a user who may not read the agent.
 
 #### Scenario: An owner reads why answers were rated down
+@e2e tests/e2e/spec-coverage/observability-feedback-per-agent.spec.ts
 - GIVEN a thumbs down on "Permit helper" with the comment "Gave the old opening hours"
 - WHEN the owner opens the agent page
 - THEN "Latest low ratings" lists "Gave the old opening hours" with its date

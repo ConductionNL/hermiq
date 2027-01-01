@@ -9,6 +9,7 @@ An agent owner groups documents into a knowledge base and attaches it to agents,
 Hermiq MUST let a person create a knowledge base with a name and a description, and add documents to it by uploading them into its folder in Files, by picking files from Files, or by adding a Files folder. Hermiq MUST NOT copy a document out of Files, and removing a source MUST NOT delete the file.
 
 #### Scenario: A procurement officer builds a knowledge base
+@e2e tests/e2e/spec-coverage/knowledge-bases.spec.ts
 - GIVEN a procurement officer at Gemeente Tilburg on `/knowledge-bases`
 - WHEN they create "Inkoopbeleid", upload `inkoopvoorwaarden-2026.pdf` and add the folder `Team Inkoop/Modelcontracten`
 - THEN the detail page lists both sources, the PDF sits in `Hermiq/Knowledge bases/Inkoopbeleid` in their Files, and each document shows its indexing state

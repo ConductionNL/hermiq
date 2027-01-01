@@ -32,6 +32,7 @@ Hermiq MUST copy the workspace, or the named paths, into a sandbox run and MUST 
 Hermiq MUST show a conversation's workspace files in the chat, and MUST let the session user download a file or save it to their own Files. A saved file MUST carry the agent-authored mark from the same operation, and a failed mark MUST fail the save.
 
 #### Scenario: A policy officer keeps the report
+@e2e tests/e2e/spec-coverage/agent-workspace-and-builds.spec.ts
 - GIVEN a conversation whose workspace holds "rapportage-q3.pdf"
 - WHEN the policy officer chooses "Save to my Files" on it
 - THEN the file appears in their Files under "Hermiq" with the tag "Agent authored"

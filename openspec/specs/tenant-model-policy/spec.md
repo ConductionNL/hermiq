@@ -121,12 +121,14 @@ their organisation's effective policy (to populate the agent form).
 A `ModelPolicy` MAY carry `fallbackChain`, an ordered list of at most four provider and model pairs. Hermiq MUST refuse to save a chain entry that the same policy does not allow.
 
 #### Scenario: An organisation admin adds a local model as fallback
+@e2e tests/e2e/spec-coverage/models-several-models-per-turn.spec.ts
 - GIVEN an organisation admin on the Tenant operations page, in the Model policy section, with a policy allowing `anthropic` and `ollama`
 - WHEN they add `ollama` with model `qwen2.5` under "Fallback when a provider fails" and save
 - THEN the policy shows the fallback, and `GET /api/model-policy/effective` returns it in `fallbackChain`
 
 #### Scenario: A fallback outside the policy is refused
 
+@e2e tests/e2e/spec-coverage/models-several-models-per-turn.spec.ts
 
 - GIVEN a policy that allows only `ollama`
 - WHEN the organisation admin adds `openai` with `gpt-4o-mini` as a fallback and saves
@@ -179,6 +181,7 @@ After a hop fails with a rate limit or a server error, hermiq MUST skip that pro
 Hermiq MUST record each attempt of a turn on the run: provider, model, outcome (`answered`, `failed`, `skipped` or `cooling`), reason and duration. The provider disclosure MUST name the provider and model that answered and MUST list in `receivedBy` every provider and model that was sent the prompt.
 
 #### Scenario: A privacy officer reads where a prompt went
+@e2e tests/e2e/spec-coverage/models-several-models-per-turn.spec.ts
 - GIVEN a scheduled run that fell back from `anthropic` to `ollama`
 - WHEN a privacy officer opens that run on the Runs page
 - THEN the run shows both attempts in order, the first marked "rate limited", and the disclosure lists both providers under "Received the prompt"

@@ -209,6 +209,7 @@ re-run MUST NOT bypass either gate.
 The system MUST let a person set one active goal on a session with an agent they may use, with a statement, a check, an interval of 15 to 1440 minutes and a turn limit of 1 to 50. The check MUST be either an object count with a target, evaluated as the goal owner, or a judge question answered through the model provider chokepoint.
 
 #### Scenario: A permit officer sets a reminder goal
+@e2e tests/e2e/spec-coverage/agents-standing-goal.spec.ts
 - GIVEN a permit officer in a session with the agent "Permit reminder"
 - WHEN they choose "Set a goal", enter "Every overdue permit application has had a reminder", pick the check "Count of overdue applications without a reminder is 0", every 60 minutes, at most 10 turns, and save
 - THEN the session header shows the goal, "turn 0 of 10" and "Stop goal"
@@ -234,6 +235,7 @@ The system MUST run each goal turn in the goal's session, through the kill switc
 The system MUST let the goal owner and the agent owner stop an active goal. A stopped goal MUST run no further turns. Any other user MUST get HTTP 404 for the goal.
 
 #### Scenario: The officer stops the goal
+@e2e tests/e2e/spec-coverage/agents-standing-goal.spec.ts
 - GIVEN an active goal in its session
 - WHEN the officer chooses "Stop goal"
 - THEN the header shows "Goal stopped" and no further turn runs
@@ -300,6 +302,7 @@ Row: `sc-overlap`. Board: `hermiq/HmAddSchedule`.
 The system MUST offer a Schedules page listing the schedules the user owns or of agents the user may use, and every schedule of the organisation to an organisation admin, with agent, when, next run, last result and enabled, filterable by agent, enabled and failed last result.
 
 #### Scenario: A functional admin checks which schedules failed last night
+@e2e tests/e2e/spec-coverage/scheduling-overview.spec.ts
 - GIVEN a functional admin with twelve schedules across five agents, two of which failed
 - WHEN they open Schedules and filter on "Last result: failed"
 - THEN two rows show, each with its agent, next run and the error on hover
@@ -315,12 +318,14 @@ The system MUST offer a Schedules page listing the schedules the user owns or of
 The system MUST show on the agent page how the agent starts: by hand, on a schedule and on an event, each with whether it is active. A user who may use the agent MUST be able to run it by hand with a prompt without a schedule, through the same governance gates as a scheduled run. "Add event" MUST create a draft flow with a trigger and this agent's step for the person to finish on the canvas.
 
 #### Scenario: A case handler runs an agent by hand without a schedule
+@e2e tests/e2e/spec-coverage/scheduling-overview.spec.ts
 - GIVEN an agent with no schedule
 - WHEN a case handler enters "Summarise the open objections" under "By hand" and chooses "Run now"
 - THEN the run starts, appears in run history with trigger "manual", and no schedule was created
 - @e2e exclude covered in part by ManualRunServiceTest::testARunByHandRunsAsTheCallerAndIsRecordedAsManual (phpunit): the run goes through the agent as the caller and is audited with trigger manual; ManualRunService creates no Schedule object; the "Run now" button needs a browser
 
 #### Scenario: An owner adds an event start
+@e2e tests/e2e/spec-coverage/scheduling-overview.spec.ts
 - GIVEN the owner on the agent page
 - WHEN they choose "Add event" and "When an object is created or changed"
 - THEN a draft flow opens on the canvas with a trigger node and this agent's step, inactive until they activate it
@@ -330,6 +335,7 @@ The system MUST show on the agent page how the agent starts: by hand, on a sched
 The system MUST read a plain English or Dutch description of when a schedule runs, turn it into a rule, and show a readback and the next three runs before saving. It MUST store the rule, not the words. Text it cannot read MUST be refused with an example.
 
 #### Scenario: A team lead schedules a weekday digest
+@e2e tests/e2e/spec-coverage/scheduling-overview.spec.ts
 - GIVEN a team lead creating a schedule
 - WHEN they type "every weekday at eight" in "When should it run?"
 - THEN the form shows "Every weekday at 08:00, Europe/Amsterdam" and the next three weekday dates, and saving stores the cron rule `0 8 * * 1-5`
