@@ -5,4 +5,4 @@
 - [x] Keep Compare (two selected runs) and Compare flow runs reachable.
 - [x] Move provider attempts, cache share and code-run outcome into the row detail (column slots `column-providerDisclosure` and `column-summary`).
 - [x] Delete `Runs.vue` and any CSS that is no longer used, and update or remove its specs (unit specs done; the Playwright selectors in tests/e2e/spec-coverage still name the old classes).
-- [ ] Spec delta scenarios, then a test or manifest assertion for each.
+- [x] Spec delta scenarios, then a test or manifest assertion for each.
