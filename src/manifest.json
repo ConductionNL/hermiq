@@ -936,6 +936,7 @@
 			},
 			"slots": {
 				"mass-actions": "RunCompareMassAction",
+				"column-agentName": "RunAgentCell",
 				"column-providerDisclosure": "RunProviderCell",
 				"column-summary": "RunSummaryCell"
 			}

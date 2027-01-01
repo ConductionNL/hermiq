@@ -25,6 +25,7 @@
 // See hydra ADR-036 for the v2 registry design.
 
 import { generateUrl } from '@nextcloud/router'
+import RunAgentCell from './components/runs/RunAgentCell.vue'
 import RunCompareMassAction from './components/runs/RunCompareMassAction.vue'
 import RunProviderCell from './components/runs/RunProviderCell.vue'
 import RunSummaryCell from './components/runs/RunSummaryCell.vue'
@@ -92,6 +93,8 @@ export default {
 	// The Runs index page's `mass-actions` slot: compare two selected runs.
 	RunCompareMassAction,
 	// The Runs index page's AI provider cell (`column-providerDisclosure` slot).
+	// The Runs index page's agent cell (`column-agentName` slot).
+	RunAgentCell,
 	RunProviderCell,
 	// The Runs index page's summary cell (`column-summary` slot).
 	RunSummaryCell,
