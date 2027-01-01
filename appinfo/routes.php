@@ -338,6 +338,8 @@ $routes = [
         // boundary, so the list and the dashboard KPIs count the same set.
         ['name' => 'analytics#runs', 'url' => '/api/runs', 'verb' => 'GET'],
         ['name' => 'analytics#compare', 'url' => '/api/runs/compare', 'verb' => 'GET'],
+        // One run for one side of the compare page; after /compare so that path is not read as an id.
+        ['name' => 'analytics#run', 'url' => '/api/runs/{id}', 'verb' => 'GET', 'requirements' => ['id' => '[^/]+']],
 
         // Tool governance + disclosure (agent-tool-governance-and-disclosure): grant editor
         // catalog/write + per-agent art.12/14 oversight read.

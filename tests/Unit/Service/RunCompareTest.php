@@ -176,4 +176,33 @@ class RunCompareTest extends TestCase {
 		$this->assertSame('Agent agentB', $cross['right']['agentName']);
 
 	}//end testUnknownAndDryRunsAreMissingAndAgentsAreNamed()
+
+	/**
+	 * One run reads with its steps when visible, and as null when unknown, a dry run or private.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+	 */
+	public function testOneRunIsReadOnlyWhenTheCallerMaySeeIt(): void {
+		$mine    = $this->runEntry('run-a', 'agentA', 'ok', ['Search contacts', 'Send email']);
+		$private = $this->runEntry('run-p', 'agentPrivate', 'ok', ['Read file']);
+		$dry     = $this->runEntry('run-dry', 'agentA', 'ok', ['Read file']);
+		$dry->setChanged(array_merge($dry->getChanged(), ['dryRun' => true]));
+
+		$service = $this->service(['agentA'], [$mine, $private, $dry]);
+
+		$run = $service->findRun(runId: 'run-a');
+		$this->assertNotNull($run);
+		$this->assertSame('run-a', $run['id']);
+		$this->assertSame('Agent agentA', $run['agentName']);
+		$this->assertSame(['Search contacts', 'Send email'], array_column($run['steps'], 'name'));
+		$this->assertArrayNotHasKey('createdSort', $run);
+
+		$this->assertNull($service->findRun(runId: 'run-p'), 'A private agent\'s run must read as absent.');
+		$this->assertNull($service->findRun(runId: 'run-dry'));
+		$this->assertNull($service->findRun(runId: 'nope'));
+		$this->assertNull($service->findRun(runId: '  '));
+
+	}//end testOneRunIsReadOnlyWhenTheCallerMaySeeIt()
 }//end class

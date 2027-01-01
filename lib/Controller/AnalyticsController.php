@@ -255,4 +255,41 @@ class AnalyticsController extends Controller {
 		return new JSONResponse($result);
 
 	}//end compare()
+
+	/**
+	 * One run the caller may see, for one side of the compare page.
+	 *
+	 * A run that is missing, a dry run, or a run of an agent the caller may not see is
+	 * answered 404, the same for all three, as in compare().
+	 *
+	 * @param string $id The run's audit entry uuid.
+	 *
+	 * @return JSONResponse The run with its steps, or an error status.
+	 *
+	 * @NoAdminRequired
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+	 *
+	 * @no-admin-idor-exempt RunCompareService::visibleRun answers null (404 here) for a run whose agent is not in
+	 *   loadVisibleAgents (RBAC and multitenancy on) or that is a dry run, so a run id grants nothing by itself.
+	 */
+	public function run(string $id = ''): JSONResponse {
+		if ($this->userSession->getUser() === null) {
+			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
+		}
+
+		try {
+			$run = $this->analyticsService->findRun(runId: $id);
+		} catch (Throwable $e) {
+			$this->logger->error('Hermiq run read failed: ' . $e->getMessage(), ['exception' => $e]);
+			return new JSONResponse(['error' => 'Could not read the run'], Http::STATUS_INTERNAL_SERVER_ERROR);
+		}
+
+		if ($run === null) {
+			return new JSONResponse(['error' => 'Run not found'], Http::STATUS_NOT_FOUND);
+		}
+
+		return new JSONResponse($run);
+	}//end run()
 }//end class
