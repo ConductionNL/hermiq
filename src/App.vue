@@ -162,6 +162,7 @@ import credentialDeclarations from './credentials.json'
 import { ensembleSummary } from './utils/agentEnsemble.js'
 import { agentCatalogFormatters } from './utils/agentSharing.js'
 import { answerCacheSummary } from './utils/answerCache.js'
+import { runListFormatters } from './utils/runList.js'
 import { scheduleListFormatters } from './utils/scheduleList.js'
 
 /**
@@ -305,6 +306,7 @@ export default {
 			return {
 				...agentCatalogFormatters(ncT),
 				...scheduleListFormatters(ncT),
+				...runListFormatters(ncT),
 				// The agent's Configuration card: "Ensemble: 2 reference models"
 				// (models-several-models-per-turn REQ-MENS-001).
 				agentEnsemble: (value) => ensembleSummary(value, ncN, ncT),

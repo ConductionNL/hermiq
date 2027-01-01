@@ -314,8 +314,8 @@ test.describe('models-prompt-and-answer-cache: the provider cache on the run', (
 			waitUntil: 'domcontentloaded',
 		})
 		await dismissTour(page)
-		await expect(page.locator('.hermiq-runs')).toBeVisible({ timeout: 20_000 })
-		await expect(page.locator('.hermiq-runs__cache')).toHaveText(
+		await expect(page.getByTestId('cn-index-page')).toBeVisible({ timeout: 20_000 })
+		await expect(page.locator('.hermiq-run-summary__cache')).toHaveText(
 			/1,840 of 2,300 input tokens from the provider[’']s cache/,
 		)
 	})

@@ -339,9 +339,9 @@ test.describe('models-several-models-per-turn: the attempts on the run record', 
 			waitUntil: 'domcontentloaded',
 		})
 		await dismissTour(page)
-		await expect(page.locator('.hermiq-runs')).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('cn-index-page')).toBeVisible({ timeout: 20_000 })
 
-		const attempts = page.locator('.hermiq-runs__attempts li')
+		const attempts = page.locator('.hermiq-run-provider__attempts li')
 		await expect(attempts).toHaveCount(2)
 		await expect(attempts.nth(0)).toContainText('anthropic claude-opus-4-8')
 		await expect(attempts.nth(0)).toContainText('rate limited')
