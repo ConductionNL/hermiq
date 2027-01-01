@@ -453,6 +453,7 @@ class ComplianceServiceTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-a-compliance-dashboard-shows-per-framework-coverage-and-the-gap-list
+	 * @spec openspec/specs/compliance-control-packs/spec.md#scenario-an-admin-views-coverage-and-gaps-for-their-organisation
 	 */
 	public function testDashboardAggregatesCoverageAndGaps(): void {
 		$frameworks = [$this->object('fw1', ['slug' => 'eu-ai-act', 'name' => 'EU AI Act'])];
@@ -498,6 +499,9 @@ class ComplianceServiceTest extends TestCase {
 		$this->assertSame(50, $dashboard['frameworks'][0]['coveragePercent']);
 		$this->assertCount(1, $dashboard['gaps'], 'Only the unevidenced kill-switch control is a gap.');
 		$this->assertSame('art.26', $dashboard['gaps'][0]['controlId']);
+		$this->assertSame('https://example.test/26', $dashboard['gaps'][0]['sourceUrl'], 'A gap links to its source.');
+		$this->assertNotSame('', $dashboard['gaps'][0]['detail'], 'A gap explains why it is a gap.');
+		$this->assertSame('unevidenced', $dashboard['gaps'][0]['status']);
 
 	}//end testDashboardAggregatesCoverageAndGaps()
 

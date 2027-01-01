@@ -147,6 +147,8 @@ class ComplianceControllerTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/specs/compliance-control-packs/spec.md#requirement-dashboard-export-and-factsheet-access-are-restricted-by-role-and-ownership
+	 *
+	 * @spec openspec/specs/compliance-control-packs/spec.md#scenario-an-admin-views-coverage-and-gaps-for-their-organisation
 	 */
 	public function testDashboardRefusesUnauthorizedWith403(): void {
 		$response = $this->controller(

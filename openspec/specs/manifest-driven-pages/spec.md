@@ -148,6 +148,8 @@ dry run.
 - AND a run whose execution path recorded no tool-call detail is labelled as such, never
   implying zero tool activity
 
+@e2e exclude covered by tests/vitest/run-widgets-rendered.spec.js (vitest): the widget fetches a trace on first expand only and reuses it, and labels a run without tool-call detail
+
 #### Scenario: Re-run only appears for dead-lettered runs
 
 - GIVEN a run row with status `dead_letter`
@@ -175,6 +177,8 @@ The system MUST expose "Edit agent", "Version history", and "View compliance fac
 - WHEN the user clicks "Compare"
 - THEN the diff view opens from within the SAME modal component (no parent-provided sibling
   dialog required)
+
+@e2e exclude covered by tests/vitest/dialogs-and-forms.spec.js (vitest): the history dialog opens its own diff for the two selected versions
 
 ### Requirement: AgentCatalog renders as an index-type list page
 

@@ -218,6 +218,8 @@ HermiqToolProvider (structural negative, no routes added by this change).
 
 #### Scenario: No agent-invocable capture surface exists
 
+@e2e exclude the tool catalogue is assembled in the backend with no screen; covered by `HermiqToolProviderTest::testNoToolCapturesOrPromotesSkillLearnings` (phpunit), which sees that no tool in the catalogue offered to a model carries `learning` in its id or name.
+
 - GIVEN an agent running inside the tool loop with an unrestricted tool allowlist
 - WHEN the LLM's available functions are assembled
 - THEN no tool that triggers learnings capture or promotion MUST be offered

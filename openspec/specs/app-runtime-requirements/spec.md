@@ -63,6 +63,7 @@ Rows: `op-sso`. No board: sign-in happens on the Nextcloud sign-in page.
 - **GIVEN** a Nextcloud instance with `user_oidc` connected to the organisation's identity provider
 - **WHEN** a person signs in through it and opens hermiq's chat page
 - **THEN** hermiq shows that person's own agents and conversations, with no hermiq sign-in step
+- @e2e exclude needs an identity provider connected to Nextcloud, which the test instance does not have; partly covered by PlatformFoundationsTest::testLibHoldsNoSignInOfItsOwn (lib holds no SAML, OpenID Connect, second-factor or password code, so every caller is whoever Nextcloud's session says, phpunit). Not covered: a real single sign-on login reaching the chat page
 
 
 ### Requirement: A second factor at sign-in SHALL be Nextcloud's (REQ-PLAT-002)
