@@ -72,6 +72,7 @@ items. The middle band is where a human's attention belongs.
 
 #### Scenario: The thresholds are the administrator's
 
+@e2e tests/e2e/spec-coverage/identical-reports-collapse-into-one.spec.ts
 - **WHEN** an administrator reads the grouping settings
 - **THEN** both thresholds MUST be shown and MUST be editable
 

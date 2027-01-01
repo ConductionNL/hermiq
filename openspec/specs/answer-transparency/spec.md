@@ -18,6 +18,7 @@ Hermiq MUST store on each assistant turn a provenance record with the feature, p
 The Chat page MUST offer under each assistant answer a folded section "How this answer came about". Hermiq MUST build its sentences from the provenance record in the reader's language, MUST NOT ask a model to write them, and MUST end them with "You decide what to do with this answer."
 
 #### Scenario: A legal aid worker checks what an answer rests on
+@e2e tests/e2e/spec-coverage/answer-transparency.spec.ts
 - GIVEN a legal aid worker at Het Juridisch Loket with an answer that used two documents and one refused tool call
 - WHEN they open "How this answer came about"
 - THEN they read which model answered and where it runs, the two document names, the refused call with its reason, and "You decide what to do with this answer."
@@ -28,6 +29,7 @@ The Chat page MUST offer under each assistant answer a folded section "How this 
 Hermiq MUST request reasoning only for an agent whose owner switched on "Show the model's reasoning", and only from a provider that returns it. It MUST pass the reasoning through the organisation's output filter and redaction before storing it on the turn. It MUST deliver the reasoning inside the `final` stream event and MUST NOT send it as `token` events or as a new event type.
 
 #### Scenario: A researcher reads the reasoning next to the answer
+@e2e tests/e2e/spec-coverage/answer-transparency.spec.ts
 - GIVEN an agent on an Anthropic model with "Show the model's reasoning" switched on
 - WHEN a researcher asks it to compare two subsidy schemes
 - THEN the answer shows a folded "Model reasoning" section with the model's text and the line "This is the model's own text. It can be wrong."
@@ -44,12 +46,14 @@ Hermiq MUST request reasoning only for an agent whose owner switched on "Show th
 Hermiq MUST report after each turn the tokens the session uses and, when the model's context window is declared, that window. It MUST use the provider's own count when the driver reports one and MUST mark any other number as an estimate. The Chat page MUST show the readout under the message box and MUST warn above 80% of a declared window.
 
 #### Scenario: An analyst sees the session filling up
+@e2e tests/e2e/spec-coverage/answer-transparency.spec.ts
 - GIVEN a session on a model with a declared window of 128,000 tokens that has used 105,000
 - WHEN the analyst sends the next message
 - THEN the readout shows "Context: 106,300 of 128,000 tokens (83%)" and "The session is close to the model's limit. Start a new session or fork from an earlier answer."
 - e2e: `tests/e2e/spec-coverage/answer-transparency.spec.ts`
 
 #### Scenario: A provider without a token count gets an honest estimate
+@e2e tests/e2e/spec-coverage/answer-transparency.spec.ts
 - GIVEN an agent on Fireworks, which reports no token count
 - WHEN a person sends a message
 - THEN the readout starts with "Context: about"

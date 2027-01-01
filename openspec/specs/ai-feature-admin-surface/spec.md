@@ -110,6 +110,7 @@ transform actions, `resources :text_transform_actions` with `toggle`, `enable_al
 
 #### Scenario: The text that will be sent is the text on screen
 
+@e2e tests/e2e/spec-coverage/the-declared-tool-surface-and-the-prompt-library.spec.ts
 - **GIVEN** an administrator reading a prompt object
 - **WHEN** the assistant runs that prompt
 - **THEN** the text sent MUST be the text the object carries
@@ -123,6 +124,7 @@ transform actions, `resources :text_transform_actions` with `toggle`, `enable_al
 
 #### Scenario: Order is the administrator's
 
+@e2e tests/e2e/spec-coverage/assistant-prompt-library.spec.ts
 - **GIVEN** a library reordered by an administrator
 - **WHEN** the surface renders
 - **THEN** the prompts MUST appear in that order, unsorted
@@ -156,6 +158,7 @@ must not be somebody's memory.
 
 #### Scenario: Coming back is deliberate
 
+@e2e tests/e2e/spec-coverage/assistant-prompt-library.spec.ts
 - **GIVEN** a library that was disabled wholesale
 - **WHEN** an administrator re-enables
 - **THEN** they MUST do it per prompt, and no bulk re-enable MUST exist

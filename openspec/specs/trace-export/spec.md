@@ -8,6 +8,7 @@ TBD - created by archiving change observability-export-traces. Update Purpose af
 Hermiq MUST let only a Nextcloud administrator switch trace export on, set the OTLP endpoint, choose the sources and the content level, and name a credential by its broker reference. Hermiq MUST NOT store the secret in its own configuration. Trace export MUST be off by default.
 
 #### Scenario: An administrator connects Langfuse
+@e2e tests/e2e/spec-coverage/trace-export.spec.ts
 - GIVEN a Nextcloud administrator with a Langfuse project and an organisation-scoped `generic-basic` credential in OpenRegister
 - WHEN they open the trace export section, enter `https://cloud.langfuse.com/api/public/otel/v1/traces`, choose the credential and switch export on
 - THEN the section shows "Traces go to cloud.langfuse.com. With metadata only, no prompt or answer text leaves this server.", and the Integrations page lists "Trace export"
@@ -50,6 +51,7 @@ Hermiq MUST send traces from a queued background job, never in the request or ru
 Hermiq MUST keep writing the audit trail exactly as without export, and MUST say on the settings page that exported traces are a copy.
 
 #### Scenario: Switching export off loses no record
+@e2e tests/e2e/spec-coverage/trace-export.spec.ts
 - GIVEN a week of runs exported to Langfuse
 - WHEN the administrator switches export off
 - THEN the run list and every run trace in hermiq still show the same week, and the settings page reads "The audit trail stays the record. Exported traces are a copy for your own tools."

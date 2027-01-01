@@ -173,6 +173,7 @@ run history can see, per run, which agent version produced it.
 Hermiq MUST let an agent owner publish a build that records the agent version, an archive of the current workspace and the installed tools with their versions and hashes. Publishing MUST pin that build on the agent.
 
 #### Scenario: An agent owner publishes build 3
+@e2e tests/e2e/spec-coverage/agent-workspace-and-builds.spec.ts
 - GIVEN an agent owner with a test conversation whose workspace holds two templates and `csvkit` installed
 - WHEN they choose "Publish build" and enter the note "Sjablonen kwartaalrapportage"
 - THEN the agent page shows "Build 3, published by" their name with the date, two files and one tool
@@ -189,6 +190,7 @@ When an agent has a pinned build, hermiq MUST start every new session workspace 
 - @e2e exclude covered by AgentBuildServiceTest::testTwoUsersGetTheSameStartingPoint (phpunit)
 
 #### Scenario: Edits after publishing are visible to the owner
+@e2e tests/e2e/spec-coverage/agent-workspace-and-builds.spec.ts
 - GIVEN an agent with build 3 pinned whose prompt was edited afterwards
 - WHEN the agent owner opens the agent page
 - THEN it says "Unpublished changes since build 3", and runs use the build's files and tools with the live prompt

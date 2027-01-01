@@ -8,11 +8,13 @@ TBD - created by archiving change delivery-public-web-chat. Update Purpose after
 The system MUST let an organisation admin create a public channel with an agent, allowed origins for a website, a source scope, a disclosure text and a daily question limit, disabled until switched on. It MUST refuse a channel whose agent has tool grants. Channels MUST only work while the `public-chat` AI feature is enabled.
 
 #### Scenario: A communications advisor puts the assistant on the municipal website
+@e2e tests/e2e/spec-coverage/public-web-chat.spec.ts
 - GIVEN an organisation admin with the `public-chat` AI feature enabled
 - WHEN they create the channel "Website" with the agent "Public information", the origin `https://www.example.nl` and the scope "published publications", and switch it on
 - THEN the page shows a script snippet and an iframe snippet for the website
 
 #### Scenario: An agent with tools cannot be public
+@e2e tests/e2e/spec-coverage/public-web-chat.spec.ts
 - GIVEN an agent with the tool grant `hermiq.sendMail`
 - WHEN an admin picks it for a channel and saves
 - THEN the save is refused with "A public assistant cannot use tools. Pick an agent without tools."
@@ -22,6 +24,7 @@ The system MUST let an organisation admin create a public channel with an agent,
 The system MUST answer a message to a channel without a signed-in user, from objects OpenRegister serves anonymously within the channel's scope only, with no tools, files or memory, and with the sources as links. It MUST show the disclosure text before the first message. It MUST apply the organisation's guardrail filters and MUST NOT store the visitor's IP address.
 
 #### Scenario: A resident asks about bulky waste on the website
+@e2e tests/e2e/spec-coverage/public-web-chat.spec.ts
 - GIVEN a resident on `https://www.example.nl` who opens the chat window
 - WHEN they ask "When is bulky waste collected in my area?"
 - THEN the window shows the disclosure text, then an answer drawn from the published waste collection page with a link to it

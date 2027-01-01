@@ -36,6 +36,7 @@ testInstallRecordsDangerousScanReport.
 - AND the skill MUST NOT become usable by an agent until OR's `SecurityService` scan completes and passes
 
 #### Scenario: A dangerous payload hidden in an auxiliary file is caught
+@e2e tests/e2e/spec-coverage/skill-multifile-install.spec.ts
 - GIVEN a package whose body is benign but whose `references/steps.md` carries a dangerous pattern
 - WHEN a user installs that package
 - THEN the scan report MUST reflect the dangerous verdict
@@ -131,6 +132,7 @@ cannot produce an action-matrix 403 — covered by
 SkillMarketplaceControllerTest::testPublishForbiddenForNonAdmin.
 
 #### Scenario: A non-admin tenant member attempts to publish a skill
+@e2e tests/e2e/spec-coverage/skill-publish-authorization.spec.ts
 - **GIVEN** a caller whose groups are not mapped to `skill.publish-hub`
 - **WHEN** the caller calls `POST /api/skills/{id}/publish`
 - **THEN** the system MUST respond `403 Forbidden`
@@ -246,6 +248,7 @@ can use it.
 
 #### Scenario: A chat-authored skill lands quarantined with local provenance
 
+@e2e tests/e2e/spec-coverage/skill-quarantine-landing.spec.ts
 - GIVEN a user has reviewed a chat-produced SKILL.md in the authoring modal
 - WHEN the seam installs it through `installFromSource` with `source: "local"`
 - THEN the resulting `Skill` MUST have `state` `quarantined` and `source` `local`
@@ -254,6 +257,7 @@ can use it.
 
 #### Scenario: An unknown source value still defaults safely
 
+@e2e tests/e2e/spec-coverage/skill-quarantine-landing.spec.ts
 - GIVEN a caller passes a `source` value that is not one of `local`, `org`, or `hub`
 - WHEN `installFromSource` runs
 - THEN the source MUST default to `hub` (the existing safe fallback), and the skill MUST
@@ -344,6 +348,7 @@ Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: An approved merge archives the duplicate and moves its agents
 
+@e2e tests/e2e/spec-coverage/skills-curator-merges-duplicates.spec.ts
 - **GIVEN** a merge proposal and an agent that uses the duplicate skill
 - **WHEN** a person approves the merge
 - **THEN** the duplicate is archived, not deleted
@@ -351,6 +356,7 @@ Rows: `sk-curator` (hermiq matrix).
 
 #### Scenario: A rejected merge changes nothing
 
+@e2e tests/e2e/spec-coverage/skills-curator-merges-duplicates.spec.ts
 - **WHEN** a person rejects a merge proposal
 - **THEN** both skills stay active and the curator does not propose the same pair again
 
@@ -363,11 +369,13 @@ The recorded URL SHALL NOT include a git ref. A branch is not identity, and pinn
 one would make the same skill on two branches two different skills.
 
 #### Scenario: The schema accepts a canonical source URL
+@e2e tests/e2e/spec-coverage/skill-canonical-origin.spec.ts
 - **WHEN** a skill object is written with `sourceUrl` set to
   `https://github.com/ConductionNL/buildiq-hydra/skills/example-skill`
 - **THEN** the value is stored and returned unchanged
 
 #### Scenario: A skill without an origin is still valid
+@e2e tests/e2e/spec-coverage/skill-without-origin.spec.ts
 - **WHEN** a skill object is written with no `sourceUrl` at all
 - **THEN** the write succeeds
 - **AND** every one of the 101 pre-existing skills remains valid
@@ -575,6 +583,7 @@ The system MUST be able to publish a set of skills to one repository, laying eac
 - AND paths outside `skills/` and `hermiq-skills.json` MUST be preserved
 
 #### Scenario: A bundle repo is not mistaken for a single-skill repo
+@e2e tests/e2e/spec-coverage/skill-bundle.spec.ts
 - GIVEN a published bundle repository
 - WHEN the single-skill catalogue searches its own discovery topic
 - THEN the bundle repository MUST NOT be returned as an installable single skill
@@ -600,6 +609,7 @@ The system MUST install every skill in a bundle through the same per-skill path 
 
 #### Scenario: A partial failure is reported, not hidden
 
+@e2e tests/e2e/spec-coverage/skill-bundle.spec.ts
 - GIVEN a bundle in which one entry cannot be parsed
 - WHEN the bundle is installed
 - THEN the response MUST report a non-zero `failed` count
@@ -611,6 +621,7 @@ The system MUST validate each skill name from the bundle manifest as a kebab-cas
 
 #### Scenario: A crafted skill name cannot escape the bundle
 
+@e2e tests/e2e/spec-coverage/skill-bundle.spec.ts
 - GIVEN a bundle manifest declaring a skill named `../../etc`
 - WHEN the bundle is installed
 - THEN that entry MUST be rejected
@@ -629,6 +640,7 @@ The system MUST validate each skill name from the bundle manifest as a kebab-cas
 The system MUST persist auxiliary files supplied with an installed skill into the Skill's `files[]`, so that a skill published with auxiliary files installs with those same files. The system MUST NOT report a successful install while silently discarding auxiliary content.
 
 #### Scenario: A skill published with reference files installs with them
+@e2e tests/e2e/spec-coverage/skill-multifile-install.spec.ts
 - GIVEN a skill whose package carries `references/local-checks.md` and `learnings.md`
 - WHEN a user installs that package
 - THEN the persisted Skill MUST have exactly two `files[]` entries
@@ -637,6 +649,7 @@ The system MUST persist auxiliary files supplied with an installed skill into th
 
 #### Scenario: A single-file package still installs unchanged
 
+@e2e tests/e2e/spec-coverage/skill-multifile-install.spec.ts
 
 - GIVEN a package consisting only of a `---` fenced frontmatter block and a body
 - WHEN a user installs that package
@@ -656,6 +669,7 @@ The system MUST reject an auxiliary file whose name is absolute, contains a `.` 
 
 #### Scenario: A traversal path is rejected, not sanitised
 
+@e2e tests/e2e/spec-coverage/skill-multifile-install.spec.ts
 
 - GIVEN a package carrying an auxiliary file named `../../etc/passwd`
 - WHEN a user installs that package

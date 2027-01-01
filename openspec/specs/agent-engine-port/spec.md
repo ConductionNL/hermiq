@@ -274,6 +274,7 @@ message is never stored twice.
 Rows: `ch-stream`. Board: `hermiq/HmChat`.
 
 #### Scenario: The answer grows while it is written
+@e2e tests/e2e/chat-stream-and-feedback.spec.ts
 - **GIVEN** a person on the chat page with an agent whose model streams
 - **WHEN** they send a message
 - **THEN** the answer bubble shows the first words before the `final` event arrives

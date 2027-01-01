@@ -18,6 +18,7 @@ The card MUST also show one line of the configuration the step actually reads, s
 A node with no `type` MUST be called out as a warning rather than drawn as an ordinary card, using more than colour to say so (WCAG 1.4.1). The engine refuses such a document, and drawing it normally is how it stayed invisible.
 
 #### Scenario: A migrated flow shows what each node does
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a flow whose 16 nodes each carry a `type` and whose edges carry none
 - **WHEN** the canvas renders it
 - **THEN** every card MUST show that node's step name
@@ -31,6 +32,7 @@ An edge MUST render its `title` and nothing else. It MUST NOT render a step name
 An edge with no title MUST draw no chip at all, rather than an empty one.
 
 #### Scenario: The place labels survive as line labels
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a migrated flow in which the old place names became edge titles
 - **WHEN** the canvas renders it
 - **THEN** those words MUST appear on the lines
@@ -244,11 +246,13 @@ document.
 an arrowhead did not ask for it back.
 
 #### Scenario: A label keeps its place on the line, not on the screen
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a label moved to a third of the way along its connection
 - **WHEN** the graph is panned, zoomed or auto-sorted
 - **THEN** the label MUST still sit a third of the way along that connection
 
 #### Scenario: The keyboard moves a label
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a focused connection label
 - **WHEN** the arrow keys are pressed
 - **THEN** it MUST move along its line, without a pointer
@@ -268,6 +272,7 @@ name a file, nobody can check that the other place exists. Both now name one.
 -->
 
 #### Scenario: A connection with no title draws no chip
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a connection whose `title` is empty
 - **WHEN** the canvas renders it
 - **THEN** no label control MUST be drawn for it
@@ -293,6 +298,7 @@ Both MUST be decided by node TYPE, never by graph position, and an end may
 finish in success or in error — both are deliberate ends.
 
 #### Scenario: A flow with no trigger says so
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a flow with steps and an end node but no trigger node
 - **WHEN** its Flow tab is opened
 - **THEN** an error banner MUST name the missing trigger
@@ -300,6 +306,7 @@ finish in success or in error — both are deliberate ends.
 - e2e: `tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts`
 
 #### Scenario: An empty flow is not nagged
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a flow with no nodes at all
 - **WHEN** its Flow tab is opened
 - **THEN** no missing-ends banner MUST be shown, because a blank canvas is
@@ -352,6 +359,7 @@ selected node mid-correction is the worst possible reading of the key.
 - **THEN** edit, delete and copy MUST be offered
 
 #### Scenario: Every context action has a keyboard route
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a selected node
 - **WHEN** the keyboard is used
 - **THEN** edit, delete and copy MUST all be reachable
@@ -408,6 +416,7 @@ MUST still be placed somewhere visible, never dropped or stacked out of view.
 - @e2e exclude a document invariant — covered by the layout function's tests
 
 #### Scenario: An unreachable node is still placed
+@e2e tests/e2e/spec-coverage/flow-canvas-drawing.spec.ts
 - **GIVEN** a flow containing a node no connection reaches
 - **WHEN** auto-sort runs
 - **THEN** that node MUST be placed somewhere visible

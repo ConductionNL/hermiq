@@ -223,6 +223,7 @@ driven passer openproject: `AI::TextTransformRun` with status, input and events,
 
 #### Scenario: A run knows its own expiry
 
+@e2e tests/e2e/spec-coverage/what-the-model-reads-and-what-is-kept.spec.ts
 - **GIVEN** an instance default of ninety days
 - **WHEN** a run is recorded
 - **THEN** its entry MUST carry ninety days as its retention
@@ -260,11 +261,13 @@ enforcement checkable rather than assumed.
 
 #### Scenario: The last cleanup is an answerable question
 
+@e2e tests/e2e/spec-coverage/what-the-model-reads-and-what-is-kept.spec.ts
 - **WHEN** an administrator asks when retention last ran
 - **THEN** the instance MUST answer with a time and a count
 
 #### Scenario: A job that has never run is visible as such
 
+@e2e tests/e2e/spec-coverage/assistant-prompt-library.spec.ts
 - **GIVEN** an instance where the job has not yet run
 - **WHEN** the report is read
 - **THEN** it MUST say so, rather than reading as a successful run of zero

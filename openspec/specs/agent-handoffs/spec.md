@@ -8,6 +8,7 @@ TBD - created by archiving change flows-hand-off-and-wait. Update Purpose after 
 Hermiq MUST record every piece of work an agent starts without waiting for it as a `Handoff` with its conversation, its kind, its owner and a deadline of at most 7 days. A handoff MUST end in exactly one of `done`, `failed` or `expired`.
 
 #### Scenario: A case handler starts a check and keeps working
+@e2e tests/e2e/spec-coverage/hand-off-and-wait.spec.ts
 - GIVEN a chat agent granted `openregister.runFlow` for the flow "Vergunningcheck"
 - WHEN a case handler asks "Controleer of voor Kerkstraat 12 een vergunning nodig is"
 - THEN the agent answers at once that the check is running, and the chat shows "Waiting for 'Vergunningcheck' (started 14:02)"
@@ -56,6 +57,7 @@ For a custom tool with `waitForCallback`, hermiq MUST send the workflow a result
 - @e2e exclude needs a 24 hour wait; covered by PHPUnit with a fake clock
 
 #### Scenario: The n8n preset fills in a waiting webhook call
+@e2e tests/e2e/spec-coverage/custom-tools.spec.ts
 - GIVEN an administrator adding a custom tool with slug `permit_flow` aimed at a system connected through integriq
 - WHEN they press "Fill in for an n8n workflow"
 - THEN the method is POST, the path is `/webhook/permit_flow`, "Wait for the workflow to post its result back" is on with a deadline field, and the form explains the steps to add in n8n (`hermiqResultUrl` and `hermiqResultToken`, "Respond to Webhook", `X-Hermiq-Result-Token`)

@@ -8,6 +8,7 @@ A person can fork a session at one of its turns into a new session of their own,
 Hermiq MUST let the owner of a session create a new session from any assistant turn in it. The new session MUST have the same agent, MUST contain copies of every turn up to and including that turn, and MUST record the source session and turn in `forkedFrom`. Hermiq MUST NOT change the source session or its turns.
 
 #### Scenario: A policy advisor tries a different line of questioning
+@e2e tests/e2e/spec-coverage/session-fork-and-share.spec.ts
 - GIVEN a policy advisor with a ten-turn session about the "Omgevingsvisie 2040", whose fourth answer they want to take another way
 - WHEN they choose "Fork from here" on that answer
 - THEN a new session opens titled "Omgevingsvisie 2040 (fork)" with the first four turns, ready for a question, and the original still shows all ten turns

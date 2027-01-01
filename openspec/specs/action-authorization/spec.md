@@ -73,17 +73,20 @@ the instance. A person who is not a Nextcloud administrator SHALL NOT see the se
 Rows: `op-rbac`. Board: `hermiq/HmTenantOps`.
 
 #### Scenario: An administrator gives the DPO group one action
+@e2e tests/e2e/spec-coverage/action-matrix.spec.ts
 - **GIVEN** an administrator on the tenant management page and a group `dpo`
 - **WHEN** they add `dpo` to the action labelled for acknowledging an AI feature and save
 - **THEN** the stored matrix maps `aifeature.acknowledge` to `["admin", "dpo"]`
 - **AND** a member of `dpo` can acknowledge an AI feature from then on
 
 #### Scenario: Reset to the seeded value
+@e2e tests/e2e/spec-coverage/action-matrix.spec.ts
 - **GIVEN** `compliance.view-dashboard` maps to `["admin", "auditors"]` and the seed says `["admin"]`
 - **WHEN** the administrator resets that action
 - **THEN** the stored matrix maps it to `["admin"]` and the section no longer marks it as changed
 
 #### Scenario: A member does not see the section
+@e2e tests/e2e/spec-coverage/action-matrix.spec.ts
 - **GIVEN** a person who is not a Nextcloud administrator
 - **WHEN** they open the tenant management page
 - **THEN** the section "Rechten per actie" is not shown

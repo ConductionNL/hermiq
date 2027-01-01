@@ -149,6 +149,7 @@ interception depends entirely on the in-app `Engine`/`FacadeToolInvoker` path.
 Hermiq MUST offer a comparison of two agent runs, scheduled or flow-triggered, when both belong to agents the caller may see in the run list. A run the caller may not see MUST be answered the same way as a run that does not exist.
 
 #### Scenario: An operator compares last night's run with the night before
+@e2e tests/e2e/spec-coverage/run-compare.spec.ts
 - GIVEN a functional administrator on `/runs` with two runs of the agent "Nachtelijke zaakcontrole"
 - WHEN they tick both and choose "Compare"
 - THEN the view shows both runs in columns with start time, duration, status and model, and a summary line such as "Same outcome. Run B called Read file once more and took 4.2 s longer."
@@ -175,6 +176,7 @@ Hermiq MUST align the tool steps of the two runs by name and order, and MUST mar
 Hermiq MUST let a person compare two runs of one flow, read from OpenRegister's flow run API with the person's own rights, lined up by node, with status and duration per node. Hermiq MUST flag when the two runs used different flow versions, and MUST NOT store flow runs itself.
 
 #### Scenario: A process owner sees where a flow run went different
+@e2e tests/e2e/spec-coverage/run-compare.spec.ts
 - GIVEN two runs of the flow "Vergunningaanvraag intake", one completed and one failed
 - WHEN the process owner ticks both on the flow run comparison page (reached from the Runs page) and chooses "Compare"
 - THEN the view lines up the nodes, shows the node where the failed run stopped, and says "These runs used different versions of the flow (4 and 5)." when they did

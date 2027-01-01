@@ -8,11 +8,13 @@ TBD - created by archiving change models-several-models-per-turn. Update Purpose
 An `Agent` MAY carry `ensemble` with two or three reference models, each a provider and model pair. Hermiq MUST refuse to save a reference model that the organisation's effective model policy does not allow.
 
 #### Scenario: An agent owner sets up an ensemble
+@e2e tests/e2e/spec-coverage/models-several-models-per-turn.spec.ts
 - GIVEN an agent owner editing the agent "Beleidsadviseur" in the agent form
 - WHEN they switch on "Answer with several models", pick `anthropic` `claude-opus-4-8` and `ollama` `qwen2.5` as reference models and save
 - THEN the agent shows "Ensemble: 2 reference models" and the form states "Each answer costs up to four model calls."
 
 #### Scenario: A reference model outside the policy is refused
+@e2e tests/e2e/spec-coverage/models-several-models-per-turn.spec.ts
 - GIVEN an organisation whose policy allows only `ollama`
 - WHEN the agent owner picks `openai` as a reference model and saves
 - THEN the save is refused with "This model is not allowed by your organisation's model policy." and the agent is unchanged

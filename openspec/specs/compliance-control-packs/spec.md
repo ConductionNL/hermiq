@@ -152,6 +152,7 @@ missing-agent and unauthorized-caller cases.
 The system MUST offer a page "Working with AI" with six lessons in English and Dutch, each with a check question. A right answer MUST record the person's completion of that lesson version. A wrong answer MUST explain why and allow another try.
 
 #### Scenario: A new case handler completes a lesson
+@e2e tests/e2e/spec-coverage/compliance-ai-literacy.spec.ts
 - GIVEN a case handler who has not done the course
 - WHEN they open "Working with AI", read "Check the sources before you use an answer" and pick "Check the figure in the source system before you use it"
 - THEN the lesson shows as done and the page shows "1 of 6 done"
@@ -167,6 +168,7 @@ The system MUST offer a page "Working with AI" with six lessons in English and D
 The system MUST show an organisation admin completion per person and group with a CSV export. When the organisation requires the course, the system MUST refuse to start a chat, a run by hand or a Talk session with an agent for a person who has not completed the current lessons, with a link to the course. Scheduled and flow runs MUST NOT be blocked by it.
 
 #### Scenario: A person who skipped the course is sent to it
+@e2e tests/e2e/spec-coverage/compliance-ai-literacy.spec.ts
 - GIVEN an organisation that requires the course and a person with 3 of 6 lessons done
 - WHEN they open chat with an agent and send a message
 - THEN the chat shows "Finish the short course Working with AI first." with a link, and no model is called

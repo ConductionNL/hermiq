@@ -124,16 +124,19 @@ MUST be refused (403 `OCSForbiddenException`); an unauthenticated caller MUST ge
 The AI-feature register MUST offer "Change provider" on every feature. The dialog MUST offer only the providers and models the organisation's model policy allows, and a residency. Saving MUST call `PUT /api/ai-features/{id}/binding`; the register MUST then show the provider, model and residency the server stored. A refusal from the server MUST be shown in the dialog in the server's words and MUST leave the row unchanged. "Use the organisation default" MUST clear the binding.
 
 #### Scenario: An administrator puts summaries on a local model
+@e2e tests/e2e/spec-coverage/models-bind-a-provider-per-feature.spec.ts
 - GIVEN an administrator on the AI-feature register, and a model policy that allows ollama and openai
 - WHEN they choose "Change provider" on "Summarise a case", pick ollama with the model llama3 and save
 - THEN the register shows "Summarise a case" running on ollama, llama3, on the instance
 
 #### Scenario: A binding the policy does not allow
+@e2e tests/e2e/spec-coverage/models-bind-a-provider-per-feature.spec.ts
 - GIVEN the policy changed after the dialog opened and no longer allows openai
 - WHEN the administrator saves openai for "Translate a message"
 - THEN the dialog shows the server's refusal naming the policy and the register still shows the old provider
 
 #### Scenario: Back to the default
+@e2e tests/e2e/spec-coverage/models-bind-a-provider-per-feature.spec.ts
 - GIVEN a feature bound to ollama
 - WHEN the administrator chooses "Use the organisation default" and saves
 - THEN the register shows the feature running on the policy default
@@ -156,6 +159,7 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: Two features, two providers
 
+@e2e tests/e2e/spec-coverage/a-provider-and-a-place-per-ai-feature.spec.ts
 
 
 - **GIVEN** an organisation whose `ModelPolicy` permits both `ollama` and `openai`
@@ -164,6 +168,7 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: A binding outside the policy is refused at write time
 
+@e2e tests/e2e/spec-coverage/a-provider-and-a-place-per-ai-feature.spec.ts
 
 
 - **GIVEN** an organisation whose `ModelPolicy` permits only `ollama`
@@ -172,6 +177,7 @@ and `AI::Assistance`, permissions `admin.ai_provider` and
 
 #### Scenario: An unbound feature keeps today's behaviour
 
+@e2e tests/e2e/spec-coverage/a-provider-and-a-place-per-ai-feature.spec.ts
 
 - **GIVEN** a feature with no provider or model set
 - **WHEN** it runs
@@ -215,6 +221,7 @@ can rely on, and reliance is the whole purpose of the field.
 
 #### Scenario: Residency is a statement, not a guess
 
+@e2e tests/e2e/spec-coverage/a-provider-and-a-place-per-ai-feature.spec.ts
 
 
 - **WHEN** a provider is configured with an endpoint whose hostname suggests one
@@ -224,6 +231,7 @@ can rely on, and reliance is the whole purpose of the field.
 
 #### Scenario: The detail an enum cannot carry is kept
 
+@e2e tests/e2e/spec-coverage/a-provider-and-a-place-per-ai-feature.spec.ts
 
 
 - **GIVEN** a provider declared `eu`
@@ -302,6 +310,7 @@ page, admitted under decision D21 and labelled documented here.
 
 #### Scenario: The case system stays where it is
 
+@e2e tests/e2e/spec-coverage/a-provider-and-a-place-per-ai-feature.spec.ts
 - **GIVEN** an on-premise instance with one feature bound to a hosted provider
 - **WHEN** that feature runs
 - **THEN** only that feature's text MUST reach the hosted provider, and no object
@@ -309,6 +318,7 @@ page, admitted under decision D21 and labelled documented here.
 
 #### Scenario: What leaves the building is readable in one place
 
+@e2e tests/e2e/spec-coverage/ai-feature-register-residency.spec.ts
 - **WHEN** an administrator reads the AI feature register
 - **THEN** each feature MUST show the residency of the provider it will use
 

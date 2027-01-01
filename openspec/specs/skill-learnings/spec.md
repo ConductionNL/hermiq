@@ -310,6 +310,7 @@ tests/e2e/skill-learnings.spec.ts.
 
 #### Scenario: Promotion alone does not grant L6
 
+@e2e tests/e2e/spec-coverage/skill-learnings.spec.ts
 - GIVEN a skill with `learningsCount` 4, `lastPromotedAt` set, and no
   `lastConsolidatedAt`
 - WHEN the skill is qualified via the skill-maturity qualify endpoint
@@ -349,6 +350,7 @@ offered. A skill with no learnings files MUST show an empty state, not an error.
 
 #### Scenario: The Learnings tab renders promoted learnings
 
+@e2e tests/e2e/spec-coverage/skill-learnings.spec.ts
 - GIVEN a skill whose `learnings.md` has entries under Patterns That Work and a
   `levelEvidence.l6` with `candidateCount` 2
 - WHEN the user opens the skill's detail page and its Learnings surface
@@ -358,6 +360,7 @@ offered. A skill with no learnings files MUST show an empty state, not an error.
 
 #### Scenario: A skill without learnings shows an empty state
 
+@e2e tests/e2e/spec-coverage/skill-learnings.spec.ts
 - GIVEN a skill with no `learnings.md` or `learning-candidates.md` entries
 - WHEN the user opens its Learnings surface
 - THEN an empty state MUST be shown and no error MUST occur
@@ -374,6 +377,7 @@ Placeholders MUST be nil UUIDs / `YOUR_API_KEY_HERE` style only.
 
 #### Scenario: A fresh install demonstrates learnings end-to-end
 
+@e2e tests/e2e/spec-coverage/skill-learnings.spec.ts
 - GIVEN a fresh Hermiq install runs its repair steps
 - WHEN the user opens the `tender-summary` skill's Learnings surface
 - THEN populated learnings sections and the seeded activity counts MUST render

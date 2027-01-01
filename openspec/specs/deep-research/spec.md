@@ -8,6 +8,7 @@ TBD - created by archiving change tools-deep-research-report. Update Purpose aft
 Hermiq MUST let a user start a research run from the chat when the agent holds `hermiq.webSearch` and `hermiq.webFetch`, and MUST let an agent granted `hermiq.startResearch` start one. The run MUST run in the background and MUST post its plan of three to eight sub-questions in the conversation before it searches.
 
 #### Scenario: A policy officer asks for research
+@e2e tests/e2e/spec-coverage/deep-research.spec.ts
 - GIVEN an agent with the web research tools granted
 - WHEN a policy officer switches on "Deep research" and asks "Welke gemeenten gebruiken een algoritmeregister en wat publiceren ze?"
 - THEN the conversation shows "Research plan" with the sub-questions within a minute, and a "Stop research" button

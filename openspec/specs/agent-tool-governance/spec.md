@@ -193,6 +193,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 
 #### Scenario: An operator reviews an agent's tool activity
 
+@e2e tests/e2e/spec-coverage/agent-tool-activity.spec.ts
 - **GIVEN** an agent that has invoked several tools across past runs
 - **WHEN** an authorized operator opens the agent's oversight view
 - **THEN** the system MUST list the recorded invocations (newest first) with tool id, acting
@@ -210,6 +211,7 @@ export (CSV + JSON). The system MUST NOT fabricate rows when no invocations have
 
 #### Scenario: An agent has no recorded invocations
 
+@e2e tests/e2e/spec-coverage/agent-tool-activity.spec.ts
 - **GIVEN** an agent that has never invoked a tool
 - **WHEN** the oversight view loads
 - **THEN** the system MUST render an empty state
@@ -254,6 +256,7 @@ The system MUST let an agent owner set `maxToolCalls` on an agent, an integer fr
 - @e2e exclude engine behaviour, covered by PHPUnit on FacadeToolInvoker and ProviderFactory
 
 #### Scenario: An owner raises the cap on the agent form
+@e2e tests/e2e/spec-coverage/agents-switch-off-and-stop.spec.ts
 - GIVEN the owner of an agent editing it on the agent form
 - WHEN they set "Maximum tool calls per answer" to 25 and save
 - THEN the agent page shows 25 and the next turn may make up to 25 tool calls
@@ -302,6 +305,7 @@ product to an agent outside it, not an assistant inside it."
 
 #### Scenario: The owning app declares, hermiq publishes
 
+@e2e tests/e2e/spec-coverage/the-declared-tool-surface-and-the-prompt-library.spec.ts
 - **GIVEN** an app declaring two of its tools as reachable by an outside agent
 - **WHEN** the surface is read
 - **THEN** exactly those two MUST be offered, and hermiq MUST declare no tool of its
@@ -505,6 +509,7 @@ Rows: `tl-catalog`, `dm-app-tools`. Boards: `hermiq/HmMcpTools`, `hermiq/HmEditA
 @e2e exclude Needs an app to be installed during the test; the catalogue read through OpenRegister's tool registry is covered by AgentsControllerTest.
 
 #### Scenario: No app offers a tool
+@e2e tests/e2e/spec-coverage/spec-coverage-built-rows.spec.ts
 - **GIVEN** no installed app registers a tool provider
 - **WHEN** a person opens the MCP tools page
 - **THEN** the page shows an empty state that says no tools are installed

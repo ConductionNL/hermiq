@@ -8,6 +8,7 @@ TBD - created by archiving change chat-attachments-and-images. Update Purpose af
 Hermiq MUST create images by running a Nextcloud TaskProcessing text-to-image task for the requesting person. When no text-to-image provider is available, hermiq MUST NOT show the chat action and MUST NOT offer the tool. Hermiq MUST NOT call an outside image API directly.
 
 #### Scenario: No provider, no button
+@e2e tests/e2e/spec-coverage/image-generation.spec.ts
 - GIVEN an instance with no text-to-image provider installed
 - WHEN a person opens `/chat`
 - THEN the composer menu shows no "Create an image" item, and the agent's tool catalog lists no `hermiq.generateImage`
@@ -18,6 +19,7 @@ Hermiq MUST create images by running a Nextcloud TaskProcessing text-to-image ta
 Hermiq MUST save each created image in the requesting person's Files and MUST tag it "Agent authored" in the same operation. When the tag cannot be applied, hermiq MUST delete the file and report failure. The run trace MUST record the file id and the agent, and MUST NOT record the image.
 
 #### Scenario: A communications advisor asks for an illustration
+@e2e tests/e2e/spec-coverage/image-generation.spec.ts
 - GIVEN the image generation feature is acknowledged by the DPO and enabled, and a text-to-image provider is installed
 - WHEN a communications advisor chooses "Create an image" and describes "Een fietsenstalling bij station Zwolle in de ochtendzon"
 - THEN a PNG appears in their Files under `Hermiq/Generated images`, tagged "Agent authored", and the chat shows it as the answer
@@ -44,6 +46,7 @@ Hermiq MUST expose image creation as the tool `hermiq.generateImage` with scope 
 Hermiq MUST store a created image on the assistant turn as an attachment with origin `generated`. The Chat page MUST show it as a thumbnail that links to the file in Files. The `final` stream event MUST carry the turn's attachments.
 
 #### Scenario: The owner sees the image where they asked for it
+@e2e tests/e2e/spec-coverage/image-generation.spec.ts
 - GIVEN an agent with the `hermiq.generateImage` grant
 - WHEN its owner asks on `/chat` for "een infographic met de afvalkalender van april"
 - THEN the answer shows the image as a thumbnail, and choosing it opens the file in Files

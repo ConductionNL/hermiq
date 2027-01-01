@@ -184,12 +184,14 @@ The chat page MUST NOT show the microphone when the agent's `voiceInputEngine` i
 Hermiq MUST offer a translate action on a recording that transcribes it on the instance's speech service, translates the text into the chosen language, speaks the translation with a voice for that language, and saves the spoken result in the person's Files tagged "Agent authored". When no voice exists for the target language, hermiq MUST return the written translation and MUST say that it cannot be spoken.
 
 #### Scenario: A front office employee translates a voicemail
+@e2e tests/e2e/spec-coverage/speech-translate.spec.ts
 - GIVEN a front office employee at Gemeente Utrecht with the voicemail `terugbelverzoek.m4a` in their Files, in Arabic
 - WHEN they choose "Translate a recording" on `/chat`, pick the file, choose "Nederlands" and start
 - THEN the chat shows the Arabic transcript, the Dutch translation and a player, and a WAV file tagged "Agent authored" is in their Files under `Hermiq/Translations`
 - e2e: `tests/e2e/spec-coverage/speech-translate.spec.ts`
 
 #### Scenario: A language without a voice gets text
+@e2e tests/e2e/spec-coverage/speech-translate.spec.ts
 - GIVEN no voice is mapped for Dutch on the instance
 - WHEN a person translates a recording into Dutch
 - THEN the result shows the written translation and "There is no voice for Nederlands on this server. The translation is shown as text.", and no audio file is written
@@ -200,11 +202,13 @@ Hermiq MUST offer a translate action on a recording that transcribes it on the i
 An administrator MUST be able to map a language code to a voice of the speech service under "Voices for translated recordings" in hermiq's admin settings, and to remove a mapping. The map is the one REQ-STRN-001 speaks translations with; only an administrator may change it.
 
 #### Scenario: An administrator maps fr to a voice
+@e2e tests/e2e/spec-coverage/speech-voice-map.spec.ts
 - GIVEN an administrator in hermiq's admin settings
 - WHEN they press "Edit voices", add a language, enter `fr` with the voice `ff_siwis` and press "Save voices"
 - THEN the stored voice map holds `fr: ff_siwis` and the section lists "fr: ff_siwis"
 
 #### Scenario: Removing a language drops its voice
+@e2e tests/e2e/spec-coverage/speech-voice-map.spec.ts
 - GIVEN the voice map holds `fr`
 - WHEN the administrator removes that language in "Edit voices" and saves
 - THEN `fr` is no longer in the stored map or in the section's list
@@ -214,6 +218,7 @@ An administrator MUST be able to map a language code to a voice of the speech se
 Hermiq MUST record for each translation the source language given, the language detected, the target language, the transcription engine, the translation provider and model, and the speech engine and voice. The record MUST be stored on the chat turn and shown under the result.
 
 #### Scenario: A reviewer can see what was used
+@e2e tests/e2e/spec-coverage/speech-translate.spec.ts
 - GIVEN a completed translation in a session
 - WHEN a colleague opens the session later
 - THEN the result carries the line "Arabisch (detected) to Nederlands. Transcribed and spoken on this server, translated by Qwen3 on this server."

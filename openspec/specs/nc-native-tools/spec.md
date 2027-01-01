@@ -168,6 +168,7 @@ Hermiq MUST expose `hermiq.completeTask`, which sets the task completed, keeps e
 `hermiq.createTask` and `hermiq.completeTask` MUST be default-denied and MUST go through the approval gate when invoked un-granted. No task tool MUST delete a task. The run MUST record the list and the task's uid for each write, and MUST NOT record the task's summary or description.
 
 #### Scenario: The grant editor shows the task tools honestly
+@e2e tests/e2e/spec-coverage/tools-nextcloud-tasks.spec.ts
 - GIVEN an agent owner in the agent's Tool governance grant editor
 - WHEN they look at the task tools
 - THEN `hermiq.listTasks` shows as read with reach user, and `hermiq.createTask` and `hermiq.completeTask` show as write with reach instance, all ungranted by default
@@ -287,6 +288,7 @@ stored tag. Files itself shows a system tag by its stored name; hermiq does not 
 Rows: `dm-ai-label`. Board: `hermiq/HmOversight`.
 
 #### Scenario: The oversight section shows the display text
+@e2e tests/e2e/spec-coverage/agent-authored-marking.spec.ts
 - **GIVEN** a person using Nextcloud in Dutch
 - **WHEN** they open the AI oversight page
 - **THEN** the label section names the label "Gemaakt met AI"
@@ -302,6 +304,7 @@ answers; the label of REQ-AILBL-001 applies to what an agent writes outside the 
 Rows: `dm-ai-label`. Board: `hermiq/HmChat`.
 
 #### Scenario: An answer shows who wrote it
+@e2e tests/e2e/spec-coverage/agent-authored-marking.spec.ts
 - **WHEN** an agent answers in a conversation
 - **THEN** the answer bubble shows the agent's name, and a person's own message shows that person's name
 

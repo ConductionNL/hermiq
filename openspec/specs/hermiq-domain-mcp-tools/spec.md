@@ -9,6 +9,7 @@ tenant-scoped agents, using the same read path and authorization boundary as the
 Catalog page.
 
 #### Scenario: A user asks the companion what agents they have
+@e2e tests/e2e/spec-coverage/hermiq-domain-mcp-tools-live.spec.ts
 - **GIVEN** an authenticated user with at least one agent in their organisation
 - **WHEN** the AI companion invokes `hermiq.listAgents`
 - **THEN** the system MUST return only agents the caller's tenant scope permits
