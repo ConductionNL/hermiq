@@ -31,6 +31,7 @@ use OCA\Hermiq\Service\Engine\ContextAssembler;
 use OCA\Hermiq\Service\EvalRunService;
 use OCA\Hermiq\Service\EvalScoringService;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\SkillVersionService;
 use OCA\Hermiq\Tests\Support\OwnerRunArgs;
@@ -296,12 +297,12 @@ class EvalRunServiceTest extends TestCase {
 		$schedule = $this->createMock(ScheduleService::class);
 		$schedule->method('isOrganisationEngaged')->willReturn(false);
 		$schedule->method('getLastRunUsage')->willReturn(['promptTokens' => 1, 'completionTokens' => 1]);
-		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(OwnerRunArgs::spread(
-			function (string $owner, string $agentId, string $prompt, string $organisation = '') use (&$seen): string {
-				$seen = [$owner, $agentId, $prompt, $organisation];
+		$schedule->expects($this->once())->method('runAgentAsOwner')->willReturnCallback(
+			function (OwnerRunRequest $request) use (&$seen): string {
+				$seen = [$request->owner, $request->agentId, $request->prompt, $request->organisation];
 				return 'agent output';
 			}
-		));
+		);
 
 		$scoring = $this->createMock(EvalScoringService::class);
 		$scoring->method('score')->willReturn(['passed' => true, 'errorMessage' => null, 'score' => null, 'judgeRationale' => null]);

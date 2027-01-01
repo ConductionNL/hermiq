@@ -278,7 +278,9 @@ describe('SkillLearnings', () => {
 	it('shows an empty state and no error for a skill without learnings', async () => {
 		skillStore.fetchObject.mockResolvedValueOnce({ files: [] })
 		const w = await mountIt(SkillLearnings)
-		expect(w.find('.skill-learnings__empty').text()).toContain('No learnings yet')
+		expect(w.find('.skill-learnings__empty').text()).toContain(
+			'No learnings yet',
+		)
 		expect(w.find('.skill-learnings__facts').exists()).toBe(false)
 		expect(w.vm.error).toBeFalsy()
 	})

@@ -33,10 +33,7 @@ const SURFACE = [
  * the conversational-authoring spec name and a spec or change path (its anchor
  * repeats an older requirement title).
  */
-const ALLOWED_LINE = [
-	/hermiq-skill-conversational-authoring/,
-	/@spec openspec\//,
-]
+const ALLOWED_LINE = [/hermiq-skill-conversational-authoring/, /@spec openspec\//]
 
 /**
  * Every source string the files translate.
@@ -46,7 +43,8 @@ const ALLOWED_LINE = [
  */
 function translatedStrings(source) {
 	const found = []
-	const re = /\bn?t\(\s*'hermiq',\s*'((?:[^'\\]|\\.)*)'(?:,\s*'((?:[^'\\]|\\.)*)')?/g
+	const re =
+		/\bn?t\(\s*'hermiq',\s*'((?:[^'\\]|\\.)*)'(?:,\s*'((?:[^'\\]|\\.)*)')?/g
 	let m
 	while ((m = re.exec(source)) !== null) {
 		found.push(m[1].replace(/\\'/g, "'"))
@@ -58,7 +56,7 @@ function translatedStrings(source) {
 }
 
 const failures = []
-function check (name, fn) {
+function check(name, fn) {
 	try {
 		fn()
 		console.log(`ok - ${name}`)
@@ -84,7 +82,10 @@ check('a grep for "conversation" finds only the allowed names', () => {
 	const hits = []
 	for (const [file, source] of sources) {
 		source.split('\n').forEach((line, i) => {
-			if (/conversation/i.test(line) && !ALLOWED_LINE.some((re) => re.test(line))) {
+			if (
+				/conversation/i.test(line)
+				&& !ALLOWED_LINE.some((re) => re.test(line))
+			) {
 				hits.push(`${file}:${i + 1}: ${line.trim()}`)
 			}
 		})
@@ -99,20 +100,23 @@ check('no English string on the surface says "conversation"', () => {
 	)
 })
 
-check('no Dutch string on the surface says "conversation", except for a Talk room', () => {
-	const nl = JSON.parse(
-		fs.readFileSync(path.join(ROOT, 'l10n/nl.json'), 'utf8'),
-	).translations
-	const bad = strings.filter((key) => {
-		const value = nl[key]
-		if (typeof value !== 'string' || !/gesprek|conversatie/i.test(value)) {
-			return false
-		}
-		// Talk calls a room a "gesprek"; the requirement keeps Talk's own word.
-		return !/\bTalk\b/.test(key)
-	})
-	assert.deepStrictEqual(bad, [])
-})
+check(
+	'no Dutch string on the surface says "conversation", except for a Talk room',
+	() => {
+		const nl = JSON.parse(
+			fs.readFileSync(path.join(ROOT, 'l10n/nl.json'), 'utf8'),
+		).translations
+		const bad = strings.filter((key) => {
+			const value = nl[key]
+			if (typeof value !== 'string' || !/gesprek|conversatie/i.test(value)) {
+				return false
+			}
+			// Talk calls a room a "gesprek"; the requirement keeps Talk's own word.
+			return !/\bTalk\b/.test(key)
+		})
+		assert.deepStrictEqual(bad, [])
+	},
+)
 
 if (failures.length > 0) {
 	console.log(`\n${failures.length} failing`)

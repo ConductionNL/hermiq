@@ -51,6 +51,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\Lock\ILockingProvider;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -914,12 +915,11 @@ class DelegationServiceTest extends TestCase {
 		$context = new DelegationContext();
 		$context->push(runId: 'run-a', agentId: 'agent-a', organisation: 'org-x', anchor: null);
 
-		// Positional: owner, agentId, prompt (2), ... continueSessionUuid (9).
 		$received        = null;
 		$scheduleService = $this->createMock(ScheduleService::class);
 		$scheduleService->method('runAgentAsOwner')->willReturnCallback(
-			function (mixed ...$arguments) use (&$received): string {
-				$received = $arguments;
+			function (OwnerRunRequest $request) use (&$received): string {
+				$received = $request;
 				return 'the final answer';
 			}
 		);
@@ -933,8 +933,8 @@ class DelegationServiceTest extends TestCase {
 
 		$result = $service->delegate(callerAgentId: 'agent-a', targetAgentId: 'agent-b', task: 'summarise the file');
 
-		$this->assertSame('summarise the file', $received[2] ?? null, 'The sub-agent is handed the task alone.');
-		$this->assertNull($received[9] ?? null, 'No parent session is continued: the sub-agent starts a new conversation.');
+		$this->assertSame('summarise the file', $received?->prompt, 'The sub-agent is handed the task alone.');
+		$this->assertNull($received?->continueSessionUuid, 'No parent session is continued: the sub-agent starts a new conversation.');
 		$this->assertSame('the final answer', $result['result'] ?? null);
 		$this->assertArrayNotHasKey('toolCalls', $result);
 		$this->assertArrayNotHasKey('reasoning', $result);

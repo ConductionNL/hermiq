@@ -14,9 +14,12 @@ namespace OCA\Hermiq\Tests\Unit\Service\Research;
 use DateTimeImmutable;
 use OCA\Hermiq\Service\Research\ResearchRunState;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ResearchRunState::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\SourceLedger::class)]
 class ResearchRunStateTest extends TestCase {
 
 	private static function now(): DateTimeImmutable {

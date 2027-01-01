@@ -508,13 +508,24 @@ test('the credential is nowhere in the directory the child runs in, and the push
 		})
 
 		const seen = fs.readFileSync(dump, 'utf8')
-		assert.match(seen, /scan-done/, 'the child scanned its whole working directory')
+		assert.match(
+			seen,
+			/scan-done/,
+			'the child scanned its whole working directory',
+		)
 		assert.strictEqual(
-			seen.trim().split('\n').filter((l) => !l.startsWith('cwd=') && l !== 'scan-done').length,
+			seen
+				.trim()
+				.split('\n')
+				.filter((l) => !l.startsWith('cwd=') && l !== 'scan-done').length,
 			0,
 			'no file in the working directory, .git included, holds the token',
 		)
-		assert.strictEqual(result.push.pushed, true, 'the push succeeds without the child holding it')
+		assert.strictEqual(
+			result.push.pushed,
+			true,
+			'the push succeeds without the child holding it',
+		)
 		assert.ok(
 			refExists(f.target, 'refs/heads/feature/493/tree'),
 			'the change is at the remote',
