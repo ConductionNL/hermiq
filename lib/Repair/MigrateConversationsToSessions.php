@@ -353,7 +353,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 		$found = [];
 		foreach ($this->readSource(objectService: $objectService, schema: $family->sourceSchema) as $source) {
 			$uuid = trim((string) $source->getUuid());
-			$line = $this->differenceOf(uuid: $uuid, pair: [$source, ($copies[$uuid] ?? null)], targetSchema: $family->targetSchema);
+			$line = $this->differenceOf(pair: [$source, ($copies[$uuid] ?? null)], targetSchema: $family->targetSchema);
 			if ($line !== null) {
 				$found[] = $line;
 			}
@@ -365,7 +365,6 @@ class MigrateConversationsToSessions implements IRepairStep {
 	/**
 	 * The line naming what differs between a source and its copy, or null when they match or there is no copy.
 	 *
-	 * @param string                           $uuid         The object's uuid.
 	 * @param array{0: ObjectEntity, 1: ObjectEntity|null} $pair The source and its copy.
 	 * @param string                           $targetSchema The copy's schema.
 	 *
@@ -373,7 +372,8 @@ class MigrateConversationsToSessions implements IRepairStep {
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	private function differenceOf(string $uuid, array $pair, string $targetSchema): ?string {
+	private function differenceOf(array $pair, string $targetSchema): ?string {
+		$uuid = trim((string) $pair[0]->getUuid());
 		if ($uuid === '' || $pair[1] === null) {
 			return null;
 		}
