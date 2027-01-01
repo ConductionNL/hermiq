@@ -112,6 +112,8 @@ evidence that the copy carries the data.
 
 #### Scenario: A corrupted copy is reported
 
+@e2e exclude no screen; covered by tests/Unit/Repair/MigrateConversationsToSessionsRunTest.php::testAnAlteredCopyIsNamedByTheVerification (an altered copy is named with its uuid and property, and the outcome is partial) and ::testAFaithfulCopyPassesTheVerification, with the property comparison in tests/Unit/Repair/SessionCopyComparisonTest.php (phpunit)
+
 - **WHEN** one migrated object is deliberately altered and the verification runs
 - **THEN** it MUST name that object, so that a run reporting no findings is evidence rather than
   an absence of checking

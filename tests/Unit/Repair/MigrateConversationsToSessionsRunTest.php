@@ -428,6 +428,39 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 	}//end repairOutput()
 
 	/**
+	 * A copy altered after the migration is named in the output and the outcome is partial.
+	 *
+	 * @return void
+	 */
+	public function testAnAlteredCopyIsNamedByTheVerification(): void {
+		$source = $this->object('c-1', ['id' => 'c-1', 'title' => 'Hello']);
+		$altered = $this->object('c-1', ['id' => 'c-1', 'title' => 'Hellp', 'triggerOrigin' => 'human']);
+		$service = $this->objectService(['conversation' => [$source], 'agentsession' => [$altered]]);
+
+		$this->repair(installed: true, objectService: $service, present: ['21:c-1'])->run($this->repairOutput());
+
+		$this->assertSame(['Verification: agentsession c-1: title'], $this->printed['warning']);
+		$this->assertSame('partial', $this->config['hermiq.session_migration']);
+		$this->assertStringContainsString('verification: 1 object(s) differ from their source', $this->config['hermiq.session_migration_detail']);
+	}//end testAnAlteredCopyIsNamedByTheVerification()
+
+	/**
+	 * A faithful copy passes the verification and leaves the outcome as migrated.
+	 *
+	 * @return void
+	 */
+	public function testAFaithfulCopyPassesTheVerification(): void {
+		$source = $this->object('c-1', ['id' => 'c-1', 'title' => 'Hello']);
+		$copy = $this->object('c-1', ['id' => 'c-1', 'title' => 'Hello', 'triggerOrigin' => 'human']);
+		$service = $this->objectService(['conversation' => [$source], 'agentsession' => [$copy]]);
+
+		$this->repair(installed: true, objectService: $service, present: ['21:c-1'])->run($this->repairOutput());
+
+		$this->assertSame([], $this->printed['warning'] ?? []);
+		$this->assertSame('migrated', $this->config['hermiq.session_migration']);
+	}//end testAFaithfulCopyPassesTheVerification()
+
+	/**
 	 * Without OpenRegister the step records "unavailable" and touches nothing else.
 	 *
 	 * @return void
