@@ -1397,7 +1397,7 @@ class DeliveryService {
 	 */
 	private function waitBeforeAttempt(WebhookDelivery $webhook, int $attempt): void {
 		if ($attempt > 1) {
-			$this->sleep(seconds: $webhook->backoffBase * (2 ** ($attempt - 2)));
+			$this->sleep(seconds: (int) ((float) $webhook->backoffBase * (float) (2 ** ($attempt - 2))));
 		}
 	}//end waitBeforeAttempt()
 

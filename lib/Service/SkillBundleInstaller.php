@@ -54,6 +54,8 @@ use Throwable;
  * Installs published skill bundles.
  *
  * @spec openspec/changes/archive/2026-09-06-skill-bundle-publish/specs/skills-marketplace/spec.md#requirement-a-bundle-installs-as-many-individually-quarantined-skills
+ *
+ * @psalm-api Reached through SkillBundleInstallerInterface, so psalm sees no caller of its public methods.
  */
 class SkillBundleInstaller implements SkillBundleInstallerInterface {
 	/**

@@ -44,6 +44,8 @@ use RuntimeException;
  * Prompt preview and start field answers.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-placeholders-in-an-agents-instructions-are-filled-in-per-turn-req-agvar-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class InstructionVariablesController extends Controller {
 

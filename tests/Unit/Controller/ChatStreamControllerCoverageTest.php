@@ -146,6 +146,7 @@ class ChatStreamCoverageController extends ChatStreamController {
 #[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
 #[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Support\SseDataLine::class)]
 class ChatStreamControllerCoverageTest extends TestCase {
 
 	private EngineInterface&MockObject $engine;

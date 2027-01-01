@@ -100,47 +100,19 @@ class ToolCallMarks {
 			throw new InvalidArgumentException('A mark needs a reason.');
 		}
 
-		$mark = $this->newMark(callId: $callId, reason: $reason, operator: $operator, now: $now);
-
-		$marks = $this->marksOf(agent: $agent);
-		$marks[$callId] = $mark;
-		$this->saveMarks(agent: $agent, marks: $marks);
-
-		return $mark;
-	}//end mark()
-
-	/**
-	 * Build the mark record.
-	 *
-	 * @param string                 $callId   The call.
-	 * @param string                 $reason   Why it is misuse.
-	 * @param string                 $operator The operator's user id.
-	 * @param DateTimeInterface|null $now      When; the current time when null.
-	 *
-	 * @return array{callId: string, label: string, reason: string, markedBy: string, markedAt: string} The mark.
-	 */
-	private function newMark(string $callId, string $reason, string $operator, ?DateTimeInterface $now): array {
-		return [
+		$mark = [
 			'callId' => $callId,
 			'label' => self::MISUSE,
 			'reason' => mb_substr($reason, 0, self::MAX_REASON),
 			'markedBy' => $operator,
 			'markedAt' => ($now ?? new DateTimeImmutable())->format(DateTimeInterface::ATOM),
 		];
-	}//end newMark()
 
-	/**
-	 * Save the agent with its marks.
-	 *
-	 * The whole agent is written, as the grant write does: the save
-	 * replaces the object, so a partial payload would drop its other fields.
-	 *
-	 * @param ObjectEntity                       $agent The agent.
-	 * @param array<string, array<string, mixed>> $marks The marks, by call.
-	 *
-	 * @return void
-	 */
-	private function saveMarks(ObjectEntity $agent, array $marks): void {
+		$marks = $this->marksOf(agent: $agent);
+		$marks[$callId] = $mark;
+
+		// The whole agent is written, as the grant write does: the save replaces
+		// the object, so a partial payload would drop its other fields.
 		$payload = array_filter(
 			$agent->getObject(),
 			static fn (mixed $value, mixed $key): bool => $key !== '@self' && $value !== null && $value !== [],
@@ -155,7 +127,9 @@ class ToolCallMarks {
 				uuid: (string)$agent->getUuid()
 			)
 		);
-	}//end saveMarks()
+
+		return $mark;
+	}//end mark()
 
 	/**
 	 * The activity rows with each marked call's mark laid over it.
@@ -189,8 +163,10 @@ class ToolCallMarks {
 	 * @param ObjectEntity $agent The agent.
 	 *
 	 * @return array<string, array<string, mixed>>
+	 *
+	 * @spec openspec/changes/verify-row-scenarios/specs/agent-tool-governance/spec.md#requirement-per-agent-tool-invocation-oversight-surface-ai-act-art-12-14
 	 */
-	private function marksOf(ObjectEntity $agent): array {
+	public function marksOf(ObjectEntity $agent): array {
 		$stored = ($agent->getObject()[self::PROPERTY] ?? []);
 		if (is_array($stored) === false) {
 			return [];

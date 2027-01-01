@@ -63,6 +63,7 @@ class EvalScoringServiceTest extends TestCase {
 	 * `contains` passes when the substring is present, fails when absent.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-contains-case-passes
 	 */
 	public function testContainsSubstring(): void {
 		$service = $this->service();
@@ -119,6 +120,7 @@ class EvalScoringServiceTest extends TestCase {
 	 * A jsonPathEquals case over non-JSON output FAILS (not errors) — the run continues.
 	 *
 	 * @return void
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-jsonpathequals-case-with-malformed-output-fails-not-errors
 	 */
 	public function testJsonPathEqualsMalformedOutputFailsNotThrows(): void {
 		$result = $this->service()->score(

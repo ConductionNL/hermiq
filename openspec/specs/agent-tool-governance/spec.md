@@ -138,7 +138,7 @@ Per-tool annotations (`readOnlyHint`/`destructiveHint`/`scope`/`reach`) MUST be 
 - **WHEN** the agent invokes that tool
 - **THEN** the system MUST let OpenRegister RBAC deny the invocation at invoke time
 - **AND** the annotation MUST NOT be used to grant access the RBAC layer would refuse
-@e2e exclude Requires an RBAC-denied invocation driven from a model turn; asserted by unit test.
+@e2e exclude covered by tests/Unit/Service/Engine/FacadeToolInvokerRbacDenialTest.php::testAReadOnlyClaimDoesNotTurnAnRbacDenialIntoAnAnswer (phpunit: a tool claiming readOnlyHint reaches the facade, and the facade's RBAC denial is what the agent receives and the trace records as an error)
 
 #### Scenario: A declared hint overrides a conflicting verb suffix
 
@@ -234,14 +234,14 @@ The system MUST include each tool's resolved `reach` in the grant-annotated tool
 - **WHEN** an authorized operator reads that agent's tool catalogue
 - **THEN** every entry MUST carry a `reach` drawn from the closed vocabulary
 - **AND** no entry MUST carry an absent or null `reach`
-@e2e Playwright: seed an agent, GET its tool catalogue through the API and assert every entry carries a reach from the closed vocabulary.
+@e2e exclude covered by tests/Unit/Service/ToolOversight/ToolCatalogViewReachTest.php::testEveryEntryCarriesAReachFromTheClosedVocabulary (phpunit: the catalogue assembler over native, derived and declared-reach descriptors; it fails when an entry loses its reach)
 
 #### Scenario: A tool whose descriptor declares no reach is returned as external
 
 - **GIVEN** a catalogue entry whose descriptor declares no `reach`
 - **WHEN** the catalogue is returned
 - **THEN** that entry's `reach` MUST be `external`
-@e2e exclude Requires a descriptor with no reach in the live catalogue, which the shipped provider does not produce; asserted by unit test on the catalogue assembler.
+@e2e exclude covered by tests/Unit/Service/ToolOversight/ToolCatalogViewReachTest.php::testADescriptorWithoutAValidReachIsReturnedAsExternal (phpunit: a descriptor with no reach, a null reach and an out-of-vocabulary reach all come back as external); the live catalogue has no such descriptor, so no browser test can reach it
 
 ### Requirement: An agent stops after the tool calls its owner allows (REQ-AGOFF-005)
 
@@ -530,6 +530,7 @@ Rows: `tl-register`, `dm-builtin-table`. Board: `hermiq/HmEditAgent`.
 - **GIVEN** the same agent with a write grant on "permit application" added by its owner
 - **WHEN** the case handler asks it to set application 2026-0412 to "Waiting for documents"
 - **THEN** the record shows the status "Waiting for documents", and the audit trail names the agent and the case handler
+- @e2e exclude needs a live model choosing the update; covered by ToolLoopTest::testARegisterUpdateNeedsTheSchemasWriteGrant (with the schema's write grant the update is offered and goes through; the audit entry is OpenRegister's save path) (phpunit)
 
 #### Scenario: An update without a write grant is refused
 - **GIVEN** an agent with only the read tools of "permit application"

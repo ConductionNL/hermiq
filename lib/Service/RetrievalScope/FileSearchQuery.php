@@ -87,7 +87,7 @@ final class FileSearchQuery implements ISearchQuery {
 	/**
 	 * The order; none.
 	 *
-	 * @return array
+	 * @return array<int, \OCP\Files\Search\ISearchOrder>
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */
@@ -120,7 +120,7 @@ final class FileSearchQuery implements ISearchQuery {
 	/**
 	 * The fields to select; the server's default.
 	 *
-	 * @return array
+	 * @return list<string>
 	 *
 	 * @spec openspec/specs/retrieval-scope/spec.md#requirement-an-owner-can-limit-file-retrieval-by-owner-file-name-and-modified-date-req-rscope-001
 	 */

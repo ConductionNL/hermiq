@@ -42,6 +42,8 @@ use Throwable;
  * Reads and writes agent skills (Skill objects) via OpenRegister.
  *
  * @spec openspec/changes/archive/2026-09-06-skills-catalog/tasks.md#3-skillservice
+ *
+ * @psalm-api Reached through SkillServiceInterface, so psalm sees no caller of its public methods.
  */
 class SkillService implements SkillServiceInterface {
 

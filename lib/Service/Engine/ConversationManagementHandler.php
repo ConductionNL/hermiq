@@ -193,50 +193,59 @@ class ConversationManagementHandler {
 	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
 	 */
 	public function ensureUniqueTitle(string $baseTitle, string $userId, string $agentId): string {
-		$this->logger->info(
-			message: '[ConversationManagementHandler] Ensuring unique title',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'baseTitle' => $baseTitle,
-				'userId' => $userId,
-				'agentId' => $agentId,
-			]
+		$this->logTitleStep(
+			message: 'Ensuring unique title',
+			context: ['baseTitle' => $baseTitle, 'userId' => $userId, 'agentId' => $agentId]
 		);
 
-		$conversations = $this->objectService
-			->setRegister(self::REGISTER_SLUG)
-			->setSchema(self::CONVERSATION_SCHEMA)
-			->findAll(
-				config: [
-					'filters' => [
-						'userId' => $userId,
-						'agentId' => $agentId,
-					],
-					'limit' => 500,
-				]
-			);
-
+		$conversations = $this->userAgentConversations(userId: $userId, agentId: $agentId);
 		$existingTitles = $this->titlesStartingWith(baseTitle: $baseTitle, conversations: $conversations);
 		if (in_array($baseTitle, $existingTitles, true) === false) {
 			return $baseTitle;
 		}
 
 		$uniqueTitle = $baseTitle . ' (' . ($this->highestTitleSuffix(baseTitle: $baseTitle, titles: $existingTitles) + 1) . ')';
-
-		$this->logger->info(
-			message: '[ConversationManagementHandler] Generated unique title',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'baseTitle' => $baseTitle,
-				'uniqueTitle' => $uniqueTitle,
-				'foundTitles' => count($existingTitles),
-			]
+		$this->logTitleStep(
+			message: 'Generated unique title',
+			context: ['baseTitle' => $baseTitle, 'uniqueTitle' => $uniqueTitle, 'foundTitles' => count($existingTitles)]
 		);
 
 		return $uniqueTitle;
 	}//end ensureUniqueTitle()
+
+	/**
+	 * The conversations of one user with one agent (the bounded set a title is made unique within).
+	 *
+	 * @param string $userId  User id.
+	 * @param string $agentId Agent UUID.
+	 *
+	 * @return array<int, mixed> The conversations found.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
+	 */
+	private function userAgentConversations(string $userId, string $agentId): array {
+		return $this->objectService
+			->setRegister(self::REGISTER_SLUG)
+			->setSchema(self::CONVERSATION_SCHEMA)
+			->findAll(config: ['filters' => ['userId' => $userId, 'agentId' => $agentId], 'limit' => 500]);
+	}//end userAgentConversations()
+
+	/**
+	 * Log one step of making a title unique.
+	 *
+	 * @param string               $message What happened, without the handler prefix.
+	 * @param array<string, mixed> $context What it was about.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-1-1
+	 */
+	private function logTitleStep(string $message, array $context): void {
+		$this->logger->info(
+			message: '[ConversationManagementHandler] ' . $message,
+			context: ['file' => __FILE__] + $context
+		);
+	}//end logTitleStep()
 
 	/**
 	 * The titles of the found conversations that start with the base title.
@@ -309,33 +318,70 @@ class ConversationManagementHandler {
 				return;
 			}
 
-			$data = $conversation->getObject();
-			$metadata = $data['metadata'] ?? [];
-			if (is_array($metadata) === false) {
-				$metadata = [];
-			}
-
-			$metadata['contextUsage'] = $contextUsage;
-			$data['metadata'] = $metadata;
-			$this->objectService->saveObject(
-				object: $this->sanitizeForSave(data: $data),
-				options: new ObjectSaveOptions(
-					target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
-					uuid: $conversationId
-				)
-			);
+			$data = self::withContextUsage(data: $conversation->getObject(), contextUsage: $contextUsage);
+			$this->saveConversation(data: $data, conversationId: $conversationId);
 		} catch (Throwable $e) {
-			$this->logger->warning(
-				message: '[ConversationManagementHandler] Could not record the context usage',
-				context: [
-					'file' => __FILE__,
-					'line' => __LINE__,
-					'conversationId' => $conversationId,
-					'error' => $e->getMessage(),
-				]
-			);
-		}//end try
+			$this->logContextUsageFailure(conversationId: $conversationId, error: $e);
+		}
 	}//end recordContextUsage()
+
+	/**
+	 * Save a conversation payload under its uuid.
+	 *
+	 * @param array<string, mixed> $data           The conversation payload.
+	 * @param string               $conversationId The session uuid.
+	 *
+	 * @return void
+	 */
+	private function saveConversation(array $data, string $conversationId): void {
+		$this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $data),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: self::REGISTER_SLUG, schema: self::CONVERSATION_SCHEMA),
+				uuid: $conversationId
+			)
+		);
+	}//end saveConversation()
+
+	/**
+	 * The conversation data with the usage under `metadata.contextUsage`.
+	 *
+	 * @param array<string, mixed> $data         The conversation payload.
+	 * @param array<string, mixed> $contextUsage The usage.
+	 *
+	 * @return array<string, mixed> The payload with the usage set.
+	 */
+	private static function withContextUsage(array $data, array $contextUsage): array {
+		$metadata = ($data['metadata'] ?? []);
+		if (is_array($metadata) === false) {
+			$metadata = [];
+		}
+
+		$metadata['contextUsage'] = $contextUsage;
+		$data['metadata'] = $metadata;
+
+		return $data;
+	}//end withContextUsage()
+
+	/**
+	 * Log that the context usage could not be recorded.
+	 *
+	 * @param string    $conversationId The session uuid.
+	 * @param Throwable $error          What went wrong.
+	 *
+	 * @return void
+	 */
+	private function logContextUsageFailure(string $conversationId, Throwable $error): void {
+		$this->logger->warning(
+			message: '[ConversationManagementHandler] Could not record the context usage',
+			context: [
+				'file' => __FILE__,
+				'line' => __LINE__,
+				'conversationId' => $conversationId,
+				'error' => $error->getMessage(),
+			]
+		);
+	}//end logContextUsageFailure()
 
 	/**
 	 * Check whether a conversation needs summarisation and, if so, create one.

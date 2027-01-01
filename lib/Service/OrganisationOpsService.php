@@ -54,6 +54,8 @@ use RuntimeException;
  * ScheduleService/DeliveryService/ApprovalService in this app.
  *
  * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#1-tenantopsservice
+ *
+ * @psalm-api Reached through OrganisationOpsServiceInterface, so psalm sees no caller of its public methods.
  */
 class OrganisationOpsService implements OrganisationOpsServiceInterface {
 

@@ -51,6 +51,7 @@ use OCP\BackgroundJob\IJobList;
 use OCP\Lock\ILockingProvider;
 use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\Hermiq\Service\RedactionService;
+use OCA\Hermiq\Service\Schedule\OwnerRunRequest;
 use OCA\Hermiq\Service\ScheduleService;
 use OCA\Hermiq\Service\EffectiveModelPolicy;
 use OCA\OpenRegister\Db\AuditTrail;
@@ -898,6 +899,47 @@ class DelegationServiceTest extends TestCase {
 		$this->assertTrue($capturedContext['delegated'] ?? null, 'The audit entry must be flagged as a delegated run.');
 
 	}//end testSuccessfulDelegationAnchorsAuditToParentsTopLevelAnchor()
+
+	/**
+	 * The sub-agent starts a new conversation holding only the delegated task,
+	 * and the parent's tool loop gets back only its final text.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/sub-agent-delegation/spec.md
+	 */
+	public function testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText(): void {
+		$caller = $this->agent('agent-a', 'org-x', ['delegationAllowlist' => ['agent-b']]);
+		$target = $this->agent('agent-b', 'org-x');
+
+		$context = new DelegationContext();
+		$context->push(runId: 'run-a', agentId: 'agent-a', organisation: 'org-x', anchor: null);
+
+		$received        = null;
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$scheduleService->method('runAgentAsOwner')->willReturnCallback(
+			function (OwnerRunRequest $request) use (&$received): string {
+				$received = $request;
+				return 'the final answer';
+			}
+		);
+		$scheduleService->method('getLastRunId')->willReturn('run-sub-1');
+
+		$service = $this->service(
+			objectService: $this->objectService(['agent-a' => $caller, 'agent-b' => $target]),
+			delegationContext: $context,
+			scheduleService: $scheduleService,
+		);
+
+		$result = $service->delegate(callerAgentId: 'agent-a', targetAgentId: 'agent-b', task: 'summarise the file');
+
+		$this->assertSame('summarise the file', $received?->prompt, 'The sub-agent is handed the task alone.');
+		$this->assertNull($received?->continueSessionUuid, 'No parent session is continued: the sub-agent starts a new conversation.');
+		$this->assertSame('the final answer', $result['result'] ?? null);
+		$this->assertArrayNotHasKey('toolCalls', $result);
+		$this->assertArrayNotHasKey('reasoning', $result);
+
+	}//end testTheSubAgentGetsOnlyTheTaskAndTheParentOnlyItsFinalText()
 
 	/**
 	 * A target agent that cannot be resolved refuses with

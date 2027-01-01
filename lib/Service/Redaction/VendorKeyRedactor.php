@@ -110,7 +110,7 @@ final class VendorKeyRedactor {
 	) {
 		$this->prefixRegex = '~(?<![A-Za-z0-9_-])(' . implode('|', self::PREFIX_PATTERNS) . ')(?![A-Za-z0-9_-])~';
 		$this->prefixSubstrings = array_map(
-			fn (string $pattern): string => $this->extractLiteralPrefix(pattern: $pattern),
+			static fn (string $pattern): string => substr($pattern, 0, strcspn($pattern, '[(\\.?*+|{^$')),
 			self::PREFIX_PATTERNS
 		);
 	}//end __construct()
@@ -130,18 +130,31 @@ final class VendorKeyRedactor {
 			return $text;
 		}
 
-		return preg_replace_callback(
+		$redacted = preg_replace_callback(
 			$this->prefixRegex,
-			function (array $matches) use ($fileRead): string {
-				if ($fileRead === true) {
-					return $this->maskTokenNonReusable(token: $matches[1]);
-				}
-
-				return $this->masker->mask(token: $matches[1]);
-			},
+			fn (array $matches): string => $this->maskMatch(token: $matches[1], fileRead: $fileRead),
 			$text
 		);
+
+		// A regex that fails (backtrack limit) must not let the text through unredacted.
+		return $redacted ?? '[REDACTED: the text could not be scanned]';
 	}//end redact()
+
+	/**
+	 * Mask one matched credential: a non-reusable sentinel for file content, else the log mask.
+	 *
+	 * @param string $token    The prefix-matched credential.
+	 * @param bool   $fileRead Whether the text is file content returned to the agent.
+	 *
+	 * @return string The masked credential.
+	 */
+	private function maskMatch(string $token, bool $fileRead): string {
+		if ($fileRead === true) {
+			return $this->maskTokenNonReusable(token: $token);
+		}
+
+		return $this->masker->mask(token: $token);
+	}//end maskMatch()
 
 	/**
 	 * Redact a prefix-matched credential to a NON-REUSABLE sentinel.
@@ -182,23 +195,4 @@ final class VendorKeyRedactor {
 		return false;
 	}//end hasKnownPrefixSubstring()
 
-	/**
-	 * The literal leading part of a prefix pattern, up to its first regex
-	 * metacharacter.
-	 *
-	 * @param string $pattern One PREFIX_PATTERNS entry.
-	 *
-	 * @return string The literal prefix.
-	 */
-	private function extractLiteralPrefix(string $pattern): string {
-		$meta = '[(\\.?*+|{^$';
-		$length = strlen($pattern);
-		for ($i = 0; $i < $length; $i++) {
-			if (str_contains($meta, $pattern[$i]) === true) {
-				return substr($pattern, 0, $i);
-			}
-		}
-
-		return $pattern;
-	}//end extractLiteralPrefix()
 }//end class

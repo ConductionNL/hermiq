@@ -11,6 +11,7 @@ The system MUST let an organisation configure a `ModelPolicy`: an allowlist of
 At most one `ModelPolicy` MUST exist per organisation.
 
 #### Scenario: An org-subadmin restricts their organisation to local inference only
+@e2e exclude covered by EffectiveModelPolicyTest::testAPairIsAllowedOnlyWithinTheList and ::testAWriteReturnsTheStoredShape (phpunit): a policy listing only ollama with an empty model list allows any ollama model and no other provider, and a write for an organisation updates its own row rather than adding a second; the admin screen that sends the write is not driven
 - **GIVEN** an organisation with no existing `ModelPolicy`
 - **WHEN** an org-subadmin creates a `ModelPolicy` allowing only `{provider: "ollama", models: []}`
 - **THEN** the system MUST persist exactly one `ModelPolicy` for that organisation

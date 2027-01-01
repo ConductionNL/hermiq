@@ -81,6 +81,7 @@ class NextcloudTaskClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 * @spec openspec/specs/nextcloud-ai-provider/spec.md#requirement-hermiq-sends-its-llm-work-as-taskprocessing-tasks-as-the-acting-user
 	 */
 	public function testChatRunsTheChatTaskAsTheUser(): void {
 		$manager = $this->manager(['core:text2text:chat']);
@@ -154,6 +155,7 @@ class NextcloudTaskClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-2
+	 * @spec openspec/specs/nextcloud-ai-provider/spec.md#requirement-tool-calls-map-both-ways-onto-chatwithtools
 	 */
 	public function testToolsMapBothWays(): void {
 		$manager = $this->manager(['core:text2text:chatwithtools', 'core:text2text:chat']);
@@ -238,6 +240,7 @@ class NextcloudTaskClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-3-1
+	 * @spec openspec/specs/nextcloud-ai-provider/spec.md#requirement-a-missing-nextcloud-provider-gives-a-clear-admin-message
 	 */
 	public function testMissingProviderGivesTheAdminMessage(): void {
 		$manager = $this->manager([]);
@@ -277,6 +280,7 @@ class NextcloudTaskClientTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/archive/2026-11-20-use-nextcloud-ai-settings/tasks.md#task-2-1
+	 * @spec openspec/specs/nextcloud-ai-provider/spec.md#requirement-hermiq-sends-its-llm-work-as-taskprocessing-tasks-as-the-acting-user
 	 */
 	public function testAsyncProviderTimesOutAndCancels(): void {
 		$provider = $this->createMock(IProvider::class);

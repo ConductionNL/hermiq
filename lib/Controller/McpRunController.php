@@ -100,6 +100,8 @@ use Throwable;
  *
  * @SuppressWarnings(PHPMD.ExcessiveClassLength) carried in with this batch's feature work; splitting it is
  * follow-up work, not part of this merge.
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class McpRunController extends Controller {
 
@@ -687,7 +689,7 @@ class McpRunController extends Controller {
 				toolName: $functionInfo->name,
 				arguments: $shownArguments,
 				result: 'The tool call could not be completed.',
-				durationMs: (int)round((microtime(true) - $startedAt) * 1000),
+				durationMs: (int)round((microtime(true) - $startedAt) * 1000.0),
 				outcome: RunStepBusInterface::OUTCOME_ERROR
 			);
 
@@ -699,7 +701,7 @@ class McpRunController extends Controller {
 			toolName: $functionInfo->name,
 			arguments: $shownArguments,
 			result: $this->shownResult(policy: $policy, resultJson: $resultJson),
-			durationMs: (int)round((microtime(true) - $startedAt) * 1000)
+			durationMs: (int)round((microtime(true) - $startedAt) * 1000.0)
 		);
 
 		return $this->shapes->jsonRpcSuccess(id: $id, result: $this->shapes->toolResultFromInvoker(resultJson: $resultJson));

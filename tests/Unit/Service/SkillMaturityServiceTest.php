@@ -412,6 +412,31 @@ class SkillMaturityServiceTest extends TestCase {
 	}//end testL6AndL7EvidenceFolding()
 
 	/**
+	 * Learnings promoted but never consolidated fail L6 with a reason that names the
+	 * missing consolidation; a skill with no learnings keeps the old reason.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-learnings/spec.md#scenario-promotion-alone-does-not-grant-l6
+	 */
+	public function testL6ReasonNamesMissingConsolidation(): void {
+		$service = $this->service();
+
+		$promoted = $this->attestedSkill(
+			['l6' => ['learningsCount' => 4, 'lastPromotedAt' => '2026-07-02T00:00:00+00:00']]
+		);
+		$entry = $this->entry($service->computeScorecard(data: $promoted), 6);
+		$this->assertFalse($entry['passed']);
+		$this->assertSame(['learnings not consolidated'], $entry['reasons']);
+
+		$none = $this->attestedSkill(['l6' => ['learningsCount' => 0]]);
+		$entry = $this->entry($service->computeScorecard(data: $none), 6);
+		$this->assertFalse($entry['passed']);
+		$this->assertSame(['no learnings activity'], $entry['reasons']);
+
+	}//end testL6ReasonNamesMissingConsolidation()
+
+	/**
 	 * qualify() persists maturityLevel + refreshed l1–l3 evidence while carrying
 	 * `state`, the content plane, the l4 attestation and l5–l7 evidence forward
 	 * unchanged (never writes l5–l7, never touches state), and returns the payload.

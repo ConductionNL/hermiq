@@ -45,6 +45,8 @@ use RuntimeException;
  * Read and save the code sandbox backend.
  *
  * @spec openspec/specs/code-sandbox/spec.md#requirement-the-admin-chooses-where-code-runs-req-sandbox-004
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class CodeSandboxSettingsController extends Controller {
 

@@ -68,6 +68,8 @@ use Throwable;
  *   class-wide threshold without any single method being complex.
  *
  * @spec openspec/changes/archive/2026-07-13-compliance-control-packs/tasks.md#task-3-complianceservice-computed-evidence-mapping
+ *
+ * @psalm-api Reached through ComplianceServiceInterface, so psalm sees no caller of its public methods.
  */
 class ComplianceService implements ComplianceServiceInterface {
 
@@ -675,7 +677,7 @@ class ComplianceService implements ComplianceServiceInterface {
 			}
 		}
 
-		return (int)round(($satisfied / $total) * 100);
+		return (int)round(((float) ($satisfied / $total)) * 100.0);
 	}//end coveragePercent()
 
 	/**

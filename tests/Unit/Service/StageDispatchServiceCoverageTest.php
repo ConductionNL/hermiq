@@ -35,6 +35,7 @@ use RuntimeException;
  * A token the broker will not inject is a routing signal, never a fatal error.
  */
 #[CoversClass(\OCA\Hermiq\Service\StageDispatchService::class)]
+#[\PHPUnit\Framework\Attributes\UsesClass(\OCA\Hermiq\Service\Llm\BrokerHttpClient::class)]
 final class StageDispatchServiceCoverageTest extends TestCase {
 
 	/**

@@ -326,11 +326,30 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 	private function regenerate(string $learnerUid, RecommendationRegeneration $regeneration): array {
 		$existing = $regeneration->existing;
 		$now = $regeneration->now;
-		$registerSlug = $regeneration->registerSlug;
 		$organisation = $this->resolveOrganisation(uid: $learnerUid);
-		$signals = $this->signalReader->collect(learnerUid: $learnerUid, registerSlug: $registerSlug);
+		$signals = $this->signalReader->collect(learnerUid: $learnerUid, registerSlug: $regeneration->registerSlug);
+		$ranked = $this->rankSignals(signals: $signals, now: $now);
 
-		$ranked = $this->scoreCandidates(
+		$payload = $this->regeneratedPayload(
+			base: ['learnerId' => $learnerUid, 'tenantId' => $organisation, 'now' => $now, 'existing' => $existing],
+			signals: $signals,
+			ranked: $ranked,
+			explained: $this->explainedFor(ranked: $ranked, organisation: $organisation)
+		);
+
+		return $this->persist(payload: $payload, existingUuid: self::uuidOf(object: $existing));
+	}//end regenerate()
+
+	/**
+	 * Score the collected signals into ranked candidates.
+	 *
+	 * @param array<string, mixed> $signals The collected signals.
+	 * @param DateTimeImmutable    $now     The generation time (UTC).
+	 *
+	 * @return array<string, mixed> The scored candidates.
+	 */
+	private function rankSignals(array $signals, DateTimeImmutable $now): array {
+		return $this->scoreCandidates(
 			courses: $signals['courses'],
 			enrolments: $signals['enrolments'],
 			xapiStatements: $signals['xapiStatements'],
@@ -338,31 +357,40 @@ class CourseRecommendationEngine implements CourseRecommendationEngineInterface 
 			gapIds: $signals['gapIds'],
 			now: $now
 		);
+	}//end rankSignals()
 
-		$killSwitchEngaged = (
-			$organisation !== ''
-			&& $this->scheduleService->isOrganisationEngaged(organisation: $organisation) === true
-		);
-
-		[$recommendations, $explanationMode, $modelUsed] = $this->explain(
-			recommendations: $ranked['recommendations'],
-			organisation: $organisation,
-			killSwitchEngaged: $killSwitchEngaged
-		);
-
-		$payload = $this->regeneratedPayload(
-			base: ['learnerId' => $learnerUid, 'tenantId' => $organisation, 'now' => $now, 'existing' => $existing],
-			signals: $signals,
-			ranked: $ranked,
-			explained: ['recommendations' => $recommendations, 'mode' => $explanationMode, 'model' => $modelUsed]
-		);
-		$existingUuid = null;
-		if ($existing !== null) {
-			$existingUuid = (string)$existing->getUuid();
+	/**
+	 * The uuid of a stored object, or null when there is none.
+	 *
+	 * @param ObjectEntity|null $object The stored recommendation, if any.
+	 *
+	 * @return string|null
+	 */
+	private static function uuidOf(?ObjectEntity $object): ?string {
+		if ($object === null) {
+			return null;
 		}
 
-		return $this->persist(payload: $payload, existingUuid: $existingUuid);
-	}//end regenerate()
+		return (string)$object->getUuid();
+	}//end uuidOf()
+
+	/**
+	 * The ranked recommendations with their explanation, honouring the kill-switch.
+	 *
+	 * @param array<string, mixed> $ranked       The scored candidates.
+	 * @param string               $organisation The learner's organisation, '' when it has none.
+	 *
+	 * @return array<string, mixed> The recommendations, the explanation mode and the model used.
+	 */
+	private function explainedFor(array $ranked, string $organisation): array {
+		[$recommendations, $mode, $model] = $this->explain(
+			recommendations: $ranked['recommendations'],
+			organisation: $organisation,
+			killSwitchEngaged: ($organisation !== '' && $this->scheduleService->isOrganisationEngaged(organisation: $organisation) === true)
+		);
+
+		return ['recommendations' => $recommendations, 'mode' => $mode, 'model' => $model];
+	}//end explainedFor()
 
 	/**
 	 * The payload of a freshly generated recommendation set.

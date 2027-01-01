@@ -66,6 +66,8 @@ use Throwable;
  * follow-up work, not part of this merge.
  * @SuppressWarnings(PHPMD.TooManyMethods) carried in with this batch's feature work; splitting it is follow-
  * up work, not part of this merge.
+ *
+ * @psalm-api Reached through MemoryServiceInterface, so psalm sees no caller of its public methods.
  */
 class MemoryService implements MemoryServiceInterface {
 

@@ -50,6 +50,8 @@ use Throwable;
  * Publishes the outside tool surface and runs one governed call.
  *
  * @spec openspec/specs/agent-tool-governance/spec.md#requirement-both-gates-must-open-before-a-tool-runs
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class OutsideAgentController extends Controller {
 

@@ -70,6 +70,13 @@ class SetupControllerDemoDataTest extends TestCase {
 		);
 	}
 
+	/**
+	 * The status reports exactly the step ids the manifest declares.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-the-status-ids-match-the-manifest
+	 */
 	public function testStatusReportsEveryManifestStepId(): void {
 		$this->demoData->method('listChoices')->willReturn([]);
 
@@ -243,6 +250,33 @@ class SetupControllerDemoDataTest extends TestCase {
 		];
 	}
 
+	/**
+	 * A dataset stored through the config route loads when the action is called without a body.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-call-without-a-body-keeps-working
+	 */
+	public function testAStoredDatasetLoadsWhenNoBodyIsPosted(): void {
+		$this->config['demo_dataset'] = 'demo';
+		$this->demoData->method('listChoices')->willReturn($this->choices());
+		$this->demoData->expects($this->once())->method('install')
+			->willReturn(['objects' => 7, 'registers' => 1, 'schemas' => 2]);
+
+		$data = $this->controller()->runAction('load-demo-data')->getData();
+
+		$this->assertTrue($data['success']);
+		$this->assertStringContainsString('7', $data['message']);
+		$this->assertSame('installed', $this->written['demo_data_decided'] ?? null);
+	}
+
+	/**
+	 * The posted dataset is loaded and recorded as the pick after the load.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-the-operator-loads-a-dataset-from-its-card
+	 */
 	public function testTheCardPostsItsDatasetAndTheLoadRecordsTheChoice(): void {
 		// The card's Load button posts `{ dataset }` to the step's
 		// `loadAction`. Nothing was stored before: the card IS the choice.
@@ -257,6 +291,13 @@ class SetupControllerDemoDataTest extends TestCase {
 		$this->assertSame(['demo_dataset' => 'demo', 'demo_data_decided' => 'installed'], $this->written);
 	}
 
+	/**
+	 * An unknown posted dataset is refused and nothing is loaded.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-an-unknown-dataset-is-refused
+	 */
 	public function testAnUnknownPostedDatasetIsRefusedAndNothingLoads(): void {
 		$this->config['demo_dataset'] = 'demo';
 		$this->demoData->method('listChoices')->willReturn($this->choices());
@@ -269,6 +310,13 @@ class SetupControllerDemoDataTest extends TestCase {
 		$this->assertSame([], $this->written);
 	}
 
+	/**
+	 * A failed load answers success false and stores no pick or decision.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/first-time-setup/spec.md#scenario-a-failed-load-leaves-the-step-open
+	 */
 	public function testAFailedCardLoadStoresNothing(): void {
 		$this->demoData->method('listChoices')->willReturn($this->choices());
 		$this->demoData->method('install')->willThrowException(new RuntimeException('OpenRegister is not installed.'));

@@ -168,7 +168,16 @@ final class ToolInvocationRows {
 	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-the-richer-invocation-audit-shape-is-not-yet-available
 	 */
 	public function window(string $from, string $to): array {
-		return ['from' => $this->bound(value: $from), 'to' => $this->bound(value: $to)];
+		$window = ['from' => null, 'to' => null];
+		if ($from !== '') {
+			$window['from'] = $from;
+		}
+
+		if ($to !== '') {
+			$window['to'] = $to;
+		}
+
+		return $window;
 	}//end window()
 
 	/**
@@ -190,21 +199,4 @@ final class ToolInvocationRows {
 
 		return ($occurredAt >= ($window['from'] ?? '') && $occurredAt <= ($window['to'] ?? $occurredAt));
 	}//end inWindow()
-
-	/**
-	 * A window bound from a request parameter: null when it is empty.
-	 *
-	 * @param string $value The parameter.
-	 *
-	 * @return string|null The bound.
-	 *
-	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-the-richer-invocation-audit-shape-is-not-yet-available
-	 */
-	private function bound(string $value): ?string {
-		if ($value === '') {
-			return null;
-		}
-
-		return $value;
-	}//end bound()
 }//end class

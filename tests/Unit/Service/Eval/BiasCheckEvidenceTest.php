@@ -160,6 +160,8 @@ class BiasCheckEvidenceTest extends TestCase {
 	/**
 	 * The factsheet reads the latest completed bias run: "95% on 2026-09-01".
 	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-a-compliance-officer-reads-the-factsheet
+	 *
 	 * @return void
 	 */
 	public function testTheLatestCompletedBiasRunIsTheFactsheetLine(): void {

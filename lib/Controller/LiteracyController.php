@@ -43,6 +43,8 @@ use RuntimeException;
  * Lessons, answers, report and requirement.
  *
  * @spec openspec/specs/compliance-control-packs/spec.md#requirement-people-can-follow-short-lessons-on-working-with-ai-req-ailit-001
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class LiteracyController extends Controller {
 
