@@ -429,6 +429,7 @@ describe('sending', () => {
 		return w
 	}
 
+	// @spec openspec/specs/agent-engine-port/spec.md#scenario-the-answer-grows-while-it-is-written
 	it('streams a turn, showing tokens and tool calls as they come', async () => {
 		const w = await ready()
 		const seen = []

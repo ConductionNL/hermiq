@@ -84,6 +84,7 @@ An authorized user MUST be able to view, per organisation, each framework's cove
 - **AND** MUST list every non-`satisfied` control with its explanation and source link
 - **AND** a user without the `compliance.view-dashboard` action MUST be refused access to the
   dashboard endpoint
+- @e2e exclude covered by ComplianceServiceTest::testDashboardAggregatesCoverageAndGaps (phpunit; each framework's coverage percentage, and every non-satisfied control listed with its explanation and source link) and ComplianceControllerTest::testDashboardRefusesUnauthorizedWith403 (phpunit; a caller without the compliance.view-dashboard action is refused)
 
 controller auth-guard test; Playwright coverage of the rendered dashboard deferred to a follow-up.
 

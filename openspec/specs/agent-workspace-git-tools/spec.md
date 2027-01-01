@@ -64,6 +64,7 @@ introduce a second tool-execution path or side channel for workspace access.
 - AND the forge host MUST be resolved server-side from configuration, never from the argument
 
 #### Scenario: Workspace tools dispatch through the single governed path
+@e2e exclude agent tool dispatch inside the run, no screen; covered by tests/Unit/Service/Workspace/WorkspaceToolsGovernedDispatchTest.php::testAWorkspaceToolMeetsTheSameGatesAsAnyOtherTool (a workspace write tool is refused under the organisation's deny, held for approval under confirm, and dispatched to the facade only when neither gate applies) (phpunit). Redaction of the result is not asserted there
 - GIVEN a workspace tool invocation arriving over the governed MCP endpoint
 - WHEN the invocation is dispatched
 - THEN it MUST pass through the same invoker used by every other governed tool
@@ -530,6 +531,7 @@ outside this capability's execution model.
 - AND any requirement it cannot satisfy for want of the Hermiq endpoint MUST be treated as a defect in this specification
 
 #### Scenario: The iteration cap is not raised
+@e2e exclude two constants and a runner default, nothing renders them; covered by tests/Unit/Service/Workspace/WorkspaceLoopLimitsTest.php (phpunit): the tool-call cap stays 10 a turn by default and 100 at most (a request for 1000 is clamped to 100), and the llm-runner's per-turn wall clock stays 120000 ms in runner.js and pool.js. Not asserted: that no requirement depends on raising them, which is a review rule for the spec
 - GIVEN this capability as delivered
 - WHEN the governed tool loop's iteration cap and the per-turn wall clock are inspected
 - THEN they MUST be unchanged
