@@ -299,6 +299,6 @@ test.describe('observability-export-traces: the admin section', () => {
 		const root = await appRoot(page)
 		await page.goto(`${root}/runs`, { waitUntil: 'domcontentloaded' })
 		await dismissTour(page)
-		await expect(page.locator('.hermiq-runs')).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('cn-index-page')).toBeVisible({ timeout: 20_000 })
 	})
 })
