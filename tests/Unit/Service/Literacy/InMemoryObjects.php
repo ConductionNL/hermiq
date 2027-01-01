@@ -92,7 +92,7 @@ final class InMemoryObjects extends ObjectService {
 			$match = true;
 			foreach ($filters as $key => $value) {
 				$actual = ($data[$key] ?? null);
-				if ($key === '@self.organisation' || $key === 'organisation') {
+				if ($key === '@self.organisation' || $key === 'organisation' || $key === '_organisation') {
 					$actual = $entity->getOrganisation();
 				}
 

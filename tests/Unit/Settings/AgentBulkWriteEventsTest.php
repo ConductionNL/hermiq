@@ -24,11 +24,10 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @coversNothing Guards a declarative register file, not a PHP class.
- */
+#[CoversNothing]
 class AgentBulkWriteEventsTest extends TestCase {
 
 	/**

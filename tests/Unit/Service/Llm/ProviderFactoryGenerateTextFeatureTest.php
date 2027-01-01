@@ -38,26 +38,25 @@ use OCP\App\IAppManager;
 use OCP\IAppConfig;
 use OCP\IUserSession;
 use OCP\TaskProcessing\IManager;
+use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Throwable;
 
-/**
- * @covers \OCA\Hermiq\Service\Llm\ProviderFactory::generateText
- *
- * @uses \OCA\Hermiq\Service\AiFeature\FeatureProviderResolver
- * @uses \OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry
- * @uses \OCA\Hermiq\Service\AiFeature\RedactionOutcomeReader
- * @uses \OCA\Hermiq\Service\AiFeature\RedactionRequiredException
- * @uses \OCA\Hermiq\Service\Llm\ChatDriver
- * @uses \OCA\Hermiq\Service\Llm\ProviderFactory
- * @uses \OCA\Hermiq\Support\FleetAppId
- * @uses \OCA\Hermiq\Service\AiFeature\FeatureRunCheck
- * @uses \OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore
- * @uses \OCA\Hermiq\Service\Llm\ChatDriverRequest
- * @uses \OCA\Hermiq\Service\Llm\ChatDriverGates
- * @uses \OCA\Hermiq\Service\Llm\ReasoningOllamaChat
- */
+#[CoversMethod(\OCA\Hermiq\Service\Llm\ProviderFactory::class, 'generateText')]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\FeatureProviderResolver::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\RedactionOutcomeReader::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\RedactionRequiredException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriver::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ProviderFactory::class)]
+#[UsesClass(\OCA\Hermiq\Support\FleetAppId::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\FeatureRunCheck::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ChatDriverGates::class)]
+#[UsesClass(\OCA\Hermiq\Service\Llm\ReasoningOllamaChat::class)]
 class ProviderFactoryGenerateTextFeatureTest extends TestCase {
 
 	/**

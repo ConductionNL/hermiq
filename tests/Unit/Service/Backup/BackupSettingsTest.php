@@ -26,14 +26,15 @@ use InvalidArgumentException;
 use OCA\Hermiq\Service\Backup\BackupSettings;
 use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The backup settings: defaults, validation and storage.
- *
- * @covers \OCA\Hermiq\Service\Backup\BackupSettings
- * @covers \OCA\Hermiq\Service\Backup\BackupSettingsStore
  */
+#[CoversClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
+#[CoversClass(\OCA\Hermiq\Service\Backup\BackupSettingsStore::class)]
 final class BackupSettingsTest extends TestCase {
 
 	/**
@@ -84,13 +85,12 @@ final class BackupSettingsTest extends TestCase {
 	}//end refusals()
 
 	/**
-	 * @dataProvider refusals
-	 *
 	 * @param array<string, mixed> $values  The posted values.
 	 * @param string               $message Part of the refusal.
 	 *
 	 * @return void
 	 */
+	#[DataProvider('refusals')]
 	public function testValuesOutOfRangeAreRefused(array $values, string $message): void {
 		$this->expectException(InvalidArgumentException::class);
 		$this->expectExceptionMessage($message);

@@ -53,7 +53,7 @@ class TalkReactionDeciderTest extends TestCase {
 	private function decider(bool $completed, ?ObjectEntity $reloaded): TalkReactionDecider {
 		$this->calls = [];
 
-		$completion = $this->createMock(originalClassName: MirrorTaskCompletion::class);
+		$completion = $this->createMock(type: MirrorTaskCompletion::class);
 		$completion->method('complete')->willReturnCallback(
 			function (ObjectEntity $approval, string $outcome, string $deciderUid, ?string $comment) use ($completed): bool {
 				$this->calls[] = 'task ' . $outcome . ' ' . $deciderUid . ' ' . (string)$comment;
@@ -61,7 +61,7 @@ class TalkReactionDeciderTest extends TestCase {
 			}
 		);
 
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
 		$approvals->method('loadApproval')->willReturnCallback(
 			function (string $uuid) use ($reloaded): ?ObjectEntity {
 				$this->calls[] = 'load ' . $uuid;

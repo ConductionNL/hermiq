@@ -44,6 +44,8 @@ use OCP\IURLGenerator;
  * The public chat page.
  *
  * @spec openspec/specs/public-chat-channel/spec.md#requirement-a-visitor-chats-without-signing-in-and-gets-answers-only-from-public-content-req-pubchat-002
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class PublicChatPageController extends Controller {
 

@@ -38,6 +38,8 @@ use RuntimeException;
  * Marks and unmarks an app's assistant.
  *
  * @spec openspec/specs/agent-management-ui/spec.md#requirement-an-organisation-admin-picks-the-agent-that-answers-in-an-app-req-appag-002
+ *
+ * @psalm-api Reached through AppAssistantServiceInterface, so psalm sees no caller of its public methods.
  */
 class AppAssistantService implements AppAssistantServiceInterface
 {

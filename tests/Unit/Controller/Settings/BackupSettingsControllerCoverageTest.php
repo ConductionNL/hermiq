@@ -23,16 +23,17 @@ use OCA\Hermiq\Service\Backup\BackupSettingsStore;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 /**
  * Failure path of saving the backup settings.
- *
- * @covers \OCA\Hermiq\Controller\Settings\BackupSettingsController
- * @uses   \OCA\Hermiq\Service\Backup\BackupSettings
  */
+#[CoversClass(\OCA\Hermiq\Controller\Settings\BackupSettingsController::class)]
+#[UsesClass(\OCA\Hermiq\Service\Backup\BackupSettings::class)]
 class BackupSettingsControllerCoverageTest extends TestCase {
 
 	public function testAFailingSaveIsALogged500(): void {

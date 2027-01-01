@@ -29,18 +29,18 @@ use OCA\Hermiq\Service\NcNative\AgentArtefactMarker;
 use OCA\Hermiq\Service\NcNative\NotesWriteService;
 use OCA\Hermiq\Service\NcNative\TaskLists;
 use OCP\Calendar\IManager as ICalendarManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\NcNative\TaskLists
- * @covers \OCA\Hermiq\Service\NcNative\NotesWriteService
- *
- * @runTestsInSeparateProcesses
- * @preserveGlobalState disabled
- */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\TaskLists::class)]
+#[CoversClass(\OCA\Hermiq\Service\NcNative\NotesWriteService::class)]
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
 class ServerOnlyBackendResolutionTest extends TestCase {
 
 	/**

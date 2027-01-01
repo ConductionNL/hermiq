@@ -18,15 +18,16 @@ use OCA\Hermiq\Service\CustomTool\CustomToolDefinition;
 use OCA\Hermiq\Service\CustomTool\CustomToolService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\CustomTool\CustomToolService
- * @uses   \OCA\Hermiq\Mcp\CustomToolDescriptors
- * @uses   \OCA\Hermiq\Service\CustomTool\CustomToolDefinition
- */
+#[CoversClass(\OCA\Hermiq\Service\CustomTool\CustomToolService::class)]
+#[UsesClass(\OCA\Hermiq\Mcp\CustomToolDescriptors::class)]
+#[UsesClass(\OCA\Hermiq\Service\CustomTool\CustomToolDefinition::class)]
+#[UsesClass(\OCA\Hermiq\Service\CustomTool\CustomToolTarget::class)]
 final class CustomToolServiceCoverageTest extends TestCase {
 
 	/**

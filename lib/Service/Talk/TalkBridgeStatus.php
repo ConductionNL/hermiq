@@ -178,32 +178,42 @@ class TalkBridgeStatus implements TalkBridgeStatusInterface {
 	 * @spec openspec/specs/talk-chat-bridge/spec.md#requirement-administrators-can-see-the-bridges-configuration
 	 */
 	private function describeRooms(): array {
-		$rows = [];
-
 		try {
-			$manager = $this->container->get(self::TALK_MANAGER);
-
-			foreach ($this->agentBinding->roomAgentMap() as $token => $agentId) {
-				$rows[] = [
-					'token' => $token,
-					'name' => $this->roomName(manager: $manager, token: $token),
-					'agentId' => $agentId,
-					'agentName' => $this->agentName(agentId: $agentId),
-					'botEnabled' => $this->isBotEnabledIn(token: $token),
-					// False when the agent is missing or has not opted in —
-					// i.e. the room is configured but nothing will answer.
-					'agentActive' => ($this->agentBinding->agentForRoom(roomToken: $token) !== null),
-				];
-			}
+			return $this->roomRows(manager: $this->container->get(self::TALK_MANAGER));
 		} catch (Throwable $e) {
 			$this->logger->debug(
 				message: '[TalkBridgeStatus] Could not enumerate the bot\'s conversations',
 				context: ['file' => __FILE__, 'line' => __LINE__, 'error' => $e->getMessage()]
 			);
-		}//end try
+		}
+
+		return [];
+	}//end describeRooms()
+
+	/**
+	 * One status row per conversation the bot answers in.
+	 *
+	 * @param object $manager Talk's room manager.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function roomRows(object $manager): array {
+		$rows = [];
+		foreach ($this->agentBinding->roomAgentMap() as $token => $agentId) {
+			$rows[] = [
+				'token' => $token,
+				'name' => $this->roomName(manager: $manager, token: $token),
+				'agentId' => $agentId,
+				'agentName' => $this->agentName(agentId: $agentId),
+				'botEnabled' => $this->isBotEnabledIn(token: $token),
+				// False when the agent is missing or has not opted in —
+				// i.e. the room is configured but nothing will answer.
+				'agentActive' => ($this->agentBinding->agentForRoom(roomToken: $token) !== null),
+			];
+		}
 
 		return $rows;
-	}//end describeRooms()
+	}//end roomRows()
 
 	/**
 	 * Whether Hermiq's bot is enabled in a given conversation.

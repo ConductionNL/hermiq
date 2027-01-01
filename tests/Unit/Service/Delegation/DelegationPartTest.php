@@ -24,11 +24,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Delegation;
 
 use OCA\Hermiq\Service\Delegation\DelegationPart;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Delegation\DelegationPart
- */
+#[CoversClass(\OCA\Hermiq\Service\Delegation\DelegationPart::class)]
 final class DelegationPartTest extends TestCase {
 
 	/**
@@ -66,9 +66,8 @@ final class DelegationPartTest extends TestCase {
 	 * @param string $task   The task read.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider malformedParts
 	 */
+	#[DataProvider('malformedParts')]
 	public function testAMalformedPartIsIncomplete(mixed $raw, string $agent, string $task): void {
 		$part = new DelegationPart(part: $raw);
 

@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\CatalogFetch;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The catalogue fetch state.
- *
- * @covers \OCA\Hermiq\Service\CatalogFetch
  */
+#[CoversClass(\OCA\Hermiq\Service\CatalogFetch::class)]
 final class CatalogFetchTest extends TestCase {
 
 	/**

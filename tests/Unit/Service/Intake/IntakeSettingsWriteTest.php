@@ -23,13 +23,13 @@ namespace OCA\Hermiq\Tests\Unit\Service\Intake;
 use InvalidArgumentException;
 use OCA\Hermiq\Service\Intake\IntakeSettings;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Tests for storing the abstention threshold and reporting the settings.
- *
- * @covers \OCA\Hermiq\Service\Intake\IntakeSettings
  */
+#[CoversClass(\OCA\Hermiq\Service\Intake\IntakeSettings::class)]
 class IntakeSettingsWriteTest extends TestCase {
 
 	/**

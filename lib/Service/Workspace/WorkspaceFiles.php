@@ -96,34 +96,45 @@ class WorkspaceFiles {
 			return ['files' => [], 'truncated' => false];
 		}
 
-		$realRoot = (string)realpath($root);
-		$notMetadata = static fn (SplFileInfo $file): bool => $file->getPathname() !== $realRoot . '/.git';
-		$iterator = new RecursiveIteratorIterator(
-			new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($realRoot, FilesystemIterator::SKIP_DOTS), $notMetadata)
-		);
-
 		$files = [];
 		$truncated = false;
-		foreach ($iterator as $file) {
-			if ($file->isFile() === false || $file->isLink() === true) {
-				continue;
-			}
-
+		foreach ($this->records(realRoot: (string)realpath($root)) as $record) {
 			if (count($files) >= self::MAX_LISTED) {
 				$truncated = true;
 				break;
 			}
 
-			$files[] = [
-				'path' => substr((string)$file->getPathname(), strlen($realRoot) + 1),
-				'size' => (int)$file->getSize(),
-				'modified' => (int)$file->getMTime(),
-			];
+			$files[] = $record;
 		}
 
 		usort($files, static fn (array $left, array $right): int => strcmp($left['path'], $right['path']));
 		return ['files' => $files, 'truncated' => $truncated];
 	}//end list()
+
+	/**
+	 * Every regular, non-link file below the root outside `.git`, as a listing record.
+	 *
+	 * @param string $realRoot The resolved workspace root.
+	 *
+	 * @return \Generator<int, array{path: string, size: int, modified: int}> The records.
+	 *
+	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
+	 */
+	private function records(string $realRoot): \Generator {
+		$notMetadata = static fn (SplFileInfo $file): bool => $file->getPathname() !== $realRoot . '/.git';
+		$iterator = new RecursiveIteratorIterator(
+			new RecursiveCallbackFilterIterator(new RecursiveDirectoryIterator($realRoot, FilesystemIterator::SKIP_DOTS), $notMetadata)
+		);
+		foreach ($iterator as $file) {
+			if ($file->isFile() === true && $file->isLink() === false) {
+				yield [
+					'path' => substr((string)$file->getPathname(), strlen($realRoot) + 1),
+					'size' => (int)$file->getSize(),
+					'modified' => (int)$file->getMTime(),
+				];
+			}
+		}
+	}//end records()
 
 	/**
 	 * The absolute path of one workspace file, confined to the workspace.
@@ -168,7 +179,19 @@ class WorkspaceFiles {
 			throw new WorkspaceException(errorCode: WorkspaceException::INVALID_ARGUMENT, message: 'That file could not be read from the workspace.');
 		}
 
-		$folder = $this->folderFor(userId: $userId);
+		$home = $this->rootFolder->getUserFolder($userId);
+		$folder = null;
+		if ($home->nodeExists(self::FOLDER) === true) {
+			$existing = $home->get(self::FOLDER);
+			if ($existing instanceof Folder) {
+				$folder = $existing;
+			}
+		}
+
+		if ($folder === null) {
+			$folder = $home->newFolder(self::FOLDER);
+		}
+
 		$name = $folder->getNonExistingName(basename($absolute));
 		$file = $folder->newFile($name, $bytes);
 
@@ -198,25 +221,4 @@ class WorkspaceFiles {
 			return null;
 		}
 	}//end rootOrNull()
-
-	/**
-	 * The "Hermiq" folder in the person's Files, created when missing.
-	 *
-	 * @param string $userId The person.
-	 *
-	 * @return Folder The folder.
-	 *
-	 * @spec openspec/specs/agent-workspace/spec.md#requirement-the-user-sees-the-workspace-and-can-keep-a-file-req-wksp-003
-	 */
-	private function folderFor(string $userId): Folder {
-		$home = $this->rootFolder->getUserFolder($userId);
-		if ($home->nodeExists(self::FOLDER) === true) {
-			$existing = $home->get(self::FOLDER);
-			if ($existing instanceof Folder) {
-				return $existing;
-			}
-		}
-
-		return $home->newFolder(self::FOLDER);
-	}//end folderFor()
 }//end class

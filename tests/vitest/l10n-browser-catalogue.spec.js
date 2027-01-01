@@ -16,6 +16,9 @@ import { describe, expect, it } from 'vitest'
 
 const require = createRequire(import.meta.url)
 const {
+	libraryEntries,
+} = require('@conduction/nextcloud-vue/scripts/library-l10n-entries.js')
+const {
 	browserEntries,
 	catalogueEntries,
 	isEnglishVariant,
@@ -104,7 +107,12 @@ describe('committed catalogues', () => {
 				([key, value]) => key !== value,
 			),
 		)
-		expect(served).toEqual(expected)
+		// The library's strings ride in the same file; the app wins on a shared key.
+		const library = libraryEntries('en')
+		for (const key of Object.keys(json.translations)) {
+			delete library[key]
+		}
+		expect(served).toEqual({ ...library, ...expected })
 		expect(Object.keys(json.translations).length).toBeGreaterThan(
 			Object.keys(served).length,
 		)

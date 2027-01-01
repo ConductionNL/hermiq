@@ -77,22 +77,34 @@ final class SourceLedger {
 			return $known;
 		}
 
-		$named = trim($title);
-		if ($named === '') {
-			$named = $url;
-		}
-
 		$number = (count($this->sources) + 1);
 		$this->sources[] = [
 			'number'    => $number,
 			'url'       => $url,
-			'title'     => $named,
+			'title'     => $this->titleOf(title: $title, url: $url),
 			'fetchedAt' => $fetchedAt->format(DateTimeInterface::ATOM),
 			'text'      => $text,
 		];
 
 		return $number;
 	}//end record()
+
+	/**
+	 * The source's title, its url when no title was given.
+	 *
+	 * @param string $title The page title.
+	 * @param string $url   The page url.
+	 *
+	 * @return string The title.
+	 */
+	private function titleOf(string $title, string $url): string {
+		$named = trim($title);
+		if ($named === '') {
+			return $url;
+		}
+
+		return $named;
+	}//end titleOf()
 
 	/**
 	 * One source by its number.

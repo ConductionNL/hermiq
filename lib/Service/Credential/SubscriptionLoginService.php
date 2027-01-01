@@ -108,14 +108,27 @@ class SubscriptionLoginService {
 	/**
 	 * OpenRegister's mint value objects, named by class-string like the broker.
 	 *
+	 * The Kernel contract names come first, as the broker's `mintCredential()` type-hints them; the
+	 * names under `Service\Credential` are the fallback for an OpenRegister from before the move.
+	 *
 	 * @var string
 	 */
-	private const MINT_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMint';
+	private const MINT_CLASS = 'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\CredentialMint';
 
 	/**
 	 * @var string
 	 */
-	private const MINT_OPTIONS_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMintOptions';
+	private const MINT_OPTIONS_CLASS = 'OCA\\OpenRegister\\Kernel\\Contracts\\Value\\CredentialMintOptions';
+
+	/**
+	 * @var string
+	 */
+	private const LEGACY_MINT_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMint';
+
+	/**
+	 * @var string
+	 */
+	private const LEGACY_MINT_OPTIONS_CLASS = 'OCA\\OpenRegister\\Service\\Credential\\CredentialMintOptions';
 
 	/**
 	 * The AppAPI timeout of a call that waits on the CLI: the sign-in URL, or the
@@ -198,29 +211,11 @@ class SubscriptionLoginService {
 	 * @spec openspec/changes/models-provider-connections
 	 */
 	public function start(string $uid, string $provider): array {
-		if (isset(self::PROVIDERS[$provider]) === false) {
-			throw new SubscriptionLoginException('This subscription cannot be signed in to.', 400);
-		}
+		$this->assertStartable(provider: $provider);
+		$runToken = $this->mintLoginToken(uid: $uid, provider: $provider);
 
-		if ($this->runnerAvailable() === false) {
-			throw new SubscriptionLoginException('Subscription sign-in needs the Hermiq LLM runner app.', 503);
-		}
-
-		$request = new RunTokenRequest(
-			runId: 'sign-in:' . $this->secureRandom->generate(16, ISecureRandom::CHAR_ALPHANUMERIC),
-			agentId: ''
-		);
-		$request->userId = $uid;
-		$request->ttlSeconds = self::LOGIN_TTL_SECONDS;
-		$request->egressHosts = self::PROVIDERS[$provider]['hosts'];
-		$runToken = $this->runTokenService->mintFor(request: $request);
-
-		$answer = $this->runnerJson(
-			uid: $uid,
-			route: '/login',
-			method: 'POST',
-			params: ['provider' => $provider, 'runToken' => $runToken]
-		);
+		$params = ['provider' => $provider, 'runToken' => $runToken];
+		$answer = $this->runnerJson(uid: $uid, route: '/login', method: 'POST', params: $params);
 		$loginId = (string)($answer['loginId'] ?? '');
 		$url = (string)($answer['url'] ?? '');
 		if (preg_match('/^[0-9a-f-]{36}$/', $loginId) !== 1 || str_starts_with($url, 'https://') === false) {
@@ -228,11 +223,7 @@ class SubscriptionLoginService {
 			throw new SubscriptionLoginException('The sign-in could not be started. Try again.', 502);
 		}
 
-		$this->cache()->set(
-			$this->cacheKey(uid: $uid, loginId: $loginId),
-			['provider' => $provider, 'runToken' => $runToken],
-			self::LOGIN_TTL_SECONDS
-		);
+		$this->cache()->set($this->cacheKey(uid: $uid, loginId: $loginId), ['provider' => $provider, 'runToken' => $runToken], self::LOGIN_TTL_SECONDS);
 
 		return [
 			'loginId' => $loginId,
@@ -241,6 +232,45 @@ class SubscriptionLoginService {
 			'userCode' => (string)($answer['userCode'] ?? ''),
 		];
 	}//end start()
+
+	/**
+	 * Refuse a provider that cannot be signed in to, and a missing runner.
+	 *
+	 * @param string $provider The provider id.
+	 *
+	 * @return void
+	 *
+	 * @throws SubscriptionLoginException Unknown provider (400) or no runner (503).
+	 */
+	private function assertStartable(string $provider): void {
+		if (isset(self::PROVIDERS[$provider]) === false) {
+			throw new SubscriptionLoginException('This subscription cannot be signed in to.', 400);
+		}
+
+		if ($this->runnerAvailable() === false) {
+			throw new SubscriptionLoginException('Subscription sign-in needs the Hermiq LLM runner app.', 503);
+		}
+	}//end assertStartable()
+
+	/**
+	 * Mint the short-lived run token the sign-in runs under, limited to the provider's hosts.
+	 *
+	 * @param string $uid      The session user.
+	 * @param string $provider The provider id.
+	 *
+	 * @return string The run token.
+	 */
+	private function mintLoginToken(string $uid, string $provider): string {
+		$request = new RunTokenRequest(
+			runId: 'sign-in:' . $this->secureRandom->generate(16, ISecureRandom::CHAR_ALPHANUMERIC),
+			agentId: ''
+		);
+		$request->userId = $uid;
+		$request->ttlSeconds = self::LOGIN_TTL_SECONDS;
+		$request->egressHosts = self::PROVIDERS[$provider]['hosts'];
+
+		return $this->runTokenService->mintFor(request: $request);
+	}//end mintLoginToken()
 
 	/**
 	 * Finish a sign-in: the token goes to the broker as the user's personal credential.
@@ -298,22 +328,16 @@ class SubscriptionLoginService {
 	 * @return string The credential id.
 	 *
 	 * @throws SubscriptionLoginException When the broker is not there or refused (503).
+	 * @SuppressWarnings(PHPMD.StaticAccess) BrokerHttpClient::brokerFrom() is the one typed lookup
+	 *                                        of the OpenRegister broker, a class Hermiq cannot import.
 	 */
 	private function storeInBroker(string $uid, array $provider, #[SensitiveParameter] string $token): string {
-		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false
-			|| class_exists(self::MINT_CLASS) === false
-			|| class_exists(self::MINT_OPTIONS_CLASS) === false
-		) {
-			throw new SubscriptionLoginException(
-				'The sign-in worked, but OpenRegister\'s credential broker is not available to store it.',
-				503
-			);
-		}
+		$this->assertBrokerPresent();
 
-		$mintClass = self::MINT_CLASS;
-		$optionsClass = self::MINT_OPTIONS_CLASS;
+		$mintClass = $this->resolveMintClass(kernelName: self::MINT_CLASS, legacyName: self::LEGACY_MINT_CLASS);
+		$optionsClass = $this->resolveMintClass(kernelName: self::MINT_OPTIONS_CLASS, legacyName: self::LEGACY_MINT_OPTIONS_CLASS);
 		try {
-			$broker = $this->container->get(BrokerHttpClient::BROKER_CLASS);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->container);
 			$saved = $broker->mintCredential(
 				new $mintClass($provider['label'], $provider['credentialProvider'], $uid),
 				new $optionsClass([BrokerHttpClient::APP_ID], $token, 'personal')
@@ -333,15 +357,47 @@ class SubscriptionLoginService {
 	}//end storeInBroker()
 
 	/**
+	 * The mint class the installed OpenRegister has: the Kernel name, else the legacy one.
+	 *
+	 * @param string $kernelName The class-string under the Kernel contracts.
+	 * @param string $legacyName The class-string under Service\Credential.
+	 *
+	 * @return string|null The class that exists, or null when OpenRegister has neither.
+	 */
+	private function resolveMintClass(string $kernelName, string $legacyName): ?string {
+		return match (true) {
+			class_exists($kernelName) => $kernelName,
+			class_exists($legacyName) => $legacyName,
+			default => null,
+		};
+	}//end resolveMintClass()
+
+	/**
+	 * Refuse to store a token when OpenRegister's credential broker classes are absent.
+	 *
+	 * @return void
+	 *
+	 * @throws SubscriptionLoginException When the broker is not there (503).
+	 */
+	private function assertBrokerPresent(): void {
+		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false
+			|| $this->resolveMintClass(kernelName: self::MINT_CLASS, legacyName: self::LEGACY_MINT_CLASS) === null
+			|| $this->resolveMintClass(kernelName: self::MINT_OPTIONS_CLASS, legacyName: self::LEGACY_MINT_OPTIONS_CLASS) === null
+		) {
+			throw new SubscriptionLoginException(
+				'The sign-in worked, but OpenRegister\'s credential broker is not available to store it.',
+				503
+			);
+		}
+	}//end assertBrokerPresent()
+
+	/**
 	 * Whether AppAPI and an enabled runner ExApp are there.
 	 *
 	 * @return bool True when the runner can be asked.
 	 */
 	private function runnerAvailable(): bool {
-		if ($this->appManager === null
-			|| $this->appManager->isInstalled(self::APP_API_ID) === false
-			|| class_exists(self::APP_API_PUBLIC_FUNCTIONS) === false
-		) {
+		if ($this->appApiMissing() === true) {
 			return false;
 		}
 
@@ -353,6 +409,17 @@ class SubscriptionLoginService {
 
 		return is_array($exApp) === true && (bool)($exApp['enabled'] ?? false) === true;
 	}//end runnerAvailable()
+
+	/**
+	 * Whether the app API is not installed or its public functions class is absent.
+	 *
+	 * @return bool
+	 */
+	private function appApiMissing(): bool {
+		return $this->appManager === null
+			|| $this->appManager->isInstalled(self::APP_API_ID) === false
+			|| class_exists(self::APP_API_PUBLIC_FUNCTIONS) === false;
+	}//end appApiMissing()
 
 	/**
 	 * Ask the runner and decode its JSON answer.
@@ -387,6 +454,23 @@ class SubscriptionLoginService {
 			$answer = [];
 		}
 
+		$this->assertStepAccepted(status: $status, route: $route, answer: $answer);
+
+		return $answer;
+	}//end runnerJson()
+
+	/**
+	 * Map a runner status to the sign-in error it means; a 2xx passes.
+	 *
+	 * @param integer              $status The HTTP status.
+	 * @param string               $route  The runner route.
+	 * @param array<string, mixed> $answer The decoded body.
+	 *
+	 * @return void
+	 *
+	 * @throws SubscriptionLoginException 404 expired, 400 code required, 502 any other refusal.
+	 */
+	private function assertStepAccepted(int $status, string $route, array $answer): void {
 		if ($status === 404 && str_contains($route, '/code') === true) {
 			throw new SubscriptionLoginException('This sign-in has expired. Start it again.', 404);
 		}
@@ -402,9 +486,7 @@ class SubscriptionLoginService {
 			);
 			throw new SubscriptionLoginException('The sign-in did not complete. Start it again.', 502);
 		}
-
-		return $answer;
-	}//end runnerJson()
+	}//end assertStepAccepted()
 
 	/**
 	 * The cache key of one user's open sign-in.

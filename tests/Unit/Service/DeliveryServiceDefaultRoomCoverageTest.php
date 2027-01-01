@@ -35,6 +35,7 @@ use OCP\IUserManager;
 use OCP\Mail\IMailer;
 use OCP\Notification\IManager as INotificationManager;
 use OCP\Talk\IBroker;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
@@ -42,9 +43,7 @@ use ReflectionMethod;
 use RuntimeException;
 use stdClass;
 
-/**
- * @covers \OCA\Hermiq\Service\DeliveryService
- */
+#[CoversClass(\OCA\Hermiq\Service\DeliveryService::class)]
 class DeliveryServiceDefaultRoomCoverageTest extends TestCase {
 
 	/**

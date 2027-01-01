@@ -27,19 +27,21 @@ use OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IGroupManager;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Shared credentials as the third candidate: after the user's own and the organisation's.
  *
- * @covers \OCA\Hermiq\Service\Credential\CredentialScopeResolver
- * @covers \OCA\Hermiq\Service\Credential\CredentialShareMatch
- * @uses \OCA\Hermiq\Service\Credential\CredentialActor
- * @uses \OCA\Hermiq\Service\Credential\CredentialLookup
- * @uses \OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException
  *
  * @spec openspec/specs/agent-credentials/spec.md#requirement-run-time-credential-resolution-precedence
  */
+#[CoversClass(\OCA\Hermiq\Service\Credential\CredentialScopeResolver::class)]
+#[CoversClass(\OCA\Hermiq\Service\Credential\CredentialShareMatch::class)]
+#[UsesClass(\OCA\Hermiq\Service\Credential\CredentialActor::class)]
+#[UsesClass(\OCA\Hermiq\Service\Credential\CredentialLookup::class)]
+#[UsesClass(\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException::class)]
 class CredentialScopeResolverSharedTest extends TestCase {
 
 	/**

@@ -31,14 +31,15 @@ use OCA\Hermiq\Service\Research\ResearchStarter;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\BackgroundJob\IJobList;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ResearchStarter
- * @covers \OCA\Hermiq\Service\Research\ResearchRequest
- * @uses   \OCA\Hermiq\Service\Research\ResearchCaps
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchStarter::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchRequest::class)]
+#[UsesClass(\OCA\Hermiq\Service\Research\ResearchCaps::class)]
 final class ResearchStarterTest extends TestCase {
 
 	/**
@@ -89,10 +90,10 @@ final class ResearchStarterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->handoffs = $this->createMock(originalClassName: HandoffService::class);
-		$this->objects  = $this->createMock(originalClassName: ResearchObjects::class);
-		$this->jobs     = $this->createMock(originalClassName: IJobList::class);
-		$this->config   = $this->createMock(originalClassName: IAppConfig::class);
+		$this->handoffs = $this->createMock(type: HandoffService::class);
+		$this->objects  = $this->createMock(type: ResearchObjects::class);
+		$this->jobs     = $this->createMock(type: IJobList::class);
+		$this->config   = $this->createMock(type: IAppConfig::class);
 		$this->objects->method('readable')->willReturnCallback(fn (string $uuid, string $schema): ?ObjectEntity => $this->object(schema: $schema));
 		$this->handoffs->method('open')->willReturnCallback(function (array $handoff): array {
 			$this->opened = $handoff;
@@ -166,9 +167,8 @@ final class ResearchStarterTest extends TestCase {
 	 * @param array{0: string, 1: string, 2: string, 3: string} $parts The agent, conversation, question and depth.
 	 *
 	 * @return void
-	 *
-	 * @dataProvider badRequests
 	 */
+	#[DataProvider('badRequests')]
 	public function testABadRequestIsRefused(array $parts): void {
 		$this->expectException(exception: InvalidArgumentException::class);
 

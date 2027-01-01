@@ -197,6 +197,8 @@ state without applying the change to the already-existing schemas.
 
 #### Scenario: The version bump makes the import land
 
+@e2e exclude covered by TalkBridgeRegisterShapeTest::testTheVersionBumpMakesTheImportLand (phpunit; info.version is at or past the bump that shipped the properties, and talkRoomToken is a string on Conversation that validates a room-token value)
+
 - **WHEN** the register is imported after the `info.version` bump
 - **THEN** the already-existing `Conversation` and `Message` schemas MUST be updated in
   place to expose the new properties

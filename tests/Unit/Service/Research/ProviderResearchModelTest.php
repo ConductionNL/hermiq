@@ -28,13 +28,12 @@ use OCA\Hermiq\Service\Research\ResearchObjects;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\Research\ProviderResearchModel
- * @covers \OCA\Hermiq\Service\Research\ResearchObjects
- */
+#[CoversClass(\OCA\Hermiq\Service\Research\ProviderResearchModel::class)]
+#[CoversClass(\OCA\Hermiq\Service\Research\ResearchObjects::class)]
 final class ProviderResearchModelTest extends TestCase {
 
 	/**
@@ -43,7 +42,7 @@ final class ProviderResearchModelTest extends TestCase {
 	 * @return void
 	 */
 	public function testAGenerationIsCheckedAgainstTheOrganisationsModelPolicy(): void {
-		$providers = $this->createMock(originalClassName: ProviderFactoryInterface::class);
+		$providers = $this->createMock(type: ProviderFactoryInterface::class);
 		$providers->expects(self::once())->method('generateText')
 			->with('the prompt', 'anne', true, 'org-1')
 			->willReturn('the answer');
@@ -61,7 +60,7 @@ final class ProviderResearchModelTest extends TestCase {
 	public function testAnObjectIsReadAsThePersonAndAnUnreadableOneIsNull(): void {
 		$agent = new ObjectEntity();
 		$agent->setObject(['prompt' => '  Schrijf zakelijk.  ']);
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('find')->willReturnCallback(
 			fn (string $id, ObjectFindOptions $options): mixed => $this->found(id: $id, options: $options, agent: $agent)
 		);

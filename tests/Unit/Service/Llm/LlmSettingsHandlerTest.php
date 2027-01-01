@@ -290,6 +290,8 @@ class LlmSettingsHandlerTest extends TestCase {
 	 * LLM key now, so a client that still sends one must not have it written.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-engine-port/spec.md#requirement-hermiq-holds-no-llm-api-key
 	 */
 	public function testASubmittedApiKeyIsNeverPersisted(): void {
 		$stored = json_encode(['enabled' => true, 'chatProvider' => 'openai', 'openaiConfig' => []]);

@@ -46,7 +46,7 @@ final class TalkBridgeReactionTest extends TestCase {
 	 * @return TalkBridge
 	 */
 	private function bridge(): TalkBridge {
-		$broker = $this->createMock(originalClassName: IBroker::class);
+		$broker = $this->createMock(type: IBroker::class);
 		$broker->method('hasBackend')->willReturn(true);
 		$this->reactions = new ReactionManager();
 		$rooms = new class {
@@ -61,7 +61,7 @@ final class TalkBridgeReactionTest extends TestCase {
 				return new \stdClass();
 			}
 		};
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			function (string $id) use ($rooms): object {
 				if ($id === ReactionManager::class) {
@@ -72,7 +72,7 @@ final class TalkBridgeReactionTest extends TestCase {
 			}
 		);
 
-		return new TalkBridge(talkBroker: $broker, container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new TalkBridge(talkBroker: $broker, container: $container, logger: $this->createMock(type: LoggerInterface::class));
 	}//end bridge()
 
 	/**

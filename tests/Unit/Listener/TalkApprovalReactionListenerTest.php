@@ -86,10 +86,10 @@ class TalkApprovalReactionListenerTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 
-		$this->bridge = $this->createMock(originalClassName: TalkBridge::class);
-		$this->binding = $this->createMock(originalClassName: TalkApprovalBinding::class);
-		$this->approvals = $this->createMock(originalClassName: ApprovalService::class);
-		$this->inbox = $this->createMock(originalClassName: ApprovalInbox::class);
+		$this->bridge = $this->createMock(type: TalkBridge::class);
+		$this->binding = $this->createMock(type: TalkApprovalBinding::class);
+		$this->approvals = $this->createMock(type: ApprovalService::class);
+		$this->inbox = $this->createMock(type: ApprovalInbox::class);
 
 		$this->bridge->method('isAvailable')->willReturn(true);
 
@@ -98,9 +98,9 @@ class TalkApprovalReactionListenerTest extends TestCase {
 			approvalBinding: $this->binding,
 			reactionDecider: new TalkReactionDecider(
 				approvalService: $this->approvals,
-				taskCompletion: $this->createMock(originalClassName: MirrorTaskCompletion::class)
+				taskCompletion: $this->createMock(type: MirrorTaskCompletion::class)
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			approvalInbox: $this->inbox
 		);
 
@@ -295,7 +295,7 @@ class TalkApprovalReactionListenerTest extends TestCase {
 	 */
 	private function recordedCalls(Event $event, ObjectEntity $approval, bool $reviewer): array {
 		$calls = [];
-		$bridge = $this->createMock(originalClassName: TalkBridge::class);
+		$bridge = $this->createMock(type: TalkBridge::class);
 		$bridge->method('isAvailable')->willReturn(true);
 		$bridge->method('postToRoom')->willReturnCallback(
 			function (string $roomToken, string $message, ?string $agentId = null) use (&$calls): bool {
@@ -303,15 +303,15 @@ class TalkApprovalReactionListenerTest extends TestCase {
 				return true;
 			}
 		);
-		$binding = $this->createMock(originalClassName: TalkApprovalBinding::class);
+		$binding = $this->createMock(type: TalkApprovalBinding::class);
 		$binding->method('findByMessageId')->willReturn($approval);
 		$binding->method('recordDecidedVia')->willReturnCallback(
 			function (string $approvalUuid, string $via) use (&$calls): void {
 				$calls[] = 'recordDecidedVia ' . $approvalUuid . ' ' . $via;
 			}
 		);
-		$approvals = $this->createMock(originalClassName: ApprovalService::class);
-		$inbox = $this->createMock(originalClassName: ApprovalInbox::class);
+		$approvals = $this->createMock(type: ApprovalService::class);
+		$inbox = $this->createMock(type: ApprovalInbox::class);
 		$inbox->method('isReviewer')->willReturnCallback(
 			function (ObjectEntity $subject, string $uid) use (&$calls, $reviewer): bool {
 				$calls[] = 'isReviewer ' . $subject->getUuid() . ' ' . $uid;
@@ -335,9 +335,9 @@ class TalkApprovalReactionListenerTest extends TestCase {
 			approvalBinding: $binding,
 			reactionDecider: new TalkReactionDecider(
 				approvalService: $approvals,
-				taskCompletion: $this->createMock(originalClassName: MirrorTaskCompletion::class)
+				taskCompletion: $this->createMock(type: MirrorTaskCompletion::class)
 			),
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			approvalInbox: $inbox
 		);
 		$listener->handle(event: $event);

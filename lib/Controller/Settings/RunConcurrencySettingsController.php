@@ -44,6 +44,8 @@ use Throwable;
  * runs.
  *
  * @spec openspec/specs/agent-schedule/spec.md#requirement-an-administrator-limits-how-many-runs-go-at-once-req-prun-003
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RunConcurrencySettingsController extends Controller {
 

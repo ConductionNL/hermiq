@@ -93,7 +93,14 @@ class PublicChannelStore {
 			return null;
 		}
 
-		$channel = $this->firstChannel(filters: ['channelToken' => $token]);
+		$channel = null;
+		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: ['channelToken' => $token]) as $row) {
+			if (($row['channelToken'] ?? null) === $token) {
+				$channel = $row;
+				break;
+			}
+		}
+
 		if ($channel === null || ($channel['kind'] ?? 'website') !== 'website') {
 			return null;
 		}
@@ -116,7 +123,14 @@ class PublicChannelStore {
 			return null;
 		}
 
-		$channel = $this->firstChannel(filters: ['channelKey' => $key]);
+		$channel = null;
+		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: ['channelKey' => $key]) as $row) {
+			if (($row['channelKey'] ?? null) === $key) {
+				$channel = $row;
+				break;
+			}
+		}
+
 		if ($channel === null || ($channel['kind'] ?? '') !== 'app') {
 			return null;
 		}
@@ -175,19 +189,36 @@ class PublicChannelStore {
 	public function conversation(string $channelId, ?string $token): array {
 		$token = (string)$token;
 		if ($this->isToken(token: $token) === true) {
-			$rows = $this->read(
-				schema: self::CONVERSATION_SCHEMA,
-				filters: ['conversationToken' => $token, 'channelId' => $channelId]
-			);
-			foreach ($rows as $row) {
-				if (($row['channelId'] ?? null) === $channelId && ($row['conversationToken'] ?? null) === $token) {
-					return ['id' => (string)$row['id'], 'token' => $token, 'turns' => array_values((array)($row['turns'] ?? []))];
-				}
+			$stored = $this->storedConversation(channelId: $channelId, token: $token);
+			if ($stored !== null) {
+				return $stored;
 			}
 		}
 
 		return ['id' => null, 'token' => $this->random->generate(32, ISecureRandom::CHAR_ALPHANUMERIC), 'turns' => []];
 	}//end conversation()
+
+	/**
+	 * The stored conversation of this channel under this token, or null.
+	 *
+	 * @param string $channelId The channel id.
+	 * @param string $token     A well-formed conversation token.
+	 *
+	 * @return array{id: string, token: string, turns: list<array<string, mixed>>}|null The conversation, or null.
+	 */
+	private function storedConversation(string $channelId, string $token): ?array {
+		$rows = $this->read(
+			schema: self::CONVERSATION_SCHEMA,
+			filters: ['conversationToken' => $token, 'channelId' => $channelId]
+		);
+		foreach ($rows as $row) {
+			if (($row['channelId'] ?? null) === $channelId && ($row['conversationToken'] ?? null) === $token) {
+				return ['id' => (string)$row['id'], 'token' => $token, 'turns' => array_values((array)($row['turns'] ?? []))];
+			}
+		}
+
+		return null;
+	}//end storedConversation()
 
 	/**
 	 * Keep a conversation's turns, at most MAX_TURNS of them, with no identity and no address.
@@ -258,28 +289,6 @@ class PublicChannelStore {
 
 		return $origins;
 	}//end allowedOrigins()
-
-	/**
-	 * The first channel matching the filters, checked again against them.
-	 *
-	 * @param array<string, string> $filters The filters.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function firstChannel(array $filters): ?array {
-		foreach ($this->read(schema: self::CHANNEL_SCHEMA, filters: $filters) as $row) {
-			$matches = true;
-			foreach ($filters as $key => $value) {
-				$matches = ($matches === true && ($row[$key] ?? null) === $value);
-			}
-
-			if ($matches === true) {
-				return $row;
-			}
-		}
-
-		return null;
-	}//end firstChannel()
 
 	/**
 	 * Read objects of a schema as the system, as arrays with their `id`.

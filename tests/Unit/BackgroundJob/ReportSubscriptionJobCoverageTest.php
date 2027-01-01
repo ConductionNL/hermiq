@@ -30,6 +30,8 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\IURLGenerator;
 use OCP\Notification\IManager;
 use OCP\Notification\INotification;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -37,11 +39,10 @@ use RuntimeException;
 
 /**
  * The hourly run over every active subscription.
- *
- * @covers \OCA\Hermiq\BackgroundJob\ReportSubscriptionJob
- * @uses   \OCA\Hermiq\Service\ReportSubscriptionSchedule
- * @uses   \OCA\Hermiq\Service\ObjectSaver
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\ReportSubscriptionJob::class)]
+#[UsesClass(\OCA\Hermiq\Service\ReportSubscriptionSchedule::class)]
+#[UsesClass(\OCA\Hermiq\Service\ObjectSaver::class)]
 class ReportSubscriptionJobCoverageTest extends TestCase {
 
 	/**

@@ -111,12 +111,21 @@ class RemoveLegacyLlmKeys implements IRepairStep {
 		}
 
 		if ($this->rewrite(config: $this->withoutApiKeys(config: $config), output: $output) === true) {
-			$output->info(
-				'Removed ' . $removed . ' cleartext LLM API key(s). Select a credential from the broker in the '
-				. 'Hermiq LLM settings to re-enable each provider.'
-			);
+			$output->info($this->removedMessage(removed: $removed));
 		}
 	}//end run()
+
+	/**
+	 * The message that reports how many keys were removed and what to do next.
+	 *
+	 * @param int $removed The number of keys removed.
+	 *
+	 * @return string
+	 */
+	private function removedMessage(int $removed): string {
+		return 'Removed ' . $removed . ' cleartext LLM API key(s). Select a credential from the broker in the '
+			. 'Hermiq LLM settings to re-enable each provider.';
+	}//end removedMessage()
 
 	/**
 	 * The stored LLM config blob, or null (with a message) when none is stored or it

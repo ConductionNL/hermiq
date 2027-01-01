@@ -54,6 +54,8 @@ use Throwable;
  * Owner-scoped "Run now" endpoint that fires a schedule via ScheduleService.
  *
  * @spec openspec/changes/archive/2026-09-06-agent-management-ui/tasks.md#1-backend-thin-run-now-endpoint
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class RunNowController extends Controller {
 
@@ -114,20 +116,43 @@ class RunNowController extends Controller {
 		try {
 			$this->scheduleService->runNow(schedule: $schedule);
 		} catch (Throwable $e) {
-			// Catastrophic failure (agent-turn errors are handled inside dispatch()).
-			$this->logger->error(
-				'Hermiq run-now failed: ' . $e->getMessage(),
-				['exception' => $e]
-			);
-			return new JSONResponse(
-				['error' => 'Run failed', 'message' => $e->getMessage()],
-				Http::STATUS_INTERNAL_SERVER_ERROR
-			);
+			return $this->runFailed(exception: $e);
 		}
 
+		return $this->freshStatus(scheduleId: $scheduleId, uid: $user->getUID());
+	}//end run()
+
+	/**
+	 * The 500 answer for a run that failed outside the agent turn, logged.
+	 *
+	 * @param Throwable $exception The failure.
+	 *
+	 * @return JSONResponse
+	 */
+	private function runFailed(Throwable $exception): JSONResponse {
+		// Catastrophic failure (agent-turn errors are handled inside dispatch()).
+		$this->logger->error(
+			'Hermiq run-now failed: ' . $exception->getMessage(),
+			['exception' => $exception]
+		);
+		return new JSONResponse(
+			['error' => 'Run failed', 'message' => $exception->getMessage()],
+			Http::STATUS_INTERNAL_SERVER_ERROR
+		);
+	}//end runFailed()
+
+	/**
+	 * The schedule's run status as just written by the run.
+	 *
+	 * @param string $scheduleId The schedule id.
+	 * @param string $uid        The owner.
+	 *
+	 * @return JSONResponse
+	 */
+	private function freshStatus(string $scheduleId, string $uid): JSONResponse {
 		// Re-read the schedule so the UI gets the just-written run status (including a
 		// recorded lastStatus='error' from an OpenRegister agent-execution failure).
-		$fresh = $this->loadOwnedSchedule(scheduleId: $scheduleId, uid: $user->getUID());
+		$fresh = $this->loadOwnedSchedule(scheduleId: $scheduleId, uid: $uid);
 		$data = [];
 		if ($fresh !== null) {
 			$data = $fresh->getObject();
@@ -141,8 +166,7 @@ class RunNowController extends Controller {
 				'nextRun' => ($data['nextRun'] ?? null),
 			]
 		);
-
-	}//end run()
+	}//end freshStatus()
 
 	/**
 	 * Preview the given schedule's agent run as a dry-run: side-effecting tool

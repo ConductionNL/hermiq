@@ -52,7 +52,7 @@ final class TalkChainHopTest extends TestCase {
 	 * @return void
 	 */
 	public function testOnlyOtherNamedAgentsAreMentioned(): void {
-		$agents = $this->createMock(originalClassName: TalkAgentBindingInterface::class);
+		$agents = $this->createMock(type: TalkAgentBindingInterface::class);
 		$agents->method('agentsForRoom')->willReturn(['agent-ada', 'agent-bram', 'agent-cas', 'agent-nameless']);
 		$agents->method('agentName')->willReturnCallback(
 			static fn (string $id): string => ['agent-ada' => 'Ada', 'agent-bram' => 'Bram', 'agent-cas' => 'Cas'][$id] ?? ''

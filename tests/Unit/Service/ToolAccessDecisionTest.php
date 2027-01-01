@@ -19,13 +19,13 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service;
 
 use OCA\Hermiq\Service\ToolAccessDecision;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The stale-decision guard.
- *
- * @covers \OCA\Hermiq\Service\ToolAccessDecision
  */
+#[CoversClass(\OCA\Hermiq\Service\ToolAccessDecision::class)]
 final class ToolAccessDecisionTest extends TestCase {
 
 	/**

@@ -179,6 +179,6 @@ final class CoarseStepTimeline {
 			return null;
 		}
 
-		return (int)round(((float)$matches[1]) * 1000);
+		return (int)round(((float)$matches[1]) * 1000.0);
 	}//end parseTimingSeconds()
 }//end class

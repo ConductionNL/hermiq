@@ -33,6 +33,8 @@ use OCA\Hermiq\Service\SeedFreshnessService;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -42,12 +44,12 @@ use OCA\Hermiq\Tests\Support\LegacyObjectArgs;
 /**
  * Golden comparison of the learnings upgrade.
  *
- * @covers \OCA\Hermiq\Repair\SeedMaturityExampleSkills
- * @uses   \OCA\Hermiq\Service\SeedFreshnessService
- * @uses   \OCA\Hermiq\Repair\Seed\LearningsSeedTarget
  *
  * @spec openspec/specs/skill-learnings/spec.md#requirement-one-seeded-skill-demonstrates-the-learnings-shape
  */
+#[CoversClass(\OCA\Hermiq\Repair\SeedMaturityExampleSkills::class)]
+#[UsesClass(\OCA\Hermiq\Service\SeedFreshnessService::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Seed\LearningsSeedTarget::class)]
 class SeedLearningsUpgradeGoldenTest extends TestCase {
 
 	private const FIXTURE = __DIR__ . '/../../Fixtures/Golden/seed-learnings-upgrade.json';
@@ -150,7 +152,7 @@ class SeedLearningsUpgradeGoldenTest extends TestCase {
 			static fn ($parameter): string => $parameter->getName(),
 			LegacyObjectArgs::parameters(ObjectService::class, 'saveObject')
 		);
-		$objectService = $this->createMock(originalClassName: ObjectService::class);
+		$objectService = $this->createMock(type: ObjectService::class);
 		$objectService->method('saveObject')->willReturnCallback(
 			function (...$args) use (&$saved, $names): ObjectEntity {
 				$args = LegacyObjectArgs::positional(method: 'saveObject', args: $args);
@@ -173,7 +175,7 @@ class SeedLearningsUpgradeGoldenTest extends TestCase {
 		);
 
 		$lines = [];
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->method('info')->willReturnCallback(
 			function (string $message) use (&$lines): void {
 				$lines[] = ['info', $message];
@@ -194,7 +196,7 @@ class SeedLearningsUpgradeGoldenTest extends TestCase {
 		}
 
 		$step = new SeedMaturityExampleSkills(
-			container: $this->createMock(originalClassName: ContainerInterface::class),
+			container: $this->createMock(type: ContainerInterface::class),
 			logger: new NullLogger(),
 			freshness: new SeedFreshnessService()
 		);

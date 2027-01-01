@@ -105,23 +105,8 @@ class TaskTerminalListener implements IEventListener {
 	 * @spec openspec/specs/approval-task-convergence/spec.md#requirement-a-task-decision-is-an-approval-decision
 	 */
 	public function handle(Event $event): void {
-		if (get_class($event) !== self::EVENT_TASK_TERMINAL) {
-			return;
-		}
-
-		// Only the after-commit dispatch may resume work (OpenRegister's own
-		// contract for run continuation); the in-transaction dispatch is for
-		// timer bookkeeping and would resume a run inside a foreign transaction.
-		if ($this->read(subject: $event, getter: 'isCommitted') !== true) {
-			return;
-		}
-
-		$task = $this->read(subject: $event, getter: 'getTask');
-		if (is_object($task) === false) {
-			return;
-		}
-
-		if ((string)$this->read(subject: $task, getter: 'getState') !== self::STATE_COMPLETED) {
+		$task = $this->completedTask(event: $event);
+		if ($task === null) {
 			return;
 		}
 
@@ -130,6 +115,18 @@ class TaskTerminalListener implements IEventListener {
 			return;
 		}
 
+		$this->applyLogged(task: $task, approvalUuid: $approvalUuid);
+	}//end handle()
+
+	/**
+	 * Apply the task's decision onto its approval; a failure is logged, never thrown into the dispatch.
+	 *
+	 * @param object $task         The completed task.
+	 * @param string $approvalUuid The linked Approval's uuid.
+	 *
+	 * @return void
+	 */
+	private function applyLogged(object $task, string $approvalUuid): void {
 		try {
 			$this->apply(task: $task, approvalUuid: $approvalUuid);
 		} catch (Throwable $e) {
@@ -140,8 +137,34 @@ class TaskTerminalListener implements IEventListener {
 				['exception' => $e]
 			);
 		}
+	}//end applyLogged()
 
-	}//end handle()
+	/**
+	 * The completed task of a committed terminal-task event, or null for any other event.
+	 *
+	 * @param Event $event The dispatched event.
+	 *
+	 * @return object|null The task.
+	 */
+	private function completedTask(Event $event): object|null {
+		if (get_class($event) !== self::EVENT_TASK_TERMINAL) {
+			return null;
+		}
+
+		// Only the after-commit dispatch may resume work (OpenRegister's own
+		// contract for run continuation); the in-transaction dispatch is for
+		// timer bookkeeping and would resume a run inside a foreign transaction.
+		if ($this->read(subject: $event, getter: 'isCommitted') !== true) {
+			return null;
+		}
+
+		$task = $this->read(subject: $event, getter: 'getTask');
+		if (is_object($task) === false || (string)$this->read(subject: $task, getter: 'getState') !== self::STATE_COMPLETED) {
+			return null;
+		}
+
+		return $task;
+	}//end completedTask()
 
 	/**
 	 * Apply a completed mirror task's outcome onto its pending Approval.

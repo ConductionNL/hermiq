@@ -68,6 +68,8 @@ introduced.
 
 #### Scenario: No collateral schema change
 
+@e2e exclude covered by tests/Unit/Settings/ContextDocumentsRegisterTest.php::testContextKeepsItsEarlierPropertiesBesideDocuments (phpunit: the Context schema still declares files, objectQueries, viewRefs, charBudget, needsConsolidation and documents); the diff the scenario names was a release-time check
+
 - GIVEN the change diff to `hermiq_register.json`
 - WHEN the `Context` schema block is inspected
 - THEN the only added property is `documents`
@@ -81,6 +83,8 @@ re-import applies the widened schema on upgrade. An unchanged version MUST NOT b
 relied on to re-import.
 
 #### Scenario: Versions bumped so the re-import fires
+
+@e2e exclude covered by tests/Unit/Settings/ContextDocumentsRegisterTest.php::testTheRegisterVersionIsNotBelowTheReleaseThatAddedDocuments (phpunit: the register version stays at or above 0.15.0, the release that added documents); the bump itself was a release-time step
 
 - GIVEN the register `info.version` is 0.14.0 and the app has a prior `<version>`
 - WHEN this change is prepared

@@ -199,8 +199,20 @@ class VectorSearch {
 			return null;
 		}
 
+		return $this->embedWith(facade: $facade, texts: array_values($texts));
+	}//end embedTexts()
+
+	/**
+	 * Ask the facade for one vector per text, null when it throws or answers another count.
+	 *
+	 * @param object       $facade The usable vectorization facade.
+	 * @param list<string> $texts  The texts to embed.
+	 *
+	 * @return list<mixed>|null
+	 */
+	private function embedWith(object $facade, array $texts): ?array {
 		try {
-			$vectors = $facade->embedTexts(texts: array_values($texts));
+			$vectors = $facade->embedTexts(texts: $texts);
 		} catch (Throwable $e) {
 			$this->logger->warning(
 				message: '[VectorSearch] embedding failed; tool search uses substring matching',
@@ -214,7 +226,7 @@ class VectorSearch {
 		}
 
 		return array_values($vectors);
-	}//end embedTexts()
+	}//end embedWith()
 
 	/**
 	 * The id of the model the facade embeds with, so cached vectors are not mixed across models.

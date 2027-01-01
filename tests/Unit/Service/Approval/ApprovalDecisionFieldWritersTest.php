@@ -48,8 +48,8 @@ final class ApprovalDecisionFieldWritersTest extends TestCase
 	 *   mirror task completes (and approve()/deny() call only without a mirror).
 	 * - recordAnswer / releaseDraft: a question is answered and a held draft released
 	 *   on hermiq's own path (they never reach the task), after which their mirror is released.
-	 * - ComputerRunGrant::recordFor: the run pre-authorisation, born decided from an
-	 *   approval that was itself applied above.
+	 * - ComputerRunGrant::recordFor: the run pre-authorisation it builds,
+	 *   born decided from an approval that was itself applied above.
 	 */
 	private const ALLOWED = [
 		'Service/ApprovalService.php::recordApproval',

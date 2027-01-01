@@ -29,17 +29,18 @@ use OCA\Hermiq\Service\Engine\ToolCall;
 use OCA\Hermiq\Service\Engine\ToolRefusal;
 use OCA\Hermiq\Service\Engine\ToolRefusals;
 use OCA\OpenRegister\Db\ObjectEntity;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A refused tool call is traced, streamed and answered as an error envelope.
- *
- * @covers \OCA\Hermiq\Service\Engine\ToolRefusals
- * @uses   \OCA\Hermiq\Service\Engine\ConfirmRefusal
- * @uses   \OCA\Hermiq\Service\Engine\ToolCall
- * @uses   \OCA\Hermiq\Service\Engine\ToolRefusal
  */
+#[CoversClass(\OCA\Hermiq\Service\Engine\ToolRefusals::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ConfirmRefusal::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolCall::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\ToolRefusal::class)]
 final class ToolRefusalsTest extends TestCase {
 	private RunTraceCollector&MockObject $trace;
 

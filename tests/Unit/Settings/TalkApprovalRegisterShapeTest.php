@@ -109,6 +109,10 @@ class TalkApprovalRegisterShapeTest extends TestCase {
 	 * An approval records the room and message it was posted as, and both are strings.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-an-approval-records-where-it-was-posted
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-the-message-binding-is-filterable
 	 */
 	public function testAnApprovalRecordsWhereItWasPosted(): void {
 		$base = ['status' => 'pending', 'requestedAt' => self::REQUESTED];
@@ -124,6 +128,12 @@ class TalkApprovalRegisterShapeTest extends TestCase {
 	 * The Talk binding and the provenance are optional, so an approval from before them validates.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-the-binding-is-optional
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-existing-approvals-carry-no-provenance
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-re-importing-does-not-corrupt-the-schema
 	 */
 	public function testTheTalkBindingAndTheProvenanceAreOptional(): void {
 		$schema = $this->register->components->schemas->Approval;
@@ -138,6 +148,8 @@ class TalkApprovalRegisterShapeTest extends TestCase {
 	 * A decision taken by reaction is marked, next to the existing decidedBy and decidedAt.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-a-reaction-borne-decision-is-marked-as-such
 	 */
 	public function testAReactionBorneDecisionIsMarkedAsSuch(): void {
 		$decided = ['status' => 'approved', 'requestedAt' => self::REQUESTED, 'decidedBy' => 'alice', 'decidedAt' => self::REQUESTED];
@@ -152,6 +164,8 @@ class TalkApprovalRegisterShapeTest extends TestCase {
 	 * Every added property declares a non-empty title.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/talk-approval-reactions-schema/spec.md#scenario-every-added-property-is-titled
 	 */
 	public function testEveryAddedPropertyIsTitled(): void {
 		foreach (['talkRoomToken', 'talkMessageId', 'decidedVia'] as $name) {

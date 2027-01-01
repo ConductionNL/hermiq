@@ -39,6 +39,8 @@ use OCA\Hermiq\Service\Engine\ResponseTurnRun;
 use OCA\Hermiq\Service\Engine\ToolLoop;
 use OCA\Hermiq\Service\Engine\TurnSystemPrompt;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
+use OCA\Hermiq\Tests\Support\EngineTurnArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\IL10N;
@@ -142,7 +144,7 @@ class ScopedCitationTest extends TestCase {
 			$this->createMock(ContextAssembler::class),
 			new NullLogger()
 		);
-		$result = $engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Wat is de beslistermijn?', ragSettings: self::RAG);
+		$result = $engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Wat is de beslistermijn?', ragSettings: self::RAG));
 
 		$answer = $stored[1];
 		$this->assertSame('assistant', $answer['role']);
@@ -182,7 +184,7 @@ class ScopedCitationTest extends TestCase {
 
 		$this->expectException(TurnScopeException::class);
 		$this->expectExceptionCode(404);
-		$engine->processMessage(conversationId: 'conv-1', userId: 'alice', userMessage: 'Wat is de beslistermijn?', ragSettings: self::RAG);
+		$engine->processMessage(request: EngineTurnArgs::request(conversationId: 'conv-1', userId: 'alice', userMessage: 'Wat is de beslistermijn?', ragSettings: self::RAG));
 	}
 
 	/**
@@ -197,12 +199,12 @@ class ScopedCitationTest extends TestCase {
 		$handler = new ResponseGenerationHandler($providers, $this->createMock(ToolLoop::class), new NullLogger());
 		$handler->lastUsage = ['promptTokens' => 9];
 
-		$reply = $handler->generateResponse(
+		$reply = $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hoe hoog is de parkeerboete?',
 			context: ['text' => '', 'sources' => [], 'scoped' => true, 'noMatch' => 'This document does not answer this question.'],
 			messageHistory: [],
 			agent: null
-		);
+		));
 
 		$this->assertSame('This document does not answer this question.', $reply);
 		$this->assertSame([], $handler->lastUsage);

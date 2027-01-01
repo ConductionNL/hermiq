@@ -141,7 +141,7 @@ class EvalOwnership {
 	 *
 	 * @spec openspec/changes/archive/2026-11-24-reuse-scheduled-bias-evals/specs/agent-evals/spec.md#requirement-a-dataset-can-run-against-an-agent-on-a-schedule-req-biaseval-003
 	 */
-	public function ownedAgent(string $agentId, string $uid): ?Agent {
+	public function ownedAgent(string $agentId, string $uid): Agent|null {
 		$agent = null;
 		if ($agentId !== '') {
 			try {

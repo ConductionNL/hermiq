@@ -34,6 +34,7 @@ use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -49,10 +50,9 @@ require_once __DIR__ . '/../../../Stubs/Integriq/Event/ConnectionStatusReportedE
  *
  * The integriq event class comes from tests/Stubs/Integriq/Event, which mirrors
  * design D6 of the hydra change connection-registry.
- *
- * @covers \OCA\Hermiq\Service\Connection\ConnectionReporter
- * @covers \OCA\Hermiq\Service\Connection\ConnectionStatus
  */
+#[CoversClass(\OCA\Hermiq\Service\Connection\ConnectionReporter::class)]
+#[CoversClass(\OCA\Hermiq\Service\Connection\ConnectionStatus::class)]
 class ConnectionReporterTest extends TestCase {
 
 	/**
@@ -103,9 +103,9 @@ class ConnectionReporterTest extends TestCase {
 	 * @return void
 	 */
 	protected function setUp(): void {
-		$this->dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
-		$this->appConfig = $this->createMock(originalClassName: IAppConfig::class);
-		$this->logger = $this->createMock(originalClassName: LoggerInterface::class);
+		$this->dispatcher = $this->createMock(type: IEventDispatcher::class);
+		$this->appConfig = $this->createMock(type: IAppConfig::class);
+		$this->logger = $this->createMock(type: LoggerInterface::class);
 		$this->sent = [];
 		$this->memory = [];
 
@@ -134,7 +134,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return ConnectionReporter
 	 */
 	private function reporter(?IEventDispatcher $dispatcher = null): ConnectionReporter {
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 		$time->method('getTime')->willReturnCallback(fn (): int => $this->now);
 
 		return new ConnectionReporter(
@@ -155,7 +155,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return ConnectionReporter
 	 */
 	private function reporterWithoutIntegriq(): ConnectionReporter {
-		$time = $this->createMock(originalClassName: ITimeFactory::class);
+		$time = $this->createMock(type: ITimeFactory::class);
 
 		return new class($this->dispatcher, $this->appConfig, $time, $this->logger) extends ConnectionReporter {
 
@@ -290,7 +290,7 @@ class ConnectionReporterTest extends TestCase {
 	 * @return void
 	 */
 	public function testAThrowingListenerNeverEscapes(): void {
-		$dispatcher = $this->createMock(originalClassName: IEventDispatcher::class);
+		$dispatcher = $this->createMock(type: IEventDispatcher::class);
 		$dispatcher->method('dispatchTyped')->willThrowException(new RuntimeException('registry down'));
 		$this->logger->expects($this->exactly(count: 2))->method('warning')
 			->with($this->stringContains(string: 'Could not send'), $this->anything());

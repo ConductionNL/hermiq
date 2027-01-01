@@ -74,6 +74,13 @@ final class ApiPathAliases {
 	];
 
 	/**
+	 * The route postfix of a deprecated alias that gets no `/api/v1/` copy.
+	 *
+	 * @var string
+	 */
+	private const LEGACY_POSTFIX = 'legacy';
+
+	/**
 	 * The pattern of a path that already names a version.
 	 *
 	 * @var string
@@ -157,42 +164,143 @@ final class ApiPathAliases {
 	 *
 	 * @return array<string,array<array-key,mixed>> The declaration with the aliases added to `routes`.
 	 *
+	 * @psalm-api Called by appinfo/routes.php, which psalm does not scan.
+	 *
 	 * @spec openspec/specs/api-contract/spec.md
 	 */
 	public static function withVersionedAliases(array $routes): array {
-		$declared = [];
+		$original         = array_values($routes['routes'] ?? []);
+		$insertAt         = self::insertionPoint(routes: $original);
+		$routes['routes'] = array_merge(
+			array_slice($original, 0, $insertAt),
+			self::aliases(routes: $original),
+			array_slice($original, $insertAt)
+		);
+
+		return $routes;
+	}//end withVersionedAliases()
+
+	/**
+	 * The index just after the last route already declared under `/api/v1/`, 0 when there is none.
+	 *
+	 * @param list<array<array-key,mixed>> $routes The declared routes.
+	 *
+	 * @return int Where the aliases go.
+	 */
+	private static function insertionPoint(array $routes): int {
 		$insertAt = 0;
-		foreach (array_values($routes['routes'] ?? []) as $index => $route) {
-			$declared[self::key(route: $route)] = true;
+		foreach ($routes as $index => $route) {
 			if (str_starts_with('/'.ltrim((string) ($route['url'] ?? ''), '/'), self::VERSION_PREFIX.'/') === true) {
 				$insertAt = ($index + 1);
 			}
 		}
 
-		$aliases = [];
-		foreach (($routes['routes'] ?? []) as $route) {
-			$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
-			if (self::isDeprecated(path: $url) === false || self::isApiFallback(route: $route) === true) {
-				continue;
-			}
+		return $insertAt;
+	}//end insertionPoint()
 
-			$alias = array_merge(
-				$route,
-				[
-					'url'     => self::versioned(path: self::renamed(path: $url)),
-					'postfix' => ($route['postfix'] ?? '').'v1',
-				]
-			);
-			if (isset($declared[self::key(route: $alias)]) === false) {
-				$aliases[] = $alias;
+	/**
+	 * The `/api/v1/` aliases of the deprecated routes, minus those the app already declares.
+	 *
+	 * A renamed route's alias also yields to the alias of the route that has the
+	 * new name: the deprecated `/api/conversations` routes and the `/api/sessions`
+	 * routes would otherwise both register `/api/v1/sessions`.
+	 *
+	 * @param list<array<array-key,mixed>> $routes The declared routes.
+	 *
+	 * @return list<array<array-key,mixed>> The aliases, in the order of the routes they copy.
+	 */
+	private static function aliases(array $routes): array {
+		$taken = [];
+		foreach ($routes as $route) {
+			$taken[self::key(route: $route)] = true;
+		}
+
+		$renamed = array_filter($routes, static fn (array $route): bool => self::isRenamed(route: $route));
+		$direct  = self::freeAliases(routes: array_diff_key($routes, $renamed), taken: $taken);
+		foreach ($direct as $alias) {
+			$taken[self::key(route: $alias)] = true;
+		}
+
+		$aliases = $direct + self::freeAliases(routes: $renamed, taken: $taken);
+		ksort($aliases);
+
+		return array_values($aliases);
+	}//end aliases()
+
+	/**
+	 * The aliases of routes whose verb and path no route or earlier alias takes, by route index.
+	 *
+	 * @param array<int,array<array-key,mixed>> $routes The routes to copy, keyed by their index.
+	 * @param array<string,true>                $taken  The verb and path pairs already registered.
+	 *
+	 * @return array<int,array<array-key,mixed>> The aliases, keyed by the index of the route they copy.
+	 */
+	private static function freeAliases(array $routes, array $taken): array {
+		$aliases = [];
+		foreach ($routes as $index => $route) {
+			$alias = self::alias(route: $route);
+			if ($alias !== null && isset($taken[self::key(route: $alias)]) === false) {
+				$taken[self::key(route: $alias)] = true;
+				$aliases[$index] = $alias;
 			}
 		}
 
-		$original         = array_values($routes['routes'] ?? []);
-		$routes['routes'] = array_merge(array_slice($original, 0, $insertAt), $aliases, array_slice($original, $insertAt));
+		return $aliases;
+	}//end freeAliases()
 
-		return $routes;
-	}//end withVersionedAliases()
+	/**
+	 * Whether a route's path has a new name in RENAMED.
+	 *
+	 * @param array<array-key,mixed> $route The route.
+	 *
+	 * @return bool True when the alias goes under the new name.
+	 */
+	private static function isRenamed(array $route): bool {
+		$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
+
+		return self::renamed(path: $url) !== $url;
+	}//end isRenamed()
+
+	/**
+	 * Whether a route gets a `/api/v1/` copy: an unversioned API route that is neither
+	 * the API fallback nor a deprecated `legacy` alias.
+	 *
+	 * @param array<array-key,mixed> $route The route.
+	 * @param string                 $url   Its path with one leading slash.
+	 *
+	 * @return bool True when it is copied.
+	 */
+	private static function isCopied(array $route, string $url): bool {
+		return str_starts_with($url, '/api/') === true
+			&& preg_match(self::VERSIONED, $url) !== 1
+			&& self::isApiFallback(route: $route) === false
+			&& ($route['postfix'] ?? '') !== self::LEGACY_POSTFIX;
+	}//end isCopied()
+
+	/**
+	 * The `/api/v1/` copy of an unversioned API route, or null for any other route.
+	 *
+	 * Standard-protocol paths are copied too: they only get no `Deprecation` header.
+	 * The API fallback and the deprecated `legacy` aliases get no copy.
+	 *
+	 * @param array<array-key,mixed> $route The route.
+	 *
+	 * @return array<array-key,mixed>|null The alias.
+	 */
+	private static function alias(array $route): array|null {
+		$url = '/'.ltrim((string) ($route['url'] ?? ''), '/');
+		if (self::isCopied(route: $route, url: $url) === false) {
+			return null;
+		}
+
+		return array_merge(
+			$route,
+			[
+				'url'     => self::versioned(path: self::renamed(path: $url)),
+				'postfix' => ($route['postfix'] ?? '').'V1',
+			]
+		);
+	}//end alias()
 
 	/**
 	 * Whether a route is the API fallback, a single placeholder after `/api/` that spans segments.

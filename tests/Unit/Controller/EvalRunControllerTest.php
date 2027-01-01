@@ -324,6 +324,8 @@ class EvalRunControllerTest extends TestCase {
 	 * `baseline: true` on a dataset with empty skillRefs is 400 and no case executes.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-evals/spec.md#scenario-baseline-mode-requires-linked-skills
 	 */
 	public function testBaselineWithEmptySkillRefsReturns400(): void {
 		$objectService = $this->createMock(ObjectService::class);

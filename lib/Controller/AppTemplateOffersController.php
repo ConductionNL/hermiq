@@ -42,6 +42,8 @@ use Throwable;
  * Collects app-offered agent templates on demand.
  *
  * @spec openspec/specs/agent-template-gallery/spec.md#requirement-an-installed-app-can-offer-an-agent-template-for-itself-req-appag-005
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AppTemplateOffersController extends Controller {
 

@@ -36,6 +36,8 @@ use OCA\Hermiq\Service\Llm\ChatDriverRequest;
 use OCA\Hermiq\Service\Llm\ProviderFactory;
 use OCA\Hermiq\Service\Llm\ProviderUnavailableException;
 use LLPhant\Chat\OpenAIChat;
+use OCA\Hermiq\Tests\Support\AnthropicChatArgs;
+use OCA\Hermiq\Tests\Support\ResponseTurnArgs;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OpenAI\Responses\Chat\CreateResponse;
 use OpenAI\Responses\Meta\MetaInformation;
@@ -111,7 +113,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
 
-		$response = $handler->generateResponse(
+		$response = $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'What now?',
 			context: [
 				'text' => 'Doc excerpt.',
@@ -126,7 +128,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 				]
 			),
 			cnAiContext: ['app' => 'decidesk', 'view' => 'meetings']
-		);
+		));
 
 		$this->assertSame('The answer.', $response);
 
@@ -174,7 +176,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 				authMode: 'api_key'
 			)
 		);
-		$factory->method('callAnthropicChat')->willReturnCallback(
+		$factory->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread(
 			function (
 				string $credentialId,
 				string $model,
@@ -188,7 +190,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 				$capturedExecutor = $toolExecutor;
 				return 'done.';
 			}
-		);
+		));
 
 		// A tool instance whose method-call (via __call, since the named tool
 		// method is not declared) echoes its input — mirroring how LLPhant's
@@ -213,13 +215,13 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$loop->method('buildFunctionInfos')->willReturn([$functionInfo]);
 
 		$handler = new ResponseGenerationHandler($factory, $loop, new NullLogger());
-		$handler->generateResponse(
+		$handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'weather in Paris?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $this->agent(['prompt' => 'You are helpful.']),
 			cnAiContext: []
-		);
+		));
 
 		$this->assertIsCallable($capturedExecutor, 'A toolExecutor must be passed when the agent has tools.');
 		$this->assertSame('weather:Paris', $capturedExecutor(toolName: 'get_weather', toolInput: ['city' => 'Paris']));
@@ -243,12 +245,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 			$factory->method('createChatDriver')->willReturn(
 				new ChatDriver(provider: 'anthropic', chat: null, model: 'claude-x', credentialId: 'cred', baseUrl: 'https://api.anthropic.com/v1', authMode: 'api_key')
 			);
-			$factory->method('callAnthropicChat')->willReturnCallback(
+			$factory->method('callAnthropicChat')->willReturnCallback(AnthropicChatArgs::spread(
 				function (...$args) use (&$asked): string {
 					$asked = $args['showReasoning'] ?? $args[13] ?? null;
 					return 'answer.';
 				}
-			);
+			));
 			$factory->method('lastCallReasoning')->willReturn('thought');
 			$factory->method('lastCallUsage')->willReturn([]);
 
@@ -258,13 +260,13 @@ class ResponseGenerationHandlerTest extends TestCase {
 			}
 
 			$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
-			$handler->generateResponse(
+			$handler->generateResponse(run: ResponseTurnArgs::request(
 				userMessage: 'Compare A and B',
 				context: ['text' => '', 'sources' => []],
 				messageHistory: [],
 				agent: $this->agent($agentData),
 				cnAiContext: []
-			);
+			));
 
 			$this->assertSame($expected, $asked, 'stored ' . json_encode($stored));
 			$this->assertSame('thought', $handler->lastReasoning);
@@ -332,12 +334,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$loop->method('buildFunctionInfos')->willReturn([$functionInfo]);
 
 		$handler = new ResponseGenerationHandler($factory, $loop, new NullLogger());
-		$reply = $handler->generateResponse(
+		$reply = $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'weather in Paris?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $this->agent(['prompt' => 'You are helpful.'])
-		);
+		));
 
 		$this->assertSame('Nextcloud AI answer', $reply);
 		$this->assertSame(ChatRole::System, $captured['history'][0]->role);
@@ -367,12 +369,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$this->expectException(Exception::class);
 		$this->expectExceptionMessage('Failed to generate response: Chat provider is not configured');
-		$handler->generateResponse(
+		$handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hi',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: null
-		);
+		));
 
 	}//end testProviderUnavailableIsWrapped()
 
@@ -399,12 +401,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
 
 		try {
-			$handler->generateResponse(
+			$handler->generateResponse(run: ResponseTurnArgs::request(
 				userMessage: 'Hi',
 				context: ['text' => '', 'sources' => []],
 				messageHistory: [],
 				agent: $this->agent(['credentialIds' => ['fireworks' => 'cred-fw', 'openai' => '', 'bad' => 7]])
-			);
+			));
 			$this->fail('A refused pin must stop the turn.');
 		} catch (Exception $e) {
 			$this->assertInstanceOf(\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException::class, $e->getPrevious());
@@ -439,7 +441,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
 
 		try {
-			$handler->generateResponse(
+			$handler->generateResponse(run: ResponseTurnArgs::request(
 				userMessage: 'Vat samen',
 				context: ['text' => '', 'sources' => []],
 				messageHistory: [],
@@ -448,7 +450,7 @@ class ResponseGenerationHandlerTest extends TestCase {
 					['fileId' => 48213, 'name' => 'offerte.pdf', 'mimeType' => 'application/pdf', 'size' => 1, 'origin' => 'files'],
 					['fileId' => 501, 'name' => 'dak.jpg', 'mimeType' => 'image/jpeg', 'size' => 1, 'origin' => 'upload'],
 				]
-			);
+			));
 			$this->fail('The sentinel did not stop the turn.');
 		} catch (Exception) {
 			// Expected: the factory double stops the turn.
@@ -484,13 +486,13 @@ class ResponseGenerationHandlerTest extends TestCase {
 		$agent->setOrganisation('org-7');
 
 		try {
-			$handler->generateResponse(
+			$handler->generateResponse(run: ResponseTurnArgs::request(
 				userMessage: 'Hi',
 				context: ['text' => '', 'sources' => []],
 				messageHistory: [],
 				agent: $agent,
 				cnAiContext: ['fileId' => '  ', 'documentId' => ' doc-9 ', 'objectId' => 'obj-1']
-			);
+			));
 			$this->fail('The sentinel did not stop the turn.');
 		} catch (Exception $e) {
 			$this->assertSame('Failed to generate response: stop before the model', $e->getMessage());
@@ -535,13 +537,13 @@ class ResponseGenerationHandlerTest extends TestCase {
 		];
 		foreach ($agents as $agent) {
 			try {
-				$handler->generateResponse(
+				$handler->generateResponse(run: ResponseTurnArgs::request(
 					userMessage: 'Hi',
 					context: ['text' => '', 'sources' => []],
 					messageHistory: [],
 					agent: $agent,
 					cnAiContext: ['objectId' => ['not' => 'scalar']]
-				);
+				));
 			} catch (Exception) {
 				// Expected: the factory double stops the turn.
 			}
@@ -574,12 +576,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 
 		$this->assertSame(
 			'The agent was switched off.',
-			$handler->generateResponse(
+			$handler->generateResponse(run: ResponseTurnArgs::request(
 				userMessage: 'Hi',
 				context: ['text' => '', 'sources' => []],
 				messageHistory: [],
 				agent: null
-			)
+			))
 		);
 
 	}//end testAStoppedTurnEndsWithItsMessage()
@@ -608,14 +610,14 @@ class ResponseGenerationHandlerTest extends TestCase {
 		);
 
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
-		$handler->generateResponse(
+		$handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Now?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [\LLPhant\Chat\Message::user('Before'), \LLPhant\Chat\Message::assistant('Reply')],
 			agent: $this->agent(['prompt' => 'Base.']),
 			cnAiContext: ['app' => 'decidesk', 'filters' => ['a' => '/b']],
 			contextPreamble: 'PREAMBLE'
-		);
+		));
 
 		$this->assertCount(5, $captured);
 		$this->assertSame("Base.\n\nPREAMBLE", $captured[0]->content);
@@ -659,12 +661,12 @@ class ResponseGenerationHandlerTest extends TestCase {
 		);
 
 		$handler = new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger());
-		$handler->generateResponse(
+		$handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hi',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: null
-		);
+		));
 
 		$system = $capturedHistory[0];
 		$this->assertStringContainsString('helpful AI assistant', $system->content);
@@ -701,13 +703,13 @@ class ResponseGenerationHandlerTest extends TestCase {
 	 * @return string The answer.
 	 */
 	private function turn(ResponseGenerationHandler $handler): string {
-		return $handler->generateResponse(
+		return $handler->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'What is due?',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: $this->agent(['prompt' => 'You are helpful.']),
 			cnAiContext: []
-		);
+		));
 	}//end turn()
 
 	/**
@@ -811,13 +813,13 @@ class ResponseGenerationHandlerTest extends TestCase {
 		);
 		$trace = new \OCA\Hermiq\Service\Engine\RunTraceCollector();
 
-		$response = (new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger()))->generateResponse(
+		$response = (new ResponseGenerationHandler($factory, $this->toollessLoop(), new NullLogger()))->generateResponse(run: ResponseTurnArgs::request(
 			userMessage: 'Hi',
 			context: ['text' => '', 'sources' => []],
 			messageHistory: [],
 			agent: null,
 			trace: $trace
-		);
+		));
 
 		$this->assertSame('Answer from llama-small', $response);
 		$this->assertSame([[null, null], ['fireworks', 'llama-small']], $overrides);

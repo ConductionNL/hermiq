@@ -42,17 +42,17 @@ class NotifierEvalRegressionTest extends TestCase {
 	 * @return array{subject: string, message: string, link: string}
 	 */
 	private function prepared(array $parameters, string $objectId = 'run-7'): array {
-		$l = $this->createMock(originalClassName: IL10N::class);
+		$l = $this->createMock(type: IL10N::class);
 		$l->method('t')->willReturnCallback(static fn (string $text, array $params = []): string => vsprintf($text, $params));
-		$factory = $this->createMock(originalClassName: IFactory::class);
+		$factory = $this->createMock(type: IFactory::class);
 		$factory->method('get')->willReturn($l);
-		$urls = $this->createMock(originalClassName: IURLGenerator::class);
+		$urls = $this->createMock(type: IURLGenerator::class);
 		$urls->method('imagePath')->willReturn('/img');
 		$urls->method('linkToRoute')->willReturn('/apps/hermiq/');
 		$urls->method('getAbsoluteURL')->willReturnCallback(static fn (string $path): string => 'https://cloud.example' . $path);
 
 		$seen = ['subject' => '', 'message' => '', 'link' => ''];
-		$notification = $this->createMock(originalClassName: INotification::class);
+		$notification = $this->createMock(type: INotification::class);
 		$notification->method('getApp')->willReturn('hermiq');
 		$notification->method('getSubject')->willReturn('eval_regression');
 		$notification->method('getSubjectParameters')->willReturn($parameters);

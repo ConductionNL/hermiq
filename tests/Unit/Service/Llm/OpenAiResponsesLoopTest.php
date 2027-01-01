@@ -128,6 +128,7 @@ class OpenAiResponsesLoopTest extends TestCase {
 				['name' => 'hermiq_listCalendarEvents', 'description' => 'List events', 'parameters' => ['type' => 'object', 'properties' => ['day' => ['type' => 'string']]]],
 				['name' => 'hermiq_ping', 'parameters' => ['type' => 'object', 'properties' => []]],
 				'not a tool',
+				['description' => 'A tool entry without a name is not advertised'],
 			],
 			maxTokens: 300
 		);

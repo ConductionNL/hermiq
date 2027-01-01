@@ -27,6 +27,8 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Service\ObjectService;
 use OCA\OpenRegister\Service\OrganisationService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\NullLogger;
@@ -35,11 +37,11 @@ use RuntimeException;
 /**
  * Requests raised before requests became system-owned are handed to the system.
  *
- * @covers \OCA\Hermiq\Repair\AssignToolAccessRequestsToSystem
- * @uses \OCA\Hermiq\Repair\RequestOwnerRun
  *
  * @spec openspec/changes/tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md#requirement-only-the-agents-owner-must-be-able-to-grant-a-request
  */
+#[CoversClass(\OCA\Hermiq\Repair\AssignToolAccessRequestsToSystem::class)]
+#[UsesClass(\OCA\Hermiq\Repair\RequestOwnerRun::class)]
 class AssignToolAccessRequestsToSystemTest extends TestCase {
 
 	/**
@@ -107,7 +109,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 	 * @return AssignToolAccessRequestsToSystem
 	 */
 	private function step(?string $missing = null): AssignToolAccessRequestsToSystem {
-		$objects = $this->createMock(originalClassName: ObjectService::class);
+		$objects = $this->createMock(type: ObjectService::class);
 		$objects->method('setRegister')->willReturnCallback(
 			function (mixed $register) use (&$objects): ObjectService {
 				$this->context[] = ['register', $register];
@@ -157,7 +159,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 			}
 		};
 
-		$organisations = $this->createMock(originalClassName: OrganisationService::class);
+		$organisations = $this->createMock(type: OrganisationService::class);
 		$organisations->method('getSystemUserId')->willReturn('__system__');
 
 		$services = [
@@ -165,7 +167,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 			OrganisationService::class => $organisations,
 			'OCA\\OpenRegister\\Db\\MagicMapper' => $mapper,
 		];
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static function (string $id) use ($services, $missing): object {
 				if ($id === $missing || isset($services[$id]) === false) {
@@ -188,7 +190,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 	 */
 	public function testRequesterOwnedRequestsBecomeSystemOwned(): void {
 		$before = array_map(static fn (ObjectEntity $request): array => $request->getObject(), $this->requests);
-		$this->step()->run($this->createMock(originalClassName: IOutput::class));
+		$this->step()->run($this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: [['req-alice', '__system__'], ['req-bob', '__system__']], actual: $this->updated);
 		$this->assertSame(expected: '__system__', actual: $this->requests['req-alice']->getOwner());
@@ -217,7 +219,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 		$failing->setOwner('carol');
 		$this->requests = ['junk' => 'not an object', 'fail-1' => $failing] + $this->requests;
 		$lines = [];
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		foreach (['warning', 'info'] as $level) {
 			$output->method($level)->willReturnCallback(
 				function (string $message) use (&$lines, $level): void {
@@ -245,9 +247,9 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 	 * @return void
 	 */
 	public function testASecondRunChangesNothing(): void {
-		$this->step()->run($this->createMock(originalClassName: IOutput::class));
+		$this->step()->run($this->createMock(type: IOutput::class));
 		$this->updated = [];
-		$this->step()->run($this->createMock(originalClassName: IOutput::class));
+		$this->step()->run($this->createMock(type: IOutput::class));
 
 		$this->assertSame(expected: [], actual: $this->updated);
 
@@ -260,7 +262,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnUnresolvableRegisterWarnsAndSkips(): void {
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('warning');
 		$this->failRead = true;
 
@@ -276,7 +278,7 @@ class AssignToolAccessRequestsToSystemTest extends TestCase {
 	 * @return void
 	 */
 	public function testWithoutOpenRegisterTheStepSkips(): void {
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->once())->method('warning');
 
 		$this->step(missing: 'OCA\\OpenRegister\\Db\\MagicMapper')->run($output);

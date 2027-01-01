@@ -80,6 +80,8 @@ use RuntimeException;
  * governed CLI endpoints.
  *
  * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-the-runner-to-hermiq-call-is-authenticated-by-a-short-lived-run-scoped-token
+ *
+ * @psalm-api Reached through RunTokenServiceInterface, so psalm sees no caller of its public methods.
  */
 class RunTokenService implements RunTokenServiceInterface {
 

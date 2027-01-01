@@ -67,14 +67,6 @@ class ApprovalScreen {
 		}
 
 		$args = (array)($approval['toolArguments'] ?? []);
-		// A stored coordinate as a number, or null when the action has none.
-		$coordinate = static function (mixed $value): ?int {
-			if (is_int($value) === true || (is_string($value) === true && ctype_digit($value) === true)) {
-				return (int)$value;
-			}
-
-			return null;
-		};
 		$shot = $this->computerUse->invoke(
 			uid: $uid,
 			toolId: ComputerToolDescriptors::SCREENSHOT,
@@ -84,13 +76,21 @@ class ApprovalScreen {
 			return ['error' => (string)($shot['error']['message'] ?? 'The machine could not be read')];
 		}
 
+		$point = ['x' => null, 'y' => null];
+		foreach (array_keys($point) as $axis) {
+			$value = ($args[$axis] ?? null);
+			if (is_int($value) === true || (is_string($value) === true && ctype_digit($value) === true)) {
+				$point[$axis] = (int)$value;
+			}
+		}
+
 		return [
 			'image'    => (string)($shot['image'] ?? ''),
 			'mimeType' => (string)($shot['mimeType'] ?? 'image/png'),
 			'width'    => (int)($shot['width'] ?? 0),
 			'height'   => (int)($shot['height'] ?? 0),
-			'x'        => $coordinate($args['x'] ?? null),
-			'y'        => $coordinate($args['y'] ?? null),
+			'x'        => $point['x'],
+			'y'        => $point['y'],
 		];
 	}//end read()
 }//end class

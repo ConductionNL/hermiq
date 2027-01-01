@@ -28,17 +28,19 @@ use InvalidArgumentException;
 use OCA\Hermiq\Service\AiFeature\ProviderDataUseRegistry;
 use OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry;
 use OCP\IAppConfig;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Reads, writes and refusals of both registries, with the exact config calls.
  *
- * @covers \OCA\Hermiq\Service\AiFeature\ProviderDataUseRegistry
- * @covers \OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry
- * @uses \OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore
  *
  * @spec openspec/specs/provider-data-use/spec.md#requirement-a-configured-provider-states-what-it-does-with-data-req-notrain-001
  */
+#[CoversClass(\OCA\Hermiq\Service\AiFeature\ProviderDataUseRegistry::class)]
+#[CoversClass(\OCA\Hermiq\Service\AiFeature\ProviderResidencyRegistry::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\ProviderDeclarationStore::class)]
 class ProviderDeclarationStorageGoldenTest extends TestCase {
 
 	/**
@@ -61,7 +63,7 @@ class ProviderDeclarationStorageGoldenTest extends TestCase {
 	 * @return IAppConfig
 	 */
 	private function appConfig(): IAppConfig {
-		$config = $this->createMock(originalClassName: IAppConfig::class);
+		$config = $this->createMock(type: IAppConfig::class);
 		$config->method('getValueString')->willReturnCallback(
 			function (string $app, string $key, string $default = ''): string {
 				$this->calls[] = 'get ' . $app . ' ' . $key . ' [' . $default . ']';

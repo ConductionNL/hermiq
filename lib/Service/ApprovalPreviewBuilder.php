@@ -204,13 +204,17 @@ class ApprovalPreviewBuilder {
 	 * @spec openspec/specs/human-approval-gate/spec.md#requirement-a-reviewer-sees-what-a-held-action-will-do-req-apprev-001
 	 */
 	private function titleOf(?array $descriptor): ?string {
-		foreach ([($descriptor['title'] ?? null), ($descriptor['annotations']['title'] ?? null)] as $candidate) {
-			if (is_string($candidate) === true && trim($candidate) !== '') {
-				return trim($candidate);
-			}
+		$candidates = [($descriptor['title'] ?? null), ($descriptor['annotations']['title'] ?? null)];
+		$titles = array_filter(
+			array_map('trim', array_filter($candidates, 'is_string')),
+			static fn (string $title): bool => $title !== ''
+		);
+
+		if ($titles === []) {
+			return null;
 		}
 
-		return null;
+		return reset($titles);
 	}//end titleOf()
 
 	/**
@@ -228,12 +232,22 @@ class ApprovalPreviewBuilder {
 			return 'changes';
 		}
 
-		$scope = (string)($descriptor['scope'] ?? '');
-		if (($descriptor['readOnlyHint'] ?? false) === true || $scope === 'read') {
+		if (self::isReadOnly(descriptor: $descriptor) === true) {
 			return 'reads';
 		}
 
-		if ($scope === 'delete') {
+		return self::writeEffect(descriptor: $descriptor);
+	}//end effect()
+
+	/**
+	 * What a writing tool does: deletes, sends (reaches outside), or changes.
+	 *
+	 * @param array<string, mixed> $descriptor The catalog descriptor.
+	 *
+	 * @return string One of deletes, sends, changes.
+	 */
+	private static function writeEffect(array $descriptor): string {
+		if (($descriptor['scope'] ?? '') === 'delete') {
 			return 'deletes';
 		}
 
@@ -242,7 +256,18 @@ class ApprovalPreviewBuilder {
 		}
 
 		return 'changes';
-	}//end effect()
+	}//end writeEffect()
+
+	/**
+	 * Whether a catalog descriptor only reads: a read-only hint or the read scope.
+	 *
+	 * @param array<string, mixed> $descriptor The catalog descriptor.
+	 *
+	 * @return bool True for a reading tool.
+	 */
+	private static function isReadOnly(array $descriptor): bool {
+		return (($descriptor['readOnlyHint'] ?? false) === true || (string)($descriptor['scope'] ?? '') === 'read');
+	}//end isReadOnly()
 
 	/**
 	 * How far a tool reaches: the descriptor's own declaration, else OpenRegister's resolver.
@@ -278,38 +303,53 @@ class ApprovalPreviewBuilder {
 	 * @return array<int, string> Tool ids.
 	 */
 	private function grantedTools(string $agentId): array {
-		if ($agentId === '') {
-			return [];
-		}
-
-		try {
-			$agent = $this->objectService->find(
-				id: $agentId,
-				options: new ObjectFindOptions(register: 'hermiq', schema: 'agent'),
-				_rbac: false,
-				_multitenancy: false
-			);
-		} catch (Throwable $e) {
-			return [];
-		}
-
-		if ($agent === null) {
-			return [];
-		}
-
-		$grants = [];
-		foreach ((array)($agent->getObject()['tools'] ?? []) as $grant) {
-			if (is_string($grant) === true && $grant !== '') {
-				$grants[] = $grant;
-			}
-		}
-
+		$grants = $this->agentGrants(agentId: $agentId);
 		if ($grants === []) {
 			return [];
 		}
 
 		return array_values($this->grantResolver->resolve(grants: $grants, catalog: array_values($this->catalog())));
 	}//end grantedTools()
+
+	/**
+	 * The agent's non-empty string grants, none for an unknown or unreadable agent.
+	 *
+	 * @param string $agentId The agent UUID.
+	 *
+	 * @return array<int, string> The grants.
+	 */
+	private function agentGrants(string $agentId): array {
+		$grants = [];
+		foreach ((array)($this->agentObject(agentId: $agentId)['tools'] ?? []) as $grant) {
+			if (is_string($grant) === true && $grant !== '') {
+				$grants[] = $grant;
+			}
+		}
+
+		return $grants;
+	}//end agentGrants()
+
+	/**
+	 * The agent's data, read without RBAC, empty when absent or unreadable.
+	 *
+	 * @param string $agentId The agent UUID.
+	 *
+	 * @return array<string, mixed> The agent's object data.
+	 */
+	private function agentObject(string $agentId): array {
+		if ($agentId === '') {
+			return [];
+		}
+
+		try {
+			$options = new ObjectFindOptions(register: 'hermiq', schema: 'agent');
+			$agent   = $this->objectService->find(id: $agentId, options: $options, _rbac: false, _multitenancy: false);
+		} catch (Throwable $e) {
+			return [];
+		}
+
+		return $agent?->getObject() ?? [];
+	}//end agentObject()
 
 	/**
 	 * The catalog keyed by tool id (mcpId, else name), read once.
@@ -321,24 +361,46 @@ class ApprovalPreviewBuilder {
 			return $this->catalog;
 		}
 
-		$this->catalog = [];
+		$this->catalog = $this->loadedCatalog();
+		return $this->catalog;
+	}//end catalog()
+
+	/**
+	 * Every tool descriptor of the registry indexed by its ids; what was read so far when the registry fails.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private function loadedCatalog(): array {
+		$catalog = [];
 		try {
 			foreach ($this->toolRegistry->listTools() as $descriptor) {
-				if (is_array($descriptor) === false) {
-					continue;
-				}
-
-				foreach (['mcpId', 'id', 'name'] as $key) {
-					$id = ($descriptor[$key] ?? null);
-					if (is_string($id) === true && $id !== '' && isset($this->catalog[$id]) === false) {
-						$this->catalog[$id] = $descriptor;
-					}
+				if (is_array($descriptor) === true) {
+					$catalog = self::indexed(catalog: $catalog, descriptor: $descriptor);
 				}
 			}
 		} catch (Throwable $e) {
 			$this->logger->warning('[ApprovalPreviewBuilder] tool catalog unavailable: ' . $e->getMessage());
 		}
 
-		return $this->catalog;
-	}//end catalog()
+		return $catalog;
+	}//end loadedCatalog()
+
+	/**
+	 * The catalog with the descriptor added under each id it carries (mcpId, id, name); a first entry wins.
+	 *
+	 * @param array<string, array<string, mixed>> $catalog    The catalog so far.
+	 * @param array<string, mixed>                $descriptor One tool descriptor.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function indexed(array $catalog, array $descriptor): array {
+		foreach (['mcpId', 'id', 'name'] as $key) {
+			$id = ($descriptor[$key] ?? null);
+			if (is_string($id) === true && $id !== '' && isset($catalog[$id]) === false) {
+				$catalog[$id] = $descriptor;
+			}
+		}
+
+		return $catalog;
+	}//end indexed()
 }//end class

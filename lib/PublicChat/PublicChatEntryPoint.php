@@ -96,6 +96,29 @@ class PublicChatEntryPoint {
 			);
 		}
 
+		return $this->answerOrRefuse(
+			channel: $channel,
+			question: $question,
+			locale: $locale,
+			sourceScope: $sourceScope,
+			conversationToken: $conversationToken
+		);
+	}//end ask()
+
+	/**
+	 * Answer the visitor, or turn a refusal or a failure into a refusal answer.
+	 *
+	 * @param array<string, mixed>              $channel           The channel row.
+	 * @param string                            $question          The visitor's question.
+	 * @param string                            $locale            The visitor's locale.
+	 * @param array<int, array<string, string>> $sourceScope       The registers and schemas to answer from.
+	 * @param string|null                       $conversationToken The token from the previous answer, or null.
+	 *
+	 * @return PublicAnswer
+	 *
+	 * @spec openspec/specs/public-chat-channel/spec.md#requirement-sibling-apps-reach-the-same-channel-in-process-without-an-identity-req-pubchat-004
+	 */
+	private function answerOrRefuse(array $channel, string $question, string $locale, array $sourceScope, ?string $conversationToken): PublicAnswer {
 		$disclosure = $this->chat->disclosureFor(channel: $channel);
 		try {
 			return $this->chat->answer(
@@ -119,7 +142,7 @@ class PublicChatEntryPoint {
 			);
 			return self::refused(message: PublicChatRefusedException::NOT_AVAILABLE, disclosure: $disclosure, token: (string)$conversationToken);
 		}
-	}//end ask()
+	}//end answerOrRefuse()
 
 	/**
 	 * An answer that is a refusal.

@@ -27,15 +27,14 @@ use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\Migration\IOutput;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 
-/**
- * @covers \OCA\Hermiq\Repair\SeedBiasEvalTemplate
- */
+#[CoversClass(\OCA\Hermiq\Repair\SeedBiasEvalTemplate::class)]
 class SeedBiasEvalTemplateTest extends TestCase {
 
 	/**
@@ -198,7 +197,7 @@ class SeedBiasEvalTemplateTest extends TestCase {
 	 * @return SeedBiasEvalTemplate
 	 */
 	private function step(ObjectService $objectService): SeedBiasEvalTemplate {
-		$container = $this->createMock(originalClassName: ContainerInterface::class);
+		$container = $this->createMock(type: ContainerInterface::class);
 		$container->method('get')->willReturnCallback(
 			static fn (string $class) => match ($class) {
 				ObjectService::class => $objectService,
@@ -206,7 +205,7 @@ class SeedBiasEvalTemplateTest extends TestCase {
 			}
 		);
 
-		return new SeedBiasEvalTemplate(container: $container, logger: $this->createMock(originalClassName: LoggerInterface::class));
+		return new SeedBiasEvalTemplate(container: $container, logger: $this->createMock(type: LoggerInterface::class));
 	}//end step()
 
 	/**
@@ -217,7 +216,7 @@ class SeedBiasEvalTemplateTest extends TestCase {
 	public function testAFreshInstallGetsOneTemplatePerLanguage(): void {
 		$objectService = $this->objectService(bySchema: ['evaldataset' => []]);
 
-		$this->step(objectService: $objectService)->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->step(objectService: $objectService)->run(output: $this->createMock(type: IOutput::class));
 
 		self::assertCount(expectedCount: 2, haystack: $objectService->saved);
 		self::assertSame(expected: ['en', 'nl'], actual: array_map(static fn (array $row): string => $row['object']['language'], $objectService->saved));
@@ -246,7 +245,7 @@ class SeedBiasEvalTemplateTest extends TestCase {
 		);
 		$objectService = $this->objectService(bySchema: ['evaldataset' => $stored]);
 
-		$this->step(objectService: $objectService)->run(output: $this->createMock(originalClassName: IOutput::class));
+		$this->step(objectService: $objectService)->run(output: $this->createMock(type: IOutput::class));
 
 		self::assertSame(expected: [], actual: $objectService->saved);
 	}//end testSeedingTwiceKeepsOneTemplatePerLanguage()
@@ -257,7 +256,7 @@ class SeedBiasEvalTemplateTest extends TestCase {
 	 * @return void
 	 */
 	public function testAWriteFailureIsReportedNotThrown(): void {
-		$output = $this->createMock(originalClassName: IOutput::class);
+		$output = $this->createMock(type: IOutput::class);
 		$output->expects($this->exactly(count: 2))->method('warning');
 
 		$this->step(objectService: $this->objectService(bySchema: ['evaldataset' => []], failWrites: true))->run(output: $output);

@@ -167,6 +167,33 @@ final class DelegationChainGuard {
 	}//end checkBounds()
 
 	/**
+	 * Every gate that looks at the caller only, in order: self/cycle, allowlist, depth and fan-out.
+	 *
+	 * @param string               $callerAgentId The delegating agent's own UUID.
+	 * @param string               $targetAgentId The agent UUID to delegate to.
+	 * @param DelegationFrame|null $frame         The calling agent's own current frame.
+	 * @param int                  $pending       Delegations of the same call that passed but have not run yet.
+	 * @param callable             $findCaller    Resolves the caller agent from its UUID (only called when the self/cycle gate passes).
+	 *
+	 * @return array<string, mixed>|null The refusal envelope, or null when every caller gate passes.
+	 *
+	 * @spec openspec/specs/sub-agent-delegation/spec.md#requirement-self-delegation-and-delegation-cycles-are-refused
+	 */
+	public function checkCaller(string $callerAgentId, string $targetAgentId, ?DelegationFrame $frame, int $pending, callable $findCaller): ?array {
+		$refusal = $this->checkSelfAndCycle(callerAgentId: $callerAgentId, targetAgentId: $targetAgentId);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		$refusal = $this->checkAllowlist(callerAgent: $findCaller($callerAgentId), targetAgentId: $targetAgentId);
+		if ($refusal !== null) {
+			return $refusal;
+		}
+
+		return $this->checkBounds(frame: $frame, pending: $pending);
+	}//end checkCaller()
+
+	/**
 	 * The instance-wide maximum delegation chain depth (`delegation.maxDepth`,
 	 * default 2).
 	 *

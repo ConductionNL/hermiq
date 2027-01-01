@@ -64,7 +64,7 @@ final class GitHubCatalogPayload {
 	 *
 	 * @spec openspec/specs/agent-template-github-store/spec.md#requirement-the-system-must-provide-a-server-backed-search-for-hermiq-agent-template-repos
 	 */
-	public function hitCoordinates(array $item): ?array {
+	public function hitCoordinates(array $item): array|null {
 		$nameParts = explode('/', (string)($item['full_name'] ?? ''));
 		$owner = (string)($item['owner']['login'] ?? '');
 		if ($owner === '') {

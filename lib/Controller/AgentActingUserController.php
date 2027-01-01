@@ -41,6 +41,8 @@ use OCP\IUserSession;
  * Whether an agent's declared acting user still resolves.
  *
  * @spec openspec/specs/agent-identity/spec.md#requirement-the-edit-page-shows-a-declared-account-that-no-longer-resolves-req-agid-003
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AgentActingUserController extends Controller {
 

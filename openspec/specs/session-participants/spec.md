@@ -19,6 +19,7 @@ Hermiq MUST let only the owner of a session add or remove participants through `
 - GIVEN Anne owns the session "Omgevingsvisie 2040" on `/chat`
 - WHEN she chooses "Invite colleagues" and adds Bram
 - THEN Bram is on the session's participant list and gets the notification "Anne de Vries invited you to the session Omgevingsvisie 2040"
+- @e2e exclude needs a second Nextcloud user to receive the notification; covered by SessionParticipantServiceTest::testTheOwnerAddsAColleague (phpunit) for the list, NotifierTest (phpunit, the `participant full` case) for the text "{owner} invited you to the session {name}", and small-modals-rendered.spec.js "invites the selected colleague and removes one, reporting each change" (vitest) for the invite form
 
 #### Scenario: Someone else cannot change the list
 - GIVEN Bram is a participant in Anne's session
@@ -40,6 +41,7 @@ Hermiq MUST show a participant the session under "Shared with me" on `/chat`, MU
 - GIVEN Bram is a participant in "Omgevingsvisie 2040"
 - WHEN he opens `/chat`, picks the session under "Shared with me" and asks a question
 - THEN the agent answers in the same session, and Anne sees Bram's name above his turn
+- @e2e exclude needs a second Nextcloud user and a live agent turn; covered in part by chat-page.spec.js "names the author of a turn" (vitest) for the name above a turn, and ChatImageControllerTest::testAParticipantMayCreateAnImageInASharedSession (phpunit) for a participant acting in the owner's session. The turn answered in the same session for a participant has no test of its own yet.
 
 #### Scenario: A participant cannot delete the session
 - GIVEN Bram is a participant

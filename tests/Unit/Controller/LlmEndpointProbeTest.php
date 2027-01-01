@@ -22,14 +22,14 @@ use OCA\Hermiq\Controller\LlmEndpointProbe;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
  * Tests for LlmEndpointProbe.
- *
- * @covers \OCA\Hermiq\Controller\LlmEndpointProbe
  */
+#[CoversClass(\OCA\Hermiq\Controller\LlmEndpointProbe::class)]
 class LlmEndpointProbeTest extends TestCase {
 
 	/**

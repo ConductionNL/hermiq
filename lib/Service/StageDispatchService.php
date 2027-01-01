@@ -649,7 +649,7 @@ class StageDispatchService implements StageDispatchServiceInterface {
 		}
 
 		try {
-			$response = $this->serviceContainer()->get(BrokerHttpClient::BROKER_CLASS)->request(
+			$response = BrokerHttpClient::brokerFrom(container: $this->serviceContainer())->request(
 				$credentialId,
 				BrokerHttpClient::APP_ID,
 				'GET',
@@ -745,7 +745,7 @@ class StageDispatchService implements StageDispatchServiceInterface {
 	 *
 	 * @spec openspec/changes/exapp-stage-workload/specs/exapp-stage-workload/spec.md
 	 */
-	protected function resolveForgeToken(string $credentialId, ?string $uid): ?string {
+	protected function resolveForgeToken(string $credentialId, string|null $uid): string|null {
 		if (class_exists(BrokerHttpClient::BROKER_CLASS) === false) {
 			throw new RuntimeException(
 				'The workload needs a forge credential and the OpenRegister credential broker is not '
@@ -754,8 +754,8 @@ class StageDispatchService implements StageDispatchServiceInterface {
 		}
 
 		try {
-			$token = $this->serviceContainer()->get(BrokerHttpClient::BROKER_CLASS)
-				->resolveInjectable($credentialId, BrokerHttpClient::APP_ID, $uid);
+			$broker = BrokerHttpClient::brokerFrom(container: $this->serviceContainer());
+			$token = $broker->resolveInjectable($credentialId, BrokerHttpClient::APP_ID, $uid);
 		} catch (Throwable $e) {
 			// NOT fatal, for the same reason a null is not: an INJECTED token is
 			// an optimisation for a private TARGET, and most targets this

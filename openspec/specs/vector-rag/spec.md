@@ -31,6 +31,9 @@ acting user is authorized to read.
 - @e2e exclude covered by NoInternalVectorizationTest::testNoInternalVectorizationClassIsReferenced (phpunit)
 
 #### Scenario: A passage from a file the person may not read stays out of the answer
+
+@e2e exclude covered by KnowledgeBaseRetrievalTest::testTheAttachedKnowledgeBasesAreSearchedAsTheSpeaker and ::testAPersonWhoMayReadNoneOfTheFilesGetsNoSearch (phpunit): the search is limited to the file ids the speaker may read, a returned chunk from a file outside that set is dropped, and a speaker who may read none triggers no search; it needs a second user and a real vector index to run in a browser
+
 - **GIVEN** an agent grounded in the folder "Woo-werkinstructies", which holds `personeelsdossier-jansen.pdf` that only the HR team may read
 - **WHEN** a case handler outside the HR team asks a question that matches a passage in that file
 - **THEN** the facade MUST return no chunk of `personeelsdossier-jansen.pdf`

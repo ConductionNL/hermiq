@@ -73,7 +73,7 @@ class WorkspaceWrites {
 		try {
 			$run = $this->scope->current();
 			if (isset($arguments['workspaceId']) === true
-				&& (string)$arguments['workspaceId'] !== $this->provider->workspaceId(runKey: $run['workspaceKey'])
+				&& hash_equals($this->provider->workspaceId(runKey: $run['workspaceKey']), (string)$arguments['workspaceId']) === false
 			) {
 				throw new WorkspaceException(
 					errorCode: WorkspaceException::WORKSPACE_MISMATCH,
@@ -153,16 +153,29 @@ class WorkspaceWrites {
 				root: $write->root,
 				branch: $this->branch(arguments: $write->arguments)
 			),
-			WorkspaceToolDescriptors::PUSH => $this->pusher->push(
-				run: $write->run,
-				root: $write->root,
-				repository: $this->provider->describe(runKey: $write->run['workspaceKey'])['repository'],
-				branch: $this->branch(arguments: $write->arguments),
-				arguments: $write->arguments
-			),
+			WorkspaceToolDescriptors::PUSH => $this->push(write: $write),
 			default => $this->editor->commit(root: $write->root, ownerUid: $write->run['userId'], arguments: $write->arguments),
 		};
 	}//end dispatch()
+
+	/**
+	 * Push the branch of the run's workspace.
+	 *
+	 * @param WorkspaceWrite $write The write: tool, verified run, workspace root and arguments.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @throws WorkspaceException
+	 */
+	private function push(WorkspaceWrite $write): array {
+		return $this->pusher->push(
+			run: $write->run,
+			root: $write->root,
+			repository: $this->provider->describe(runKey: $write->run['workspaceKey'])['repository'],
+			branch: $this->branch(arguments: $write->arguments),
+			arguments: $write->arguments
+		);
+	}//end push()
 
 	/**
 	 * The validated `branch` argument.

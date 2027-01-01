@@ -176,6 +176,7 @@ Hermiq MUST let an agent owner publish a build that records the agent version, a
 - GIVEN an agent owner with a test conversation whose workspace holds two templates and `csvkit` installed
 - WHEN they choose "Publish build" and enter the note "Sjablonen kwartaalrapportage"
 - THEN the agent page shows "Build 3, published by" their name with the date, two files and one tool
+- @e2e covered by tests/e2e/spec-coverage/agent-workspace-and-builds.spec.ts "the agent page lists build 3 pinned, says what changed since, and publishes with a note"; the archive and the next build number are AgentBuildServiceTest::testPublishArchivesThePublishersWorkspaceAndPinsTheNextBuild (phpunit), the publish form is agent-builds-panel.spec.js "offers only the caller's conversations with this agent and publishes the chosen one with the note" (vitest)
 
 ### Requirement: Runs of a published agent start from its pinned build (REQ-BUILD-002)
 
@@ -191,6 +192,7 @@ When an agent has a pinned build, hermiq MUST start every new session workspace 
 - GIVEN an agent with build 3 pinned whose prompt was edited afterwards
 - WHEN the agent owner opens the agent page
 - THEN it says "Unpublished changes since build 3", and runs use the build's files and tools with the live prompt
+- @e2e covered by tests/e2e/spec-coverage/agent-workspace-and-builds.spec.ts (same test as above); the flag is AgentBuildServiceTest::testOverviewSaysUnpublishedChangesWhenAVersionedFieldChangedSinceThePin and ::testOverviewSaysNothingChangedWhenOnlyUnversionedFieldsChanged (phpunit), the banner text agent-builds-panel.spec.js "says there are unpublished changes since the pinned build" (vitest)
 
 ### Requirement: Rolling back re-pins the matching build (REQ-BUILD-003)
 

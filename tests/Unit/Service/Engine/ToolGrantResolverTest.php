@@ -33,6 +33,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Engine;
 
 use OCA\Hermiq\Mcp\HermiqToolProvider;
+use OCA\Hermiq\Mcp\PimToolRouter;
 use OCA\Hermiq\Service\CourseRecommendationEngine;
 use OCA\Hermiq\Service\DelegationService;
 use OCA\OpenRegister\Service\Capability\ToolGrantResolver;
@@ -177,6 +178,7 @@ class ToolGrantResolverTest extends TestCase {
 	 *
 	 * @spec openspec/changes/agent-tool-governance-and-disclosure/tasks.md#task-1
 	 * @spec openspec/specs/agent-tool-governance/spec.md#scenario-a-hint-less-curated-tool-fails-closed
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testEmptyGrantsResolveToNoToolsAtAll(): void {
 		$resolver = new ToolGrantResolver();
@@ -199,6 +201,8 @@ class ToolGrantResolverTest extends TestCase {
 	 * turned a scoping change into 99 failing agents on this instance alone.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testAnUnconfiguredAgentIsToollessButNotReportedAsBroken(): void {
 		$resolver = new ToolGrantResolver();
@@ -364,10 +368,12 @@ class ToolGrantResolverTest extends TestCase {
 	private function hermiqCatalog(): array {
 		$provider = new HermiqToolProvider(
 			$this->createMock(IUserSession::class),
-			$this->createMock(IRootFolder::class),
-			$this->createMock(IContactsManager::class),
-			$this->createMock(ICalendarManager::class),
-			$this->createMock(IMailer::class),
+			new PimToolRouter(
+				rootFolder: $this->createMock(IRootFolder::class),
+				contactsManager: $this->createMock(IContactsManager::class),
+				calendarManager: $this->createMock(ICalendarManager::class),
+				mailer: $this->createMock(IMailer::class)
+			),
 			$this->createMock(IAppManager::class),
 			$this->createMock(ContainerInterface::class),
 			$this->createMock(CourseRecommendationEngine::class),
@@ -551,6 +557,8 @@ class ToolGrantResolverTest extends TestCase {
 	 * Grants that named tools but produced none are reported as broken.
 	 *
 	 * @return void
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-empty-grant-list-means-no-tools-with-no-override
 	 */
 	public function testResolvesToNothingFlagsConfiguredGrantsThatMatchedNothing(): void {
 		$resolver = new ToolGrantResolver();

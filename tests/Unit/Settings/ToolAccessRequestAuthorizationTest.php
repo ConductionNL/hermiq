@@ -22,15 +22,16 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Settings;
 
+use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The ToolAccessRequest schema's write rules.
  *
- * @coversNothing
  *
  * @spec openspec/changes/tool-discovery-and-access-requests/specs/tool-discovery-and-access-requests/spec.md#requirement-only-the-agents-owner-must-be-able-to-grant-a-request
  */
+#[CoversNothing]
 class ToolAccessRequestAuthorizationTest extends TestCase {
 
 	/**

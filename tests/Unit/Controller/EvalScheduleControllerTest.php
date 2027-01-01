@@ -29,11 +29,10 @@ use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Controller\EvalScheduleController
- */
+#[CoversClass(\OCA\Hermiq\Controller\EvalScheduleController::class)]
 class EvalScheduleControllerTest extends TestCase {
 
 	/**
@@ -45,7 +44,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return EvalScheduleController
 	 */
 	private function controller(?string $uid, EvalScheduleEditor $editor): EvalScheduleController {
-		$request = $this->createMock(originalClassName: IRequest::class);
+		$request = $this->createMock(type: IRequest::class);
 		$request->method('getParam')->willReturnMap(
 			[
 				['agentId', null, 'a-1'],
@@ -57,11 +56,11 @@ class EvalScheduleControllerTest extends TestCase {
 
 		$user = null;
 		if ($uid !== null) {
-			$user = $this->createMock(originalClassName: IUser::class);
+			$user = $this->createMock(type: IUser::class);
 			$user->method('getUID')->willReturn($uid);
 		}
 
-		$session = $this->createMock(originalClassName: IUserSession::class);
+		$session = $this->createMock(type: IUserSession::class);
 		$session->method('getUser')->willReturn($user);
 
 		return new EvalScheduleController(request: $request, userSession: $session, editor: $editor);
@@ -73,7 +72,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAddingAScheduleAnswers201(): void {
-		$editor = $this->createMock(originalClassName: EvalScheduleEditor::class);
+		$editor = $this->createMock(type: EvalScheduleEditor::class);
 		$editor->expects($this->once())->method('save')->with(
 			'ds-1',
 			'alice',
@@ -93,7 +92,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testChangingAScheduleAnswers200(): void {
-		$editor = $this->createMock(originalClassName: EvalScheduleEditor::class);
+		$editor = $this->createMock(type: EvalScheduleEditor::class);
 		$editor->expects($this->once())->method('save')->with('ds-1', 'alice', $this->anything(), 's-1')->willReturn(['id' => 's-1']);
 
 		$response = $this->controller(uid: 'alice', editor: $editor)->update(datasetId: 'ds-1', id: 's-1');
@@ -107,7 +106,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testANonOwnerGets404(): void {
-		$editor = $this->createMock(originalClassName: EvalScheduleEditor::class);
+		$editor = $this->createMock(type: EvalScheduleEditor::class);
 		$editor->method('save')->willReturn(null);
 		$editor->method('listFor')->willReturn(null);
 		$controller = $this->controller(uid: 'bob', editor: $editor);
@@ -122,7 +121,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testAnInvalidScheduleIs400(): void {
-		$editor = $this->createMock(originalClassName: EvalScheduleEditor::class);
+		$editor = $this->createMock(type: EvalScheduleEditor::class);
 		$editor->method('save')->willThrowException(new InvalidArgumentException('The schedule is not a valid cron expression.'));
 
 		$response = $this->controller(uid: 'alice', editor: $editor)->create(datasetId: 'ds-1');
@@ -137,7 +136,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testTheListAnswersTheSchedules(): void {
-		$editor = $this->createMock(originalClassName: EvalScheduleEditor::class);
+		$editor = $this->createMock(type: EvalScheduleEditor::class);
 		$editor->method('listFor')->with('ds-1', 'alice')->willReturn([['id' => 's-1']]);
 
 		$response = $this->controller(uid: 'alice', editor: $editor)->index(datasetId: 'ds-1');
@@ -151,7 +150,7 @@ class EvalScheduleControllerTest extends TestCase {
 	 * @return void
 	 */
 	public function testNobodySignedInIs401(): void {
-		$editor = $this->createMock(originalClassName: EvalScheduleEditor::class);
+		$editor = $this->createMock(type: EvalScheduleEditor::class);
 		$editor->expects($this->never())->method('save');
 		$editor->expects($this->never())->method('listFor');
 		$controller = $this->controller(uid: null, editor: $editor);

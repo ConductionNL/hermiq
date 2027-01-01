@@ -396,6 +396,28 @@ class RunHistoryControllerTest extends TestCase {
 	}//end testReplayRefusesCleanlyWhenPromptMissing()
 
 	/**
+	 * A run recorded with an empty prompt is refused the same way as one without a prompt.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-replay-re-executes-a-runs-exact-recorded-prompt-as-a-dry-run-and-diffs-the-outcome
+	 */
+	public function testReplayRefusesARunWithAnEmptyPrompt(): void {
+		$objectService = $this->createMock(ObjectService::class);
+		$objectService->method('find')->willReturn($this->schedule('alice'));
+
+		$runHistory = $this->createMock(RunHistoryService::class);
+		$runHistory->method('getRunTrace')->willReturn(['id' => 'run-1', 'prompt' => '', 'steps' => [], 'status' => 'ok']);
+
+		$scheduleService = $this->createMock(ScheduleService::class);
+		$scheduleService->expects($this->never())->method('replayRun');
+
+		$controller = $this->controller($objectService, $this->session('alice'), $runHistory, $scheduleService);
+
+		$this->assertSame(Http::STATUS_NOT_FOUND, $controller->replay('sched-1', 'run-1')->getStatus());
+	}//end testReplayRefusesARunWithAnEmptyPrompt()
+
+	/**
 	 * A governance gate blocking the replay surfaces as 409 with the gate reason.
 	 *
 	 * @return void

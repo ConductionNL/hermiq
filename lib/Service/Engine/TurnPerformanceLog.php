@@ -59,19 +59,32 @@ final class TurnPerformanceLog {
 	public function record(ResponseTurnRun $run, string $response): void {
 		$this->logger->info(
 			message: '[ResponseGenerationHandler] Response generated - PERFORMANCE',
-			context: [
-				'file' => __FILE__,
-				'line' => __LINE__,
-				'conversationId' => $run->conversationId,
-				'agentId' => ($run->progress->cliAgentId ?? ''),
-				'turnKey' => $this->turnKey(run: $run),
-				'provider' => $run->progress->driver->provider,
-				'model' => $run->progress->driver->model,
-				'responseLength' => strlen($response),
-				'timings' => $this->turnTimings(run: $run),
-			]
+			context: $this->contextOf(run: $run, response: $response)
 		);
 	}//end record()
+
+	/**
+	 * The structured log context of one generated response.
+	 *
+	 * @param ResponseTurnRun $run      The turn.
+	 * @param string          $response The generated answer.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function contextOf(ResponseTurnRun $run, string $response): array {
+		return [
+			'file' => __FILE__,
+			'line' => __LINE__,
+			'conversationId' => $run->conversationId,
+			'agentId' => ($run->progress->cliAgentId ?? ''),
+			'turnKey' => $this->turnKey(run: $run),
+			'provider' => $run->progress->driver->provider,
+			'model' => $run->progress->driver->model,
+			'responseLength' => strlen($response),
+			'timings' => $this->turnTimings(run: $run),
+		];
+
+	}//end contextOf()
 
 	/**
 	 * The join key the runner also prints, or '' without a conversation or a
@@ -104,10 +117,10 @@ final class TurnPerformanceLog {
 		$totalTime = microtime(true) - $run->progress->startTime;
 
 		return [
-			'total' => round($totalTime, 2) . 's',
-			'toolsLoading' => round($run->progress->toolsTime, 3) . 's',
-			'llmGeneration' => round($run->progress->llmTime, 2) . 's',
-			'overhead' => round($totalTime - $run->progress->llmTime - $run->progress->toolsTime, 3) . 's',
+			'total' => (string) round($totalTime, 2) . 's',
+			'toolsLoading' => (string) round($run->progress->toolsTime, 3) . 's',
+			'llmGeneration' => (string) round($run->progress->llmTime, 2) . 's',
+			'overhead' => (string) round($totalTime - $run->progress->llmTime - $run->progress->toolsTime, 3) . 's',
 		];
 	}//end turnTimings()
 }//end class

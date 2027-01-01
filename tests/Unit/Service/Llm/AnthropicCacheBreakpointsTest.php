@@ -23,11 +23,10 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Llm;
 
 use OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints
- */
+#[CoversClass(\OCA\Hermiq\Service\Llm\AnthropicCacheBreakpoints::class)]
 class AnthropicCacheBreakpointsTest extends TestCase {
 
 	private const CC = ['type' => 'ephemeral'];
@@ -120,6 +119,21 @@ class AnthropicCacheBreakpointsTest extends TestCase {
 			$marker->apply(['messages' => [['role' => 'assistant', 'content' => ['plain']], ['role' => 'user', 'content' => 'Hi']]])
 		);
 		$this->assertSame(['system' => [], 'messages' => []], $marker->apply(['system' => [], 'messages' => []]));
+	}
+
+	public function testToolResultsInANonUserMessageAreNoToolRound(): void {
+		$payload = (new AnthropicCacheBreakpoints())->apply(
+			[
+				'messages' => [
+					['role' => 'user', 'content' => 'List my cases'],
+					['role' => 'assistant', 'content' => [['type' => 'tool_result', 'tool_use_id' => 'a']]],
+				],
+			]
+		);
+
+		$this->assertSame(1, self::breakpoints($payload));
+		$this->assertArrayNotHasKey('cache_control', $payload['messages'][1]['content'][0]);
+		$this->assertSame(self::CC, $payload['messages'][0]['content'][0]['cache_control']);
 	}
 
 	public function testABlockListedPreviousMessageHasItsLastBlockMarked(): void {

@@ -36,6 +36,8 @@ use Throwable;
  * GET /api/ai-oversight/subject/export?originApp=&subjectId=[&subjectType=] (CSV, oversight role)
  *
  * @spec openspec/specs/ai-oversight/spec.md
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class AiOversightController extends Controller {
 

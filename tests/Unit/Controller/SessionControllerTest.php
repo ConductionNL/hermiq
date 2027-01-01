@@ -39,6 +39,7 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserSession;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -144,7 +145,7 @@ class SessionControllerTest extends TestCase {
 			engine: $this->engine,
 			objectService: $this->objectService,
 			userSession: $this->userSession,
-			logger: $this->createMock(originalClassName: LoggerInterface::class),
+			logger: $this->createMock(type: LoggerInterface::class),
 			collaborators: new SessionCollaborators(
 				sessionRoom: $sessionRoom,
 				agentAccess: $this->agentAccess,
@@ -372,10 +373,10 @@ class SessionControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider unusableAgents
 	 *
 	 * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
 	 */
+	#[DataProvider('unusableAgents')]
 	public function testCreateRefusesAnAgentTheCallerCannotUse(array $params): void {
 		$this->request->method('getParams')->willReturn($params);
 		$this->agentAccess->method('loadAccessibleAgent')->willReturn(null);
@@ -473,10 +474,10 @@ class SessionControllerTest extends TestCase {
 	 *
 	 * @return void
 	 *
-	 * @dataProvider failedSaves
 	 *
 	 * @spec openspec/changes/agent-engine-port/tasks.md#task-4-1
 	 */
+	#[DataProvider('failedSaves')]
 	public function testAFailedCreateCarriesItsReasonAndStatus(int $code, int $status): void {
 		$this->request->method('getParams')->willReturn(['agentId' => 'agent-1', 'title' => 'x']);
 		$this->readableAgent(uuid: 'agent-1');

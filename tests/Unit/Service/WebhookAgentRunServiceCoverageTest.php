@@ -31,15 +31,15 @@ use OCA\Hermiq\Service\WebhookAgentRunService;
 use OCA\OpenRegister\Db\AuditTrailMapper;
 use OCA\OpenRegister\Mcp\Db\AgentMapper;
 use OCA\OpenRegister\Service\ObjectService;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
 
 /**
  * Payload handling edges.
- *
- * @covers \OCA\Hermiq\Service\WebhookAgentRunService
  */
+#[CoversClass(\OCA\Hermiq\Service\WebhookAgentRunService::class)]
 final class WebhookAgentRunServiceCoverageTest extends TestCase {
 
 	/**

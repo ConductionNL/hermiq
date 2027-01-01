@@ -59,6 +59,35 @@ class SessionArchive {
 	}//end __construct()
 
 	/**
+	 * Save a conversation's writable payload and log the update.
+	 *
+	 * @param string              $uuid    The conversation uuid.
+	 * @param array<string,mixed> $payload The payload to save (stored object with the writable fields applied).
+	 *
+	 * @return ObjectEntity The saved conversation.
+	 *
+	 * @throws Exception If the conversation could not be saved; the caller translates it.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function saveUpdate(string $uuid, array $payload): ObjectEntity {
+		$updated = $this->objectService->saveObject(
+			object: $this->sanitizeForSave(data: $payload),
+			options: new ObjectSaveOptions(
+				target: new ObjectFindTarget(register: SessionSchemas::REGISTER_SLUG, schema: SessionSchemas::CONVERSATION_SCHEMA),
+				uuid: $uuid
+			)
+		);
+
+		$this->logger->info(
+			message: '[SessionController] Conversation updated',
+			context: ['file' => __FILE__, 'line' => __LINE__, 'uuid' => $uuid]
+		);
+
+		return $updated;
+	}//end saveUpdate()
+
+	/**
 	 * Clear a conversation's archive marker and save it.
 	 *
 	 * @param ObjectEntity $conversation The archived conversation.
@@ -152,6 +181,25 @@ class SessionArchive {
 
 		return empty($metadata['deletedAt']) === false;
 	}//end isArchived()
+
+	/**
+	 * The sessions whose archive state is the one asked for.
+	 *
+	 * @param array<int, ObjectEntity> $sessions The sessions to partition.
+	 * @param bool                     $archived True for the archived sessions, false for the active ones.
+	 *
+	 * @return array<int, ObjectEntity> The matching sessions, in order.
+	 *
+	 * @spec openspec/changes/archive/2026-09-06-agent-engine-port/tasks.md#task-4-1
+	 */
+	public function withState(array $sessions, bool $archived): array {
+		return array_values(
+			array_filter(
+				$sessions,
+				fn (ObjectEntity $conversation): bool => $this->isArchived(conversation: $conversation) === $archived
+			)
+		);
+	}//end withState()
 
 	/**
 	 * Log an archived conversation and confirm it to the caller.

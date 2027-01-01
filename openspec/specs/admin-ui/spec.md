@@ -57,6 +57,7 @@ the admin UI can display it.
 - WHEN Nextcloud invokes `AdminSettings::getForm()`
 - THEN the system MUST return a `TemplateResponse` rendering the `settings/admin` template
 - AND the response parameters MUST include the current app version (fetched via `IAppManager::getAppVersion()`)
+- @e2e exclude the getForm response is backend; covered by AdminSettingsFormTest::testRendersTheAdminTemplateWithTheHermiqVersion (phpunit)
 
 #### Scenario: Section join key
 

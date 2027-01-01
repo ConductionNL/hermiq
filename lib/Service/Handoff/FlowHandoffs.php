@@ -110,7 +110,11 @@ class FlowHandoffs {
 	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-flow-started-by-an-agent-closes-its-handoff-when-the-flow-run-ends-req-handoff-003
 	 */
 	public function afterRunFlow(array $arguments, mixed $result, FlowTurn $turn): mixed {
-		$runUuid = self::runUuidOf(result: $result);
+		$runUuid = '';
+		if (is_array($result) === true) {
+			$runUuid = (string) ($result['runUuid'] ?? '');
+		}
+
 		if ($runUuid === '' || $turn->isComplete() === false) {
 			return $result;
 		}
@@ -121,6 +125,17 @@ class FlowHandoffs {
 		}
 
 		$flowId = (string) ($arguments['flowId'] ?? '');
+
+		// What the user sees the work called: the model's label when it gave one, else the flow id.
+		$label = trim((string) ($arguments['label'] ?? ''));
+		if ($label === '') {
+			$label = $flowId;
+		}
+
+		if ($label === '') {
+			$label = 'flow';
+		}
+
 		try {
 			$handoff = $this->handoffs->open(
 				handoff: [
@@ -128,7 +143,7 @@ class FlowHandoffs {
 					'agentId'        => $turn->agentId,
 					'conversationId' => $turn->conversationId,
 					'requestedBy'    => $turn->owner,
-					'label'          => $this->labelOf(arguments: $arguments, flowId: $flowId),
+					'label'          => $label,
 					'target'         => $flowId,
 					'externalRef'    => $runUuid,
 				]
@@ -143,23 +158,6 @@ class FlowHandoffs {
 
 		return $result;
 	}//end afterRunFlow()
-
-	/**
-	 * The queued run's uuid in a runFlow result, or an empty string.
-	 *
-	 * @param mixed $result The tool's result.
-	 *
-	 * @return string
-	 *
-	 * @spec openspec/changes/archive/2026-11-25-flows-hand-off-and-wait/specs/agent-handoffs/spec.md#requirement-a-flow-started-by-an-agent-closes-its-handoff-when-the-flow-run-ends-req-handoff-003
-	 */
-	private static function runUuidOf(mixed $result): string {
-		if (is_array($result) === false) {
-			return '';
-		}
-
-		return (string) ($result['runUuid'] ?? '');
-	}//end runUuidOf()
 
 	/**
 	 * Close the waiting handoff of a run that reached a terminal status.
@@ -221,13 +219,24 @@ class FlowHandoffs {
 		}
 
 		foreach ($run['log'] as $entry) {
-			if (is_array($entry) === true && ($entry['status'] ?? '') === self::STOPPED) {
+			if (self::isStoppedEntry(entry: $entry) === true) {
 				return false;
 			}
 		}
 
 		return true;
 	}//end stopIsUnsettled()
+
+	/**
+	 * Whether a run log entry records the stop.
+	 *
+	 * @param mixed $entry The log entry.
+	 *
+	 * @return bool
+	 */
+	private static function isStoppedEntry(mixed $entry): bool {
+		return is_array($entry) === true && ($entry['status'] ?? '') === self::STOPPED;
+	}//end isStoppedEntry()
 
 	/**
 	 * The run as OpenRegister's flowRunStatus tool answers it, empty when it cannot be read.
@@ -246,24 +255,4 @@ class FlowHandoffs {
 		return $envelope['result'];
 	}//end runOf()
 
-	/**
-	 * What the user sees the work called: the model's label when it gave one, else the flow id.
-	 *
-	 * @param array<string, mixed> $arguments The runFlow arguments.
-	 * @param string               $flowId    The flow.
-	 *
-	 * @return string
-	 */
-	private function labelOf(array $arguments, string $flowId): string {
-		$label = trim((string) ($arguments['label'] ?? ''));
-		if ($label !== '') {
-			return $label;
-		}
-
-		if ($flowId !== '') {
-			return $flowId;
-		}
-
-		return 'flow';
-	}//end labelOf()
 }//end class

@@ -29,6 +29,7 @@ use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindOptions;
 use OCA\OpenRegister\Service\ObjectService;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Utility\ITimeFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionMethod;
@@ -36,9 +37,8 @@ use RuntimeException;
 
 /**
  * Only a conversation that is really gone ends its workspace.
- *
- * @covers \OCA\Hermiq\BackgroundJob\WorkspaceExpiryJob
  */
+#[CoversClass(\OCA\Hermiq\BackgroundJob\WorkspaceExpiryJob::class)]
 final class WorkspaceExpiryJobTest extends TestCase {
 
 	private function job(ObjectService $objects, ?ServerSideWorkspaceProviderInterface $provider=null): WorkspaceExpiryJob {

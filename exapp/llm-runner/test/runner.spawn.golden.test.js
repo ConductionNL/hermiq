@@ -188,6 +188,8 @@ function normalise(text, stub) {
 		.replace(/\/[\w./-]*llm-runner-[\w]+/g, '<SCRATCH>')
 }
 
+// @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-runner-stays-stateless-per-call
+// @spec openspec/specs/agent-workspace-git-tools/spec.md#scenario-the-workspace-is-not-the-cli-childs-home
 test('every generated turn gives the recorded result', async () => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'runner-golden-'))
 	const stub = path.join(dir, 'cli.js')

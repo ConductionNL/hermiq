@@ -98,28 +98,43 @@ class ResearchStarter {
 		}
 
 		$handoff = $this->handoffs->open(
-			handoff: [
-				'kind'           => HandoffService::RESEARCH,
-				'agentId'        => $request->agentId,
-				'conversationId' => $request->conversationId,
-				'requestedBy'    => $userId,
-				'label'          => mb_substr($request->question, 0, self::QUESTION_LENGTH),
-				'target'         => self::TARGET,
-				'deadlineHours'  => self::DEADLINE_HOURS,
-				'depth'          => $request->depth,
-				'organisation'   => (string)($conversation->getOrganisation() ?? ''),
-				'plan'           => [],
-				'ledger'         => [],
-				'caps'           => ResearchCaps::fromSettings(settings: $this->instanceCaps())->forDepth(depth: $request->depth)->toArray(),
-				'progress'       => ['phase' => 'plan', 'toolCalls' => 0, 'sources' => 0, 'tokens' => 0],
-				'stopRequested'  => false,
-			]
+			handoff: $this->handoffFor(request: $request, userId: $userId, organisation: (string)($conversation->getOrganisation() ?? ''))
 		);
 
 		$this->jobList->add(ResearchJob::class, ['handoffId' => (string)$handoff['id']]);
 
 		return $this->view(handoffId: (string)$handoff['id'], handoff: $handoff);
 	}//end start()
+
+	/**
+	 * The research handoff a new run opens with: its question, depth, caps and an empty plan.
+	 *
+	 * @param ResearchRequest $request What the person asks.
+	 * @param string $userId The person who asks.
+	 * @param string $organisation The conversation's organisation.
+	 *
+	 * @return array<string, mixed>
+	 *
+	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
+	 */
+	private function handoffFor(ResearchRequest $request, string $userId, string $organisation): array {
+		return [
+			'kind'           => HandoffService::RESEARCH,
+			'agentId'        => $request->agentId,
+			'conversationId' => $request->conversationId,
+			'requestedBy'    => $userId,
+			'label'          => mb_substr($request->question, 0, self::QUESTION_LENGTH),
+			'target'         => self::TARGET,
+			'deadlineHours'  => self::DEADLINE_HOURS,
+			'depth'          => $request->depth,
+			'organisation'   => $organisation,
+			'plan'           => [],
+			'ledger'         => [],
+			'caps'           => ResearchCaps::fromSettings(settings: $this->instanceCaps())->forDepth(depth: $request->depth)->toArray(),
+			'progress'       => ['phase' => 'plan', 'toolCalls' => 0, 'sources' => 0, 'tokens' => 0],
+			'stopRequested'  => false,
+		];
+	}//end handoffFor()
 
 	/**
 	 * Ask a running research run to stop at its next step.
@@ -132,7 +147,8 @@ class ResearchStarter {
 	 * @spec openspec/specs/deep-research/spec.md#requirement-a-research-run-stops-at-its-caps-the-budget-the-kill-switch-or-the-user-req-research-005
 	 */
 	public function stop(string $handoffId, string $userId): bool {
-		if ($this->ownRun(handoffId: $handoffId, userId: $userId) === null) {
+		$handoff = $this->handoffs->find(handoffId: $handoffId);
+		if (($handoff['kind'] ?? '') !== HandoffService::RESEARCH || $userId === '' || ($handoff['requestedBy'] ?? '') !== $userId) {
 			return false;
 		}
 
@@ -150,31 +166,13 @@ class ResearchStarter {
 	 * @spec openspec/specs/deep-research/spec.md#requirement-a-user-can-start-deep-research-and-sees-the-plan-req-research-001
 	 */
 	public function show(string $handoffId, string $userId): ?array {
-		$handoff = $this->ownRun(handoffId: $handoffId, userId: $userId);
-		if ($handoff === null) {
+		$handoff = $this->handoffs->find(handoffId: $handoffId);
+		if (($handoff['kind'] ?? '') !== HandoffService::RESEARCH || $userId === '' || ($handoff['requestedBy'] ?? '') !== $userId) {
 			return null;
 		}
 
 		return $this->view(handoffId: $handoffId, handoff: $handoff);
 	}//end show()
-
-	/**
-	 * The research handoff, when it is one and the person started it.
-	 *
-	 * @param string $handoffId The run.
-	 * @param string $userId    The person.
-	 *
-	 * @return array<string, mixed>|null
-	 */
-	private function ownRun(string $handoffId, string $userId): ?array {
-		$handoff = $this->handoffs->find(handoffId: $handoffId);
-		$own     = ($handoff['kind'] ?? '') === HandoffService::RESEARCH && $userId !== '' && ($handoff['requestedBy'] ?? '') === $userId;
-		if ($own === false) {
-			return null;
-		}
-
-		return $handoff;
-	}//end ownRun()
 
 	/**
 	 * What the chat shows of a run. The ledger's page texts stay on the handoff.

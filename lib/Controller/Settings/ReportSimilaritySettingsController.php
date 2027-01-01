@@ -44,6 +44,8 @@ use Throwable;
  * Read and set the grouping thresholds and windows.
  *
  * @spec openspec/specs/report-similarity/spec.md#requirement-the-comparison-window-must-be-bounded-and-administered
+ *
+ * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class ReportSimilaritySettingsController extends Controller {
 

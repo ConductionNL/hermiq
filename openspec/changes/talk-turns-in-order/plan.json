@@ -1,0 +1,26 @@
+{
+  "change": "talk-turns-in-order",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 2719,
+  "feature_branch": "feature/2719/talk-turns-in-order",
+  "created": "2026-12-27",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Serialise the turns of one (room, agent) session",
+      "status": "done"
+    },
+    {
+      "id": 2,
+      "title": "A later turn that finds the session busy waits or requeues, and keeps message order",
+      "status": "done"
+    },
+    {
+      "id": 3,
+      "title": "Unit tests for both scenarios",
+      "status": "done"
+    }
+  ]
+}

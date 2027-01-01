@@ -64,18 +64,29 @@ class EvalScheduleClock {
 			return true;
 		}
 
+		$moment = $this->momentOf(nextRun: $nextRun);
+
+		return $moment !== null && $moment <= $now;
+	}//end isDue()
+
+	/**
+	 * Parse a stored next-run moment; null when it is unreadable.
+	 *
+	 * @param mixed $nextRun The stored value.
+	 *
+	 * @return DateTimeImmutable|null
+	 */
+	private function momentOf(mixed $nextRun): DateTimeImmutable|null {
 		if (is_string(value: $nextRun) === false) {
-			return false;
+			return null;
 		}
 
 		try {
-			$moment = new DateTimeImmutable(datetime: $nextRun);
+			return new DateTimeImmutable(datetime: $nextRun);
 		} catch (Throwable) {
-			return false;
+			return null;
 		}
-
-		return $moment <= $now;
-	}//end isDue()
+	}//end momentOf()
 
 	/**
 	 * The next run after now, in UTC, for a cron expression.

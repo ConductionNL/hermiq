@@ -22,14 +22,14 @@ use OCA\Hermiq\Service\NcNative\FilesWriteService;
 use OCP\Files\File;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 
-/**
- * @covers \OCA\Hermiq\Service\NcNative\FilesWriteService
- */
+#[CoversClass(\OCA\Hermiq\Service\NcNative\FilesWriteService::class)]
 class FilesWriteServiceTest extends TestCase {
 
 	/**
@@ -120,10 +120,10 @@ class FilesWriteServiceTest extends TestCase {
 	/**
 	 * @param mixed $path The path.
 	 *
-	 * @dataProvider pathsOutsideTheUserFolder
 	 *
 	 * @return void
 	 */
+	#[DataProvider('pathsOutsideTheUserFolder')]
 	public function testRefusesAPathOutsideTheUserFolder(mixed $path): void {
 		$this->rootFolder->expects($this->never())->method('getUserFolder');
 		$this->userFolder->expects($this->never())->method('newFile');
