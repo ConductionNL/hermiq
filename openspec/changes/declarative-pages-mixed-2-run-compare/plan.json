@@ -1,0 +1,8 @@
+{
+  "change": "declarative-pages-mixed-2-run-compare",
+  "project": "hermiq",
+  "repo": "ConductionNL/hermiq",
+  "base_branch": "main",
+  "tracking_issue": 3281,
+  "feature_branch": "feature/3281/declarative-pages-mixed-2-run-compare"
+}
