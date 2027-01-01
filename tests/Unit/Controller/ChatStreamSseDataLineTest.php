@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Unit tests for ChatStreamController::sseDataLine, the encoder of one SSE data line.
+ * Unit tests for SseDataLine::encode, the encoder of one SSE data line.
  *
  * @category Test
  * @package  OCA\Hermiq\Tests\Unit\Controller
@@ -19,9 +19,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Controller;
 
-use OCA\Hermiq\Controller\ChatStreamController;
+use OCA\Hermiq\Controller\Support\SseDataLine;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 
 /**
  * The data line is the JSON payload, unescaped slashes and unicode, closed by a blank line.
@@ -29,7 +28,7 @@ use ReflectionClass;
 class ChatStreamSseDataLineTest extends TestCase
 {
     /**
-     * Call the protected encoder on a controller built without its dependencies.
+     * Encode a payload with the SSE data line encoder.
      *
      * @param array<string, mixed> $payload The payload to encode.
      *
@@ -37,13 +36,8 @@ class ChatStreamSseDataLineTest extends TestCase
      */
     private function encode(array $payload): string
     {
-        $reflection = new ReflectionClass(ChatStreamController::class);
-        $controller = $reflection->newInstanceWithoutConstructor();
-        $method     = $reflection->getMethod('sseDataLine');
-
-        return (string) $method->invoke($controller, $payload);
+        return (new SseDataLine())->encode(payload: $payload);
     }//end encode()
-
     /**
      * A payload becomes one data line followed by the blank line that ends the event.
      *

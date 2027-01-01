@@ -73,7 +73,7 @@ class WorkspaceWrites {
 		try {
 			$run = $this->scope->current();
 			if (isset($arguments['workspaceId']) === true
-				&& (string)$arguments['workspaceId'] !== $this->provider->workspaceId(runKey: $run['workspaceKey'])
+				&& hash_equals($this->provider->workspaceId(runKey: $run['workspaceKey']), (string)$arguments['workspaceId']) === false
 			) {
 				throw new WorkspaceException(
 					errorCode: WorkspaceException::WORKSPACE_MISMATCH,

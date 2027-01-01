@@ -30,6 +30,7 @@ use OCA\Hermiq\Service\Literacy\LiteracyRequiredException;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IL10N;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
@@ -38,6 +39,10 @@ use RuntimeException;
  * The failure sentences and message shapes split out of ChatController.
  */
 #[CoversClass(\OCA\Hermiq\Controller\ChatFailureResponses::class)]
+#[UsesClass(\OCA\Hermiq\Service\Agent\AgentSwitchedOffException::class)]
+#[UsesClass(\OCA\Hermiq\Service\AiFeature\DataUseViolationException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Credential\PinnedCredentialRefusedException::class)]
+#[UsesClass(\OCA\Hermiq\Service\Literacy\LiteracyRequiredException::class)]
 final class ChatFailureResponsesTest extends TestCase {
 
 	/**

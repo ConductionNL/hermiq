@@ -74,3 +74,4 @@ submitted in the patch.
 - **WHEN** they `PATCH /api/settings/llm` with `chatProvider: "ollama"`, that URL and that model
 - **THEN** the persisted configuration MUST have `chatProvider` = `ollama`
 - **AND** the next chat turn MUST be answered by that server, with no request to a commercial provider
+- @e2e exclude needs an Ollama server on the network; the settings half is covered by LlmSettingsControllerTest::testUpdateAcceptsALocalOllamaServer (the patch reaches the handler and the answer carries provider, URL and model, phpunit) and the driver half by ProviderFactoryTest::testOllamaDriverWithAgentModelOverride (an ollama configuration builds an OllamaChat driver on the configured model, phpunit). Not covered: a real turn answered by a live server, and the absence of any commercial request

@@ -104,6 +104,8 @@ class TurnGuard {
 	 * Whether the agent was switched off since the turn began.
 	 *
 	 * @return bool
+	 *
+	 * @spec openspec/specs/agent-management-ui/spec.md#requirement-a-run-in-progress-stops-when-its-agent-is-switched-off-req-agoff-003
 	 */
 	protected function switchedOff(): bool {
 		return $this->agentStillOn !== null && ($this->agentStillOn)() === false;

@@ -92,15 +92,16 @@ class ApiPathAliasesRenameTest extends TestCase {
 	}//end testAnAlreadyDeclaredAliasIsNotAddedTwice()
 
 	/**
-	 * A renamed path whose alias another route already produced adds no second copy.
+	 * A renamed route's alias yields to the alias of the route under the new name,
+	 * so `/api/v1/sessions` is registered once, by the sessions route.
 	 *
 	 * @return void
 	 */
-	public function testARenamedPathLandingOnAnotherAliasIsNotAddedTwice(): void {
+	public function testARenamedAliasYieldsToTheAliasOfTheNewName(): void {
 		$routes = [
 			'routes' => [
-				['name' => 'session#index', 'url' => '/api/sessions', 'verb' => 'GET'],
-				['name' => 'session#index', 'url' => '/api/conversations', 'verb' => 'GET', 'postfix' => 'legacy'],
+				['name' => 'conversations#index', 'url' => '/api/conversations', 'verb' => 'GET', 'postfix' => 'legacy'],
+				['name' => 'sessions#index', 'url' => '/api/sessions', 'verb' => 'GET'],
 			],
 		];
 
@@ -108,13 +109,34 @@ class ApiPathAliasesRenameTest extends TestCase {
 
 		$this->assertSame(
 			expected: [
-				['name' => 'session#index', 'url' => '/api/v1/sessions', 'verb' => 'GET', 'postfix' => 'V1'],
+				['name' => 'sessions#index', 'url' => '/api/v1/sessions', 'verb' => 'GET', 'postfix' => 'V1'],
 				$routes['routes'][0],
 				$routes['routes'][1],
 			],
 			actual: $declared['routes']
 		);
-	}//end testARenamedPathLandingOnAnotherAliasIsNotAddedTwice()
+	}//end testARenamedAliasYieldsToTheAliasOfTheNewName()
+
+	/**
+	 * A `legacy` alias gets no `/api/v1/` copy, and a standard-protocol path does:
+	 * it only gets no `Deprecation` header.
+	 *
+	 * @return void
+	 */
+	public function testALegacyAliasGetsNoCopyAndAProtocolPathDoes(): void {
+		$routes = [
+			'routes' => [
+				['name' => 'conversations#show', 'url' => '/api/conversations/{id}', 'verb' => 'GET', 'postfix' => 'legacy'],
+				['name' => 'health#index', 'url' => '/api/health', 'verb' => 'GET'],
+			],
+		];
+
+		$this->assertSame(
+			expected: ['/api/v1/health', '/api/conversations/{id}', '/api/health'],
+			actual: array_column(ApiPathAliases::withVersionedAliases(routes: $routes)['routes'], 'url')
+		);
+		$this->assertNull(actual: ApiPathAliases::successorOf(path: '/api/health'));
+	}//end testALegacyAliasGetsNoCopyAndAProtocolPathDoes()
 
 	/**
 	 * Without versioned routes the aliases come first; other keys are kept and a

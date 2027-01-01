@@ -244,6 +244,38 @@ class LlmSettingsControllerTest extends TestCase {
 	}//end testUpdateAcceptsNextcloudProvider()
 
 	/**
+	 * update() hands an Ollama provider, its URL and its model to the handler and answers
+	 * the persisted configuration: the settings an admin needs to run the agents on a local server.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/taskprocessing-consume-ui/spec.md#scenario-an-admin-runs-the-agents-on-a-local-ollama-server
+	 */
+	public function testUpdateAcceptsALocalOllamaServer(): void {
+		$patch = ['chatProvider' => 'ollama', 'ollamaConfig' => ['url' => 'http://ollama.intern:11434', 'chatModel' => 'qwen2.5']];
+		$request = $this->createMock(IRequest::class);
+		$request->method('getParam')->with('llm')->willReturn($patch);
+
+		$merged = $this->storedConfig();
+		$merged['chatProvider'] = 'ollama';
+		$merged['ollamaConfig'] = $patch['ollamaConfig'];
+
+		$handler = $this->createMock(LlmSettingsHandler::class);
+		$handler->expects($this->once())
+			->method('updateLLMSettingsOnly')
+			->with($this->callback(static fn ($received): bool => ($received['chatProvider'] ?? null) === 'ollama' && ($received['ollamaConfig'] ?? null) === $patch['ollamaConfig']))
+			->willReturn($merged);
+
+		$response = $this->controller($request, $handler)->update();
+		$data = $response->getData();
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
+		$this->assertSame('ollama', $data['config']['chatProvider']);
+		$this->assertSame('http://ollama.intern:11434', $data['config']['ollamaConfig']['url']);
+		$this->assertSame('qwen2.5', $data['config']['ollamaConfig']['chatModel']);
+	}//end testUpdateAcceptsALocalOllamaServer()
+
+	/**
 	 * update() takes the whole request as the patch when no `llm` key is sent,
 	 * without the route name.
 	 *

@@ -1004,13 +1004,8 @@ $routes = [
 ];
 
 // The versioned API base (NL API Design Rules, /core/uri-version): every /api/ route
-// also answers under /api/v1/, the server URL the OpenAPI document names, through
-// ApiPathAliases (api-contract spec). The unversioned route stays, so existing clients
-// and the URLs the app generates keep working. Each copy gets its own route name
-// through the postfix 'V1', and the copies go before every other route, so no route
-// declared here can answer a /api/v1/ path meant for one. Standard protocol paths
-// (health, metrics, webhooks, streams) keep one path and get no copy, and the
-// deprecated /api/conversations aliases of the session routes (postfix 'legacy', see
-// SessionController::noteDeprecatedAlias) are renamed to /api/v1/sessions, which the
-// sessions routes already answer, so they add no copy of their own.
+// also answers under /api/v1/, the server URL the OpenAPI document names. The
+// unversioned route stays, so existing clients and the URLs the app generates keep
+// working. ApiPathAliases holds the rule; ApiContractMiddleware reads the same class
+// for the Deprecation and successor-version Link headers, so the two cannot drift.
 return \OCA\Hermiq\Middleware\Support\ApiPathAliases::withVersionedAliases(routes: $routes);

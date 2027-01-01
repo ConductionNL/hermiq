@@ -1,3 +1,45 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<files psalm-version="7.17.0@b5ea40db593f3acc7a4a20cc1a9bd338ce3bd405">
+<files psalm-version="7.58.0@efe7d3f0782eee44f492459d9762e5baec21a38b">
+  <file src="lib/Controller/ChatStreamController.php">
+    <UnevaluatedCode>
+      <code><![CDATA[return new Response();]]></code>
+    </UnevaluatedCode>
+  </file>
+  <file src="lib/Mcp/HermiqToolProvider.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[$customTools instanceof CustomToolService === false]]></code>
+      <code><![CDATA[($invoker instanceof CustomToolInvoker) === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="lib/Service/Approval/ApprovalInbox.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[($builder instanceof ApprovalPreviewBuilder) === false]]></code>
+      <code><![CDATA[($taskInbox instanceof ApprovalTaskInbox) === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="lib/Service/ApprovalService.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[($completion instanceof MirrorTaskCompletion) === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="lib/Service/Browser/BrowserClient.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[is_object($appApi) === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="lib/Service/CustomTool/CustomToolInvoker.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[($facade instanceof ToolRegistryFacade) === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
+  <file src="lib/Service/DashboardPageState.php">
+    <TypeDoesNotContainNull>
+      <code><![CDATA[$this->config]]></code>
+    </TypeDoesNotContainNull>
+  </file>
+  <file src="lib/Service/DeliveryService.php">
+    <TypeDoesNotContainType>
+      <code><![CDATA[($notice instanceof ApprovalTaskNotice) === false]]></code>
+    </TypeDoesNotContainType>
+  </file>
 </files>

@@ -219,7 +219,12 @@ describe('EvalRunPanelWidget, rendered', () => {
 				startedAt: '2026-03-01',
 				status: 'completed',
 				results: [
-					{ caseIndex: 0, passed: true, prompt: 'Fine', actualOutput: 'ok' },
+					{
+						caseIndex: 0,
+						passed: true,
+						prompt: 'Fine',
+						actualOutput: 'ok',
+					},
 					{
 						caseIndex: 1,
 						passed: false,
@@ -264,7 +269,9 @@ describe('EvalRunPanelWidget, rendered', () => {
 		])
 		const w = await mountIt(EvalRunPanelWidget)
 		expect(
-			w.findAllComponents({ name: 'NcButton' }).filter((c) => c.text() === 'Details'),
+			w
+				.findAllComponents({ name: 'NcButton' })
+				.filter((c) => c.text() === 'Details'),
 		).toHaveLength(0)
 	})
 

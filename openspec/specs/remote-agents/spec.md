@@ -11,6 +11,7 @@ Hermiq MUST let an admin register a `RemoteAgent` with a name, a description and
 - GIVEN an admin on Admin settings, Remote agents, and an integriq source "kvk-a2a"
 - WHEN they add "KvK-assistent" with that source and save
 - THEN the list shows the agent with the skill "Bedrijfsgegevens opzoeken op KvK-nummer" read from its card, and switched off until they turn it on
+- @e2e exclude covered in part by tests/Unit/Service/RemoteAgent/RemoteAgentTest.php::testRegisteringFetchesTheCardThroughTheSource (phpunit): registering fetches the card once through the integriq source, keeps the skill name read from it, stores no security scheme and saves the agent switched off. Not covered: the Admin settings list showing it
 
 ### Requirement: Asking a remote agent is a default-denied external tool (REQ-A2A-002)
 
@@ -35,5 +36,5 @@ Hermiq MUST send the A2A request through integriq's `CallService` on the remote 
 - GIVEN the remote agent answers `message/send` with a task in state `working`
 - WHEN the task completes twenty minutes later
 - THEN the handoff closes as `done` and the answer arrives as a new turn in the conversation
-- @e2e exclude needs a live A2A peer; covered by PHPUnit with a stubbed CallService and a live check against a test peer
+- @e2e exclude needs a live A2A peer; covered in part by tests/Unit/Service/RemoteAgent/RemoteAgentTest.php::testAWorkingTaskBecomesAHandoffThatThePollCloses (phpunit, stubbed CallService): a working task opens an a2a handoff, the sweep asks tasks/get through the same source and closes the handoff as done with the answer. Not covered: the answer arriving as a new turn, and a live peer
 

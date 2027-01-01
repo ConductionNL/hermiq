@@ -95,7 +95,7 @@ silence reads as success.
 - **WHEN** the reviewer removes that reaction
 - **THEN** the approval MUST retain its decision
 - **AND** the system MUST state in the room that the decision cannot be undone
-@e2e exclude Reaction removal is dispatched by spreed as an Undo invocation; asserted by unit test.
+@e2e exclude Reaction removal is dispatched by spreed as an Undo invocation; covered by tests/Unit/Listener/TalkApprovalReactionListenerTest.php::testUndoDoesNotReverseAndIsAnswered (phpunit)
 
 #### Scenario: An already-decided approval is a visible no-op
 
@@ -103,7 +103,7 @@ silence reads as success.
 - **WHEN** a reviewer reacts to its message
 - **THEN** the decision MUST NOT change
 - **AND** the system MUST say so rather than appearing to accept the reaction
-@e2e exclude Requires a pre-decided approval; asserted by unit test.
+@e2e exclude Requires a pre-decided approval; covered by tests/Unit/Listener/TalkApprovalReactionListenerTest.php::testAlreadyDecidedIsVisibleNoOp (phpunit: no decision is applied and the room is told)
 
 ### Requirement: The reaction path is inert without Talk
 

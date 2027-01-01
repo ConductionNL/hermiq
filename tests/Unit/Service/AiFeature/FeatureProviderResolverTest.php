@@ -241,6 +241,8 @@ class FeatureProviderResolverTest extends TestCase {
 	 * @return void
 	 *
 	 * @spec openspec/changes/a-provider-and-a-place-per-ai-feature/specs/ai-feature-governance/spec.md#scenario-narrowing-the-policy-disables-a-stale-binding
+	 *
+	 * @spec openspec/specs/ai-feature-governance/spec.md#scenario-one-enforcement-point-whatever-the-trigger
 	 */
 	public function testNarrowingThePolicyRefusesAStaleBinding(): void {
 		$resolver = new FeatureProviderResolver(

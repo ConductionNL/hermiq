@@ -167,7 +167,7 @@ rather than receiving one undifferentiated user voice.
 - **GIVEN** a conversation containing user turns from two different participants
 - **WHEN** history is assembled for the model
 - **THEN** each human turn MUST be attributed to its author in the assembled history
-@e2e exclude Prompt-assembly detail not observable through the UI; asserted by a unit test on the history handler.
+@e2e exclude Prompt-assembly detail not observable through the UI; covered by tests/Unit/Service/Engine/MessageHistoryHandlerHistoryTest.php::testASharedSessionLabelsHumanTurns and ::testASingleSpeakerSessionIsNotLabelled (phpunit: with two human authors every human turn is labelled by display name, else uid; with one author no turn is)
 
 ### Requirement: Files and credentials resolve as the speaker, not the owner
 

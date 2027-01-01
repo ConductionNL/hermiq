@@ -332,7 +332,7 @@ webhook-triggered runs alike.
 - **GIVEN** a schedule with `deliver = talk` and a target room
 - **WHEN** the schedule fires and its output is delivered to that room
 - **THEN** the conversation the run produced MUST carry that room's token in `talkRoomToken`
-@e2e Live: trigger a Talk-delivering schedule and assert the produced conversation carries the target room's token.
+@e2e exclude covered by DeliveryServiceTest::testATalkDeliveryBindsTheRunsConversationToTheRoom (phpunit; the delivery binds the run's conversation to the room) and TalkRoomBindingTest::testBindingByUuidLoadsTheSessionThenBindsIt (phpunit; the bound session carries the room's token in talkRoomToken)
 
 #### Scenario: A reply to a delivered report continues that session
 
@@ -340,7 +340,7 @@ webhook-triggered runs alike.
 - **WHEN** a user replies in that room addressing the agent
 - **THEN** the turn MUST be appended to the conversation the report came from
 - **AND** the agent's answer MUST have that run's history available
-@e2e Live: deliver a report, reply in the room, and assert the answer lands on the same conversation as the report.
+@e2e exclude partly covered by TalkTurnServiceTest::testTheTurnRunsAsTheSpeakerAndIsAnsweredInTheRoom (phpunit; a reply in the room runs as a turn on the bound conversation and is answered in the room). That the answer has the delivered run's history is the engine's loading of the conversation and is not asserted here
 
 #### Scenario: Every triggered path binds
 
@@ -373,14 +373,14 @@ bound to a room it was never delivered into.
 - **GIVEN** a schedule with `deliver = talk` and no target room, falling back to Note-to-self
 - **WHEN** the run delivers its output
 - **THEN** the produced conversation MUST carry no `talkRoomToken`
-@e2e exclude Fallback-path shape assertion; asserted by unit test alongside the existing fallback-chain coverage.
+@e2e exclude covered by tests/Unit/Service/DeliveryServiceTest.php::testNoteToSelfDeliveryLeavesTheConversationUnbound (phpunit: the room binding is never written)
 
 #### Scenario: Notification delivery leaves the conversation unbound
 
 - **GIVEN** a schedule delivering by notification
 - **WHEN** the run delivers its output
 - **THEN** the produced conversation MUST carry no `talkRoomToken`
-@e2e exclude Fallback-path shape assertion; asserted by unit test.
+@e2e exclude covered by tests/Unit/Service/DeliveryServiceTest.php::testNotificationDeliveryLeavesTheConversationUnbound (phpunit: the room binding is never written)
 
 ### Requirement: A person chooses where their agents deliver by default (REQ-SPCOV-011)
 

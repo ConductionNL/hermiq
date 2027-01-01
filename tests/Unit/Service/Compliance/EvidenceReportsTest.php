@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Tests\Unit\Service\Compliance;
 
+use OCA\Hermiq\Kernel\Contracts\LiteracyReportInterface;
 use OCA\Hermiq\Service\Compliance\EvidenceReports;
 use OCA\Hermiq\Service\Eval\BiasCheckEvidence;
-use OCA\Hermiq\Service\Literacy\LiteracyReport;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 class EvidenceReportsTest extends TestCase {
 
 	public function testLiteracyDelegatesToTheReportWithTheOrganisation(): void {
-		$report = $this->createMock(LiteracyReport::class);
+		$report = $this->createMock(LiteracyReportInterface::class);
 		$report->expects($this->once())
 			->method('evidence')
 			->with('org-1')
