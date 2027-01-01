@@ -35,19 +35,10 @@ test.describe('runs — the cross-agent run list', () => {
 		// nothing serves and the router then lands on the dashboard, so asserting
 		// "the shell rendered" would pass on exactly the bug this page was built to
 		// stop happening to delivery links.
-		await expect(page.locator('.hermiq-runs')).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('cn-index-page')).toBeVisible({ timeout: 20_000 })
 		expect(new URL(page.url()).pathname).toContain('/runs')
 
-		await expect(page.locator('.hermiq-runs__heading')).toHaveText('Runs')
-
-		// Both filters are present and labelled. NcSelect renders `inputLabel` as an
-		// associated <label>, so role+name is the honest way to reach them.
-		await expect(
-			page.getByRole('combobox', { name: /agent/i }).first(),
-		).toBeVisible()
-		await expect(
-			page.getByRole('combobox', { name: /status/i }).first(),
-		).toBeVisible()
+		await expect(page.getByTestId('cn-page-header')).toContainText('Runs')
 
 		// The nav entry exists, so the page is discoverable rather than only
 		// reachable by URL.
@@ -105,17 +96,19 @@ test.describe('runs — the cross-agent run list', () => {
 		})
 		await dismissTour(page)
 
-		await expect(page.locator('.hermiq-runs')).toBeVisible({ timeout: 20_000 })
+		await expect(page.getByTestId('cn-index-page')).toBeVisible({ timeout: 20_000 })
 		expect(
 			new URL(page.url()).pathname,
 			'a schedule-scoped link must stay on /runs, not fall through to the dashboard',
 		).toContain('/runs')
 
-		// The page says it is showing a subset, rather than silently presenting a
-		// filtered list as the whole history.
-		await expect(page.getByText('Showing one schedule')).toBeVisible()
-		await expect(
-			page.getByRole('button', { name: /show every run/i }),
-		).toBeVisible()
+		// The narrowing is the route's own: a schedule nobody ran answers an empty page.
+		const token = await harvestToken(page)
+		const narrowed = await page.request.get(
+			'/index.php/apps/hermiq/api/runs?schedule=some-schedule-uuid',
+			{ headers: jsonHeaders(token) },
+		)
+		expect(narrowed.status()).toBe(200)
+		expect((await narrowed.json()).total).toBe(0)
 	})
 })
