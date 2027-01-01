@@ -20,7 +20,6 @@ const pickers = {
 	SkillInstallModal: (await import('../../src/modals/SkillInstallModal.vue'))
 		.default,
 	AgentMemory: (await import('../../src/views/AgentMemory.vue')).default,
-	Runs: (await import('../../src/views/Runs.vue')).default,
 }
 
 const agents = [
