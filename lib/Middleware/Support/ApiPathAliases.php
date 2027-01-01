@@ -208,6 +208,8 @@ final class ApiPathAliases {
 		foreach ($routes as $route) {
 			$alias = self::alias(route: $route);
 			if ($alias !== null && isset($declared[self::key(route: $alias)]) === false) {
+				// A renamed path can land on an alias already made, as /api/conversations does on /api/v1/sessions.
+				$declared[self::key(route: $alias)] = true;
 				$aliases[] = $alias;
 			}
 		}
@@ -232,7 +234,7 @@ final class ApiPathAliases {
 			$route,
 			[
 				'url'     => self::versioned(path: self::renamed(path: $url)),
-				'postfix' => ($route['postfix'] ?? '').'v1',
+				'postfix' => ($route['postfix'] ?? '').'V1',
 			]
 		);
 	}//end alias()
