@@ -249,6 +249,19 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		}//end testAGovernedTurnWithoutATokenIsRefused()
 
 		/**
+		 * An agent with no granted tools runs text-only: the runner gets no run token and no MCP config.
+		 *
+		 * @return void
+		 *
+		 * @spec openspec/specs/governed-cli-mcp-transport/spec.md#requirement-a-turn-that-cannot-be-governed-fails-loudly-and-is-never-silently-tool-less
+		 */
+		public function testAnAgentWithNoGrantedToolsRunsTextOnlyWithoutMcpConfig(): void {
+			self::assertSame('Done.', $this->turn(factory: $this->factory(tokens: null), functions: []));
+			self::assertCount(1, $this->requests);
+			self::assertSame(['provider', 'model', 'messages', 'credentialEnv'], array_keys($this->requests[0][4]));
+		}//end testAnAgentWithNoGrantedToolsRunsTextOnlyWithoutMcpConfig()
+
+		/**
 		 * A text-only turn whose egress token cannot be minted still runs, without a run token.
 		 *
 		 * @return void
