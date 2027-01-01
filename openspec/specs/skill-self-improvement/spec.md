@@ -241,6 +241,7 @@ yield 404 before any action check.
 - AND the skill's `frontmatter`/`body`/`files` MUST equal the draft's proposed content,
   written as a NEW version (prior versions unchanged)
 - AND `Skill.lastAcceptedVersionAt` MUST be stamped
+- @e2e exclude covered by SkillConsolidationServiceTest::testApplyDraftWritesVersionedContentAndCarriesComputedFields (phpunit)
 
 #### Scenario: Edit-then-accept records human curation
 
@@ -249,6 +250,7 @@ yield 404 before any action check.
 - WHEN the accepted version is inspected
 - THEN it MUST carry the reviewer's edited content, not the original LLM output
 - AND the draft MUST record `editedBeforeAccept: true` and the editor
+- @e2e exclude covered by SkillConsolidationServiceTest::testEditThenAcceptWritesTheReviewersContentOntoTheSkill (phpunit)
 
 #### Scenario: Rejecting can mark learnings as bad for future proposals
 
@@ -328,6 +330,7 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner posts `/api/skills/{id}/rollback` with version V
 - THEN the skill's `frontmatter`/`body`/`files` MUST match version V's values
 - AND a brand-new version MUST be recorded, with version V's history entry unchanged
+- @e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit)
 
 #### Scenario: Rollback leaves non-versioned fields alone
 
@@ -336,6 +339,7 @@ custodian-owner (the same seed-custodianship rule as the qualify endpoint).
 - WHEN the owner rolls back to version V
 - THEN `state`, `maturityLevel`, `levelEvidence`, and the GitHub provenance fields MUST
   retain their CURRENT values
+- @e2e exclude covered by SkillVersionServiceTest::testRollbackRestoresContentAsNewVersionKeepingNonVersionedFields (phpunit)
 
 #### Scenario: Diff covers only the versioned field set
 
