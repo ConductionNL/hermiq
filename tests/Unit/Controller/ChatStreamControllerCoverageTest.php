@@ -143,6 +143,7 @@ class ChatStreamCoverageController extends ChatStreamController {
 #[UsesClass(\OCA\Hermiq\Service\Chat\ChatRefusalFrame::class)]
 #[UsesClass(\OCA\Hermiq\Service\Chat\SessionSubject::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\StreamYieldChannel::class)]
+#[UsesClass(\OCA\Hermiq\Controller\Support\SseDataLine::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\RunTraceCollector::class)]
 #[UsesTrait(\OCA\Hermiq\Service\Engine\SanitizesForSaveTrait::class)]
 #[UsesClass(\OCA\Hermiq\Service\Engine\EngineTurnRequest::class)]

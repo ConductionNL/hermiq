@@ -36,7 +36,7 @@ class ChatStreamSseDataLineTest extends TestCase
      */
     private function encode(array $payload): string
     {
-        return SseDataLine::encode(payload: $payload);
+        return (new SseDataLine())->encode(payload: $payload);
     }//end encode()
     /**
      * A payload becomes one data line followed by the blank line that ends the event.
