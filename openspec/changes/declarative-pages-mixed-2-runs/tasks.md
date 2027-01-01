@@ -1,6 +1,6 @@
 # Tasks
 
-- [ ] Bump `@conduction/nextcloud-vue` to a release carrying ConductionNL/nextcloud-vue#3739, #3767 and #3775.
+- [x] Bump `@conduction/nextcloud-vue` to a release carrying ConductionNL/nextcloud-vue#3739, #3767 and #3775.
 - [ ] `Runs`: declare as `type: "index"` over `entitySource: "endpoint"` (`/apps/hermiq/api/runs`), with the agent and status filters, the seven columns and `?schedule=`.
 - [ ] Keep Compare (two selected runs) and Compare flow runs reachable.
 - [ ] Move provider attempts, cache share and code-run outcome into the row detail.
