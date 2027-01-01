@@ -105,6 +105,7 @@ interface AnalyticsServiceInterface {
 	 * @param string|null $status Optional status to filter on (exact match).
 	 * @param int $limit Max rows to return.
 	 * @param int $offset Rows to skip.
+	 * @param string|null $schedule Optional schedule (object) UUID: keep only that schedule's runs.
 	 *
 	 * @return array<string, mixed> The page of run rows plus the unpaged total.
 	 *
@@ -115,5 +116,6 @@ interface AnalyticsServiceInterface {
 		?string $status = null,
 		int $limit = 50,
 		int $offset = 0,
+		?string $schedule = null,
 	): array;
 }//end interface

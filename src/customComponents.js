@@ -25,6 +25,10 @@
 // See hydra ADR-036 for the v2 registry design.
 
 import { generateUrl } from '@nextcloud/router'
+import RunAgentCell from './components/runs/RunAgentCell.vue'
+import RunCompareMassAction from './components/runs/RunCompareMassAction.vue'
+import RunProviderCell from './components/runs/RunProviderCell.vue'
+import RunSummaryCell from './components/runs/RunSummaryCell.vue'
 import AgentDeleteDialog from './dialogs/AgentDeleteDialog.vue'
 import AgentFormModal from './modals/AgentFormModal.vue'
 // Context form (hermiq-context-documents): resolved by the Contexts page's
@@ -49,7 +53,6 @@ import ComplianceDashboard from './views/ComplianceDashboard.vue'
 import FlowRunCompare from './views/FlowRunCompare.vue'
 import GuardrailPolicySettings from './views/GuardrailPolicySettings.vue'
 import RunCompare from './views/RunCompare.vue'
-import Runs from './views/Runs.vue'
 import TenantOps from './views/TenantOps.vue'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 // NOTE — Features & Roadmap is NOT registered here, deliberately. The
@@ -78,14 +81,17 @@ export default {
 	// Agent memory (agent-memory change). Custom page: agent picker + tenant-scoped
 	// Memory/Session objects + char-budget bar + consolidation nudge + OR-search recall.
 	AgentMemory,
-	// Runs — the cross-agent run list. The only surface that answers "what ran
-	// last night", and the only list that can see a flow-triggered `agent-run`
-	// entry at all (those hang on the triggering object, so no schedule-scoped
-	// query matches one). Shares the analytics tenant boundary.
-	Runs,
 	// Run comparison (observability-compare-two-runs): two agent runs side by
 	// side, and two runs of one flow node by node.
 	RunCompare,
+	// The Runs index page's `mass-actions` slot: compare two selected runs.
+	RunCompareMassAction,
+	// The Runs index page's agent cell (`column-agentName` slot).
+	RunAgentCell,
+	// The Runs index page's AI provider cell (`column-providerDisclosure` slot).
+	RunProviderCell,
+	// The Runs index page's summary cell (`column-summary` slot).
+	RunSummaryCell,
 	FlowRunCompare,
 	// Tenant ops (multi-tenant-ops change). Custom page: per-org quota + EU AI Act audit
 	// export over OR objects/AuditTrail, capability-gated to org owners/admins.

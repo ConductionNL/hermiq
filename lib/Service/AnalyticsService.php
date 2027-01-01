@@ -394,6 +394,7 @@ class AnalyticsService implements AnalyticsServiceInterface
      * @param string|null $status  Optional status to filter on (exact match).
      * @param int         $limit   Max rows to return.
      * @param int         $offset  Rows to skip.
+     * @param string|null $schedule Optional schedule (object) UUID: keep only the runs of that schedule.
      *
      * @return array<string, mixed> The page of run rows plus the unpaged total.
      *
@@ -403,7 +404,8 @@ class AnalyticsService implements AnalyticsServiceInterface
         ?string $agentId=null,
         ?string $status=null,
         int $limit=50,
-        int $offset=0
+        int $offset=0,
+        ?string $schedule=null
     ): array {
         $visibleAgents = $this->loadVisibleAgents(agentId: $agentId);
         if ($visibleAgents === []) {
@@ -411,6 +413,10 @@ class AnalyticsService implements AnalyticsServiceInterface
         }
 
         $rows = $this->newestFirst(rows: $this->runRows(visibleAgents: $visibleAgents, status: $status));
+        if ($schedule !== null && $schedule !== '') {
+            // Narrowed after the tenant boundary, so a schedule id outside it only ever yields an empty page.
+            $rows = array_values(array_filter($rows, static fn (array $row): bool => ($row['objectId'] ?? null) === $schedule));
+        }
 
         // `total` is the count BEFORE paging, so a pager can say "51 to 100 of 340".
         // Counting the page instead is how a list quietly claims it is complete.
