@@ -83,13 +83,38 @@ class ApiPathAliasesRenameTest extends TestCase {
 		$this->assertSame(
 			expected: [
 				$routes['routes'][0],
-				['name' => 'conversations#create', 'url' => '/api/v1/sessions', 'verb' => 'post', 'postfix' => 'v1'],
+				['name' => 'conversations#create', 'url' => '/api/v1/sessions', 'verb' => 'post', 'postfix' => 'V1'],
 				$routes['routes'][1],
 				$routes['routes'][2],
 			],
 			actual: $declared['routes']
 		);
 	}//end testAnAlreadyDeclaredAliasIsNotAddedTwice()
+
+	/**
+	 * A renamed path whose alias another route already produced adds no second copy.
+	 *
+	 * @return void
+	 */
+	public function testARenamedPathLandingOnAnotherAliasIsNotAddedTwice(): void {
+		$routes = [
+			'routes' => [
+				['name' => 'session#index', 'url' => '/api/sessions', 'verb' => 'GET'],
+				['name' => 'session#index', 'url' => '/api/conversations', 'verb' => 'GET', 'postfix' => 'legacy'],
+			],
+		];
+
+		$declared = ApiPathAliases::withVersionedAliases(routes: $routes);
+
+		$this->assertSame(
+			expected: [
+				['name' => 'session#index', 'url' => '/api/v1/sessions', 'verb' => 'GET', 'postfix' => 'V1'],
+				$routes['routes'][0],
+				$routes['routes'][1],
+			],
+			actual: $declared['routes']
+		);
+	}//end testARenamedPathLandingOnAnotherAliasIsNotAddedTwice()
 
 	/**
 	 * Without versioned routes the aliases come first; other keys are kept and a
@@ -111,7 +136,7 @@ class ApiPathAliasesRenameTest extends TestCase {
 		$this->assertSame(expected: $routes['ocs'], actual: $declared['ocs']);
 		$this->assertSame(
 			expected: [
-				['name' => 'things#index', 'url' => '/api/v1/things', 'postfix' => 'v1'],
+				['name' => 'things#index', 'url' => '/api/v1/things', 'postfix' => 'V1'],
 				$routes['routes'][0],
 				$routes['routes'][1],
 			],
