@@ -249,13 +249,7 @@ class MigrateConversationsToSessions implements IRepairStep {
 			)
 		);
 
-		$differing = array_merge(
-			$this->verifyFamily(objectService: $objectService, sourceSchema: self::CONVERSATION_SCHEMA, targetSchema: self::SESSION_SCHEMA),
-			$this->verifyFamily(objectService: $objectService, sourceSchema: self::MESSAGE_SCHEMA, targetSchema: self::SESSION_TURN_SCHEMA)
-		);
-		foreach ($differing as $line) {
-			$output->warning('Verification: ' . $line);
-		}
+		$differing = $this->verifyAll(objectService: $objectService, output: $output);
 
 		$detail = sprintf(
 			'sessions: %d copied, %d already present, %d failed; turns: %d copied, %d already present, %d failed',
@@ -267,61 +261,130 @@ class MigrateConversationsToSessions implements IRepairStep {
 			$turns['failed']
 		);
 
-		if ($differing !== []) {
-			$detail .= sprintf('; verification: %d object(s) differ from their source', count($differing));
-		}
-
+		$detail .= $this->verificationDetail(differing: $differing);
 		$output->info('Hermiq session migration — ' . $detail);
 		$this->logger->info('[hermiq] session-data-migration: ' . $detail);
 
-		$outcome = 'migrated';
-		if (($sessions['failed'] + $turns['failed']) > 0 || $differing !== []) {
-			$outcome = 'partial';
-		}
+		$outcome = $this->outcomeOf(failed: ($sessions['failed'] + $turns['failed']), differing: $differing);
 
 		$this->recordOutcome(outcome: $outcome, detail: $detail);
 	}//end runInner()
 
 	/**
-	 * Compare every migrated object with its source, property by property.
-	 *
-	 * A count of copied objects passes while every copy is empty, so each copy is read back and
-	 * each property the source carried is checked. A source without a readable copy is not listed
-	 * here: the copy pass already counts it as failed.
+	 * Verify both families and print what differs.
 	 *
 	 * @param ObjectService $objectService OpenRegister's object read path.
-	 * @param string        $sourceSchema  Source schema slug.
-	 * @param string        $targetSchema  Target schema slug.
+	 * @param IOutput       $output        Repair output channel.
+	 *
+	 * @return list<string> One line per copy that differs.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function verifyAll(ObjectService $objectService, IOutput $output): array {
+		$pairs = [
+			new FamilyMigration(output: $output, sourceSchema: self::CONVERSATION_SCHEMA, targetSchema: self::SESSION_SCHEMA),
+			new FamilyMigration(output: $output, sourceSchema: self::MESSAGE_SCHEMA, targetSchema: self::SESSION_TURN_SCHEMA),
+		];
+		$found = [];
+		foreach ($pairs as $family) {
+			$found = array_merge($found, $this->verifyFamily(objectService: $objectService, family: $family));
+		}
+
+		foreach ($found as $line) {
+			$output->warning('Verification: ' . $line);
+		}
+
+		return $found;
+	}//end verifyAll()
+
+	/**
+	 * The outcome to record: partial when a copy failed or differs, else migrated.
+	 *
+	 * @param int          $failed    How many copies failed.
+	 * @param list<string> $differing The lines of the copies that differ.
+	 *
+	 * @return string The outcome.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function outcomeOf(int $failed, array $differing): string {
+		if ($failed > 0 || $differing !== []) {
+			return 'partial';
+		}
+
+		return 'migrated';
+	}//end outcomeOf()
+
+	/**
+	 * The detail suffix that says how many copies differ, or nothing.
+	 *
+	 * @param list<string> $differing The lines of the copies that differ.
+	 *
+	 * @return string The suffix.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function verificationDetail(array $differing): string {
+		if ($differing === []) {
+			return '';
+		}
+
+		return sprintf('; verification: %d object(s) differ from their source', count($differing));
+	}//end verificationDetail()
+
+	/**
+	 * Compare every migrated object with its source, property by property.
+	 *
+	 * A source without a readable copy is not listed: the copy pass counts it as failed.
+	 *
+	 * @param ObjectService   $objectService OpenRegister's object read path.
+	 * @param FamilyMigration $family        The source and target schema.
 	 *
 	 * @return list<string> One line per copy that differs: the schema, the uuid and the properties.
 	 *
 	 * @spec openspec/specs/session-data-migration/spec.md
 	 */
-	private function verifyFamily(ObjectService $objectService, string $sourceSchema, string $targetSchema): array {
+	private function verifyFamily(ObjectService $objectService, FamilyMigration $family): array {
 		$copies = [];
-		foreach ($this->readSource(objectService: $objectService, schema: $targetSchema) as $copy) {
+		foreach ($this->readSource(objectService: $objectService, schema: $family->targetSchema) as $copy) {
 			$copies[trim((string) $copy->getUuid())] = $copy;
 		}
 
 		$found = [];
-		foreach ($this->readSource(objectService: $objectService, schema: $sourceSchema) as $source) {
+		foreach ($this->readSource(objectService: $objectService, schema: $family->sourceSchema) as $source) {
 			$uuid = trim((string) $source->getUuid());
-			if ($uuid === '' || isset($copies[$uuid]) === false) {
-				continue;
-			}
-
-			$differing = (new SessionCopyComparison())->differences(
-				source: $source->getObject(),
-				copy: $copies[$uuid]->getObject(),
-				targetSchema: $targetSchema
-			);
-			if ($differing !== []) {
-				$found[] = $targetSchema . ' ' . $uuid . ': ' . implode(', ', $differing);
+			$line = $this->differenceOf(uuid: $uuid, pair: [$source, ($copies[$uuid] ?? null)], targetSchema: $family->targetSchema);
+			if ($line !== null) {
+				$found[] = $line;
 			}
 		}
 
 		return $found;
 	}//end verifyFamily()
+
+	/**
+	 * The line naming what differs between a source and its copy, or null when they match or there is no copy.
+	 *
+	 * @param string                           $uuid         The object's uuid.
+	 * @param array{0: ObjectEntity, 1: ObjectEntity|null} $pair The source and its copy.
+	 * @param string                           $targetSchema The copy's schema.
+	 *
+	 * @return string|null The line, or null.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function differenceOf(string $uuid, array $pair, string $targetSchema): ?string {
+		if ($uuid === '' || $pair[1] === null) {
+			return null;
+		}
+
+		$differing = (new SessionCopyComparison())->differences(source: $pair[0]->getObject(), copy: $pair[1]->getObject(), targetSchema: $targetSchema);
+		if ($differing === []) {
+			return null;
+		}
+
+		return $targetSchema . ' ' . $uuid . ': ' . implode(', ', $differing);
+	}//end differenceOf()
 
 	/**
 	 * Copy one source schema onto its target, live rows and archived rows alike.
