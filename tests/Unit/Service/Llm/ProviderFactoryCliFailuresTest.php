@@ -262,6 +262,17 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		}//end testATextOnlyTurnRunsWithoutAnEgressToken()
 
 		/**
+		 * An empty resolved tool set is the text-only path: it runs, and carries no MCP config.
+		 *
+		 * @return void
+		 */
+		public function testAnEmptyToolSetRunsTextOnlyWithoutAnMcpConfig(): void {
+			self::assertSame('Done.', $this->turn(factory: $this->factory(tokens: null), functions: []));
+			self::assertCount(1, $this->requests);
+			self::assertArrayNotHasKey('mcpConfig', $this->requests[0][4]);
+		}//end testAnEmptyToolSetRunsTextOnlyWithoutAnMcpConfig()
+
+		/**
 		 * Without a run-token service a text-only turn runs without a run token.
 		 *
 		 * @return void

@@ -222,9 +222,11 @@ Both layers MUST fail closed. The allowlist MUST NOT be bypassable from inside t
 If a turn requests tools but the selected transport cannot honour them, Hermiq MUST raise a clear error
 before the CLI is spawned. It MUST NOT downgrade the turn to text-only, because a tool-less agent looks
 healthy and simply never calls a tool. Specifically, Hermiq MUST raise when: the governed MCP endpoint is not
-reachable from the runner; the per-run token cannot be minted or the MCP config cannot be written; the agent's
-resolved tool set is **empty** while the turn requires tools; or `--tools ""` / `--strict-mcp-config` is
-absent from the assembled arguments.
+reachable from the runner; the per-run token cannot be minted or the MCP config cannot be written; or `--tools ""` / `--strict-mcp-config`
+is absent from the assembled arguments. A turn carrying **no** tool functions is a text-only turn by design (an
+agent may legitimately have no tools): it is not governed, carries only an egress token, and runs without an MCP
+config. Hermiq does not mark a turn as "requiring tools" apart from its tool functions, so an agent that
+*should* have tools but resolves to none is a configuration problem the agent's settings show, not a turn error.
 
 @e2e exclude Backend transport failure modes — covered by PHPUnit (ProviderFactory cli branch)
 
@@ -235,12 +237,14 @@ absent from the assembled arguments.
 - **WHEN** the governed MCP endpoint cannot be reached from the runner
 - **THEN** a `ProviderUnavailableException` (503) naming the cause is raised and no CLI turn is attempted
 
-#### Scenario: an empty resolved tool set raises rather than running text-only
+#### Scenario: an empty resolved tool set is a text-only turn, never a governed one
 
-- **GIVEN** a tool-requiring `cli`-mode turn whose agent resolves to zero granted tools
+@e2e exclude no screen; covered by tests/Unit/Service/Llm/ProviderFactoryCliFailuresTest.php::testAnEmptyToolSetRunsTextOnlyWithoutAnMcpConfig (phpunit)
+
+- **GIVEN** a `cli`-mode turn whose agent resolves to zero granted tools
 - **WHEN** the turn is dispatched
-- **THEN** it fails with a clear error
-- **AND** no text-only turn is run in its place
+- **THEN** it runs as a text-only turn with no MCP config and no run token for tools
+- **AND** a turn with at least one tool is never downgraded to this path (it is governed or raises)
 
 #### Scenario: a missing lockdown flag raises
 
