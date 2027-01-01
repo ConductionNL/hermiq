@@ -116,15 +116,26 @@ test("the CLI child's home and temp directory are its throwaway scratch", async 
 	try {
 		const { run } = loadRunner({ RUNNER_TIMEOUT_MS: '60000' })
 		const result = await run({
-			provider: stubProvider(dir, 'cat >/dev/null\nprintf "%s|%s|%s" "$HOME" "$TMPDIR" "$PWD"'),
+			provider: stubProvider(
+				dir,
+				'cat >/dev/null\nprintf "%s|%s|%s" "$HOME" "$TMPDIR" "$PWD"',
+			),
 			model: 'm',
 			messages: [{ role: 'user', content: 'hi' }],
 		})
 		const [home, tmp, cwd] = result.text.split('|')
 
-		assert.strictEqual(home, cwd, 'HOME is the working directory the runner made')
+		assert.strictEqual(
+			home,
+			cwd,
+			'HOME is the working directory the runner made',
+		)
 		assert.strictEqual(tmp, cwd, 'TMPDIR is that same directory')
-		assert.match(path.basename(cwd), /^llm-runner-/, 'it is the per-call scratch, not a workspace')
+		assert.match(
+			path.basename(cwd),
+			/^llm-runner-/,
+			'it is the per-call scratch, not a workspace',
+		)
 	} finally {
 		process.env = saved
 		fs.rmSync(dir, { recursive: true, force: true })
@@ -142,7 +153,11 @@ test('the scratch directory is gone after a turn that succeeds and after one tha
 			model: 'm',
 			messages: [{ role: 'user', content: 'hi' }],
 		})
-		assert.strictEqual(fs.existsSync(ok.text), false, 'removed after a good turn')
+		assert.strictEqual(
+			fs.existsSync(ok.text),
+			false,
+			'removed after a good turn',
+		)
 
 		const pwdFile = path.join(dir, 'pwd')
 		await assert.rejects(
@@ -152,7 +167,11 @@ test('the scratch directory is gone after a turn that succeeds and after one tha
 				messages: [{ role: 'user', content: 'hi' }],
 			}),
 		)
-		assert.strictEqual(fs.existsSync(fs.readFileSync(pwdFile, 'utf8')), false, 'removed after a failing turn')
+		assert.strictEqual(
+			fs.existsSync(fs.readFileSync(pwdFile, 'utf8')),
+			false,
+			'removed after a failing turn',
+		)
 	} finally {
 		process.env = saved
 		fs.rmSync(dir, { recursive: true, force: true })
@@ -170,12 +189,18 @@ test("a forge credential in the runner's own environment never reaches the CLI c
 			GITHUB_TOKEN: 'forge-secret-9f3a',
 		})
 		const result = await run({
-			provider: stubProvider(dir, 'cat >/dev/null\nenv\nprintf "ARGV:%s\\n" "$0" "$@"\nprintf "CWD:%s\\n" "$PWD"'),
+			provider: stubProvider(
+				dir,
+				'cat >/dev/null\nenv\nprintf "ARGV:%s\\n" "$0" "$@"\nprintf "CWD:%s\\n" "$PWD"',
+			),
 			model: 'm',
 			messages: [{ role: 'user', content: 'hi' }],
 		})
 
-		assert.ok(result.text.includes('PATH='), 'the stub did print its environment')
+		assert.ok(
+			result.text.includes('PATH='),
+			'the stub did print its environment',
+		)
 		assert.strictEqual(result.text.includes('forge-secret-9f3a'), false)
 	} finally {
 		process.env = saved

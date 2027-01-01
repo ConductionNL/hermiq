@@ -148,7 +148,7 @@ class WorkspaceToolset {
 			return;
 		}
 
-		if ((string)$arguments['workspaceId'] !== $this->provider->workspaceId(runKey: $runKey)) {
+		if (hash_equals($this->provider->workspaceId(runKey: $runKey), (string)$arguments['workspaceId']) === false) {
 			throw new WorkspaceException(
 				errorCode: WorkspaceException::WORKSPACE_MISMATCH,
 				message: 'That workspace does not belong to this run.'

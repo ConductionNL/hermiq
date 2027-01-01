@@ -59,4 +59,31 @@ class SchemaMapper {
 	public function findByApplicationAndSlug(string $slug, string $application): ?Schema {
 		return null;
 	}//end findByApplicationAndSlug()
+
+	/**
+	 * Find the schemas with a slug — mirrors the real mapper's signature
+	 * (openregister lib/Db/SchemaMapper.php), used by the register-scoped
+	 * schema lookup of the session data migration.
+	 *
+	 * @param string                 $slug              The schema slug.
+	 * @param object|int|null        $query             A list query, or a limit for older callers.
+	 * @param bool|int               $_rbac             Whether RBAC applies.
+	 * @param bool                   $_multitenancy     Whether multi-tenancy applies.
+	 * @param bool                   $positionalTenancy Whether positional tenancy applies.
+	 * @param int                    $limit             The page size.
+	 * @param int                    $offset            The page offset.
+	 *
+	 * @return array<int, Schema> The schemas with that slug.
+	 */
+	public function findBySlug(
+		string $slug,
+		object|int|null $query = null,
+		bool|int $_rbac = true,
+		bool $_multitenancy = true,
+		bool $positionalTenancy = true,
+		int $limit = 10,
+		int $offset = 0,
+	): array {
+		return [];
+	}//end findBySlug()
 }//end class
