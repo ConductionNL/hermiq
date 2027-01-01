@@ -33,6 +33,7 @@ EvalRunServiceTest / EvalScoringServiceTest — no committed Playwright coverage
 - THEN the object is persisted via `createObjectStore('evaldataset', ...)` against
   `register=hermiq, schema=evaldataset`
 - AND it inherits OpenRegister's owner/organisation scoping like every other Hermiq object
+@e2e exclude covered in part by tests/vitest/eval-dataset-form-payload.spec.js (vitest): the form registers the evaldataset type in the hermiq register and saves a named dataset with several cases as one object through the shared store. Not asserted: OpenRegister's owner and organisation scoping, which is its own behaviour
 
 #### Scenario: Case expectation types
 - GIVEN an EvalDataset being authored
@@ -43,6 +44,7 @@ EvalRunServiceTest / EvalScoringServiceTest — no committed Playwright coverage
 - AND WHEN `expectationType` is `rubric`
 - THEN the case MUST carry a non-empty `rubric` string and MAY carry a
   `rubricPassThreshold` (default `0.7`)
+@e2e exclude covered in part by tests/vitest/eval-dataset-form-payload.spec.js (vitest): the form keeps the matching field of each expectation type and drops the others. Not asserted: that the schema refuses a case without it, and the `rubricPassThreshold` default of 0.7, which the form does not set
 
 ### Requirement: An EvalRun executes each case through the agent's real engine path
 The system MUST execute every EvalCase in a triggered EvalRun by calling
@@ -405,6 +407,7 @@ construction assertions (with-half = installed ∪ linked, per-skill detach).
 - GIVEN a dataset whose `skillRefs` is empty
 - WHEN the owner triggers a run with `baseline: true`
 - THEN the response MUST be `400` and no case executes
+- @e2e exclude a crafted request; covered by EvalRunControllerTest::testBaselineWithEmptySkillRefsReturns400 and EvalRunServicePairedTest::testBaselineWithoutLinkedSkillsIsRejected (phpunit)
 
 ### Requirement: The engine run loop exposes the effective skill set to a run
 
@@ -503,6 +506,7 @@ via the baseline-toggle coverage in tests/e2e/skill-evals.spec.ts.
   half used 900
 - WHEN `BudgetService::isBlocked()` next evaluates that organisation
 - THEN the full 1900 tokens MUST be included in the usage sum
+- @e2e exclude covered by EvalRunServicePairedTest::testJointPairedRunRecordsBothHalvesAndDelta (both halves' usage land in the one audit entry) and BudgetPayloadRulesTest::testARunsTokensArePromptPlusCompletion (the budget sums that entry) (phpunit)
 
 #### Scenario: Per-skill halves all land in one budget sum
 
@@ -510,6 +514,7 @@ via the baseline-toggle coverage in tests/e2e/skill-evals.spec.ts.
   halves used 1000, 900, and 800 tokens
 - WHEN `BudgetService::isBlocked()` next evaluates that organisation
 - THEN the full 2700 tokens MUST be included in the usage sum
+- @e2e exclude covered by EvalRunServicePairedTest::testPerSkillModeRunsOneWithoutHalfPerSkill (every half's usage lands in the one audit entry) and BudgetPayloadRulesTest::testARunsTokensArePromptPlusCompletion (the budget sums that entry) (phpunit)
 
 ### Requirement: A completed paired run is the only writer of l5 evidence
 

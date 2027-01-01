@@ -200,6 +200,7 @@ being revisited. A feature binding MUST NOT be able to widen what a policy permi
 - **GIVEN** a feature whose binding is outside the current policy
 - **WHEN** it is run from a schedule tick, a manual run and an interactive turn
 - **THEN** all three MUST be refused identically
+- @e2e exclude partly covered by ChatDriverGatesTest::testARefusingFeatureGateRefusesTheDriver (phpunit; the one gate every run takes through ProviderFactory::createChatDriver refuses the driver) and FeatureProviderResolverTest::testNarrowingThePolicyRefusesAStaleBinding (phpunit; a binding outside the policy is refused). That the schedule tick, the manual run and the interactive turn each reach that gate is not asserted here
 
 ### Requirement: A configured provider MUST declare where it runs
 

@@ -176,6 +176,43 @@ describe('AgentRunHistoryWidget, rendered', () => {
 		anchor.mockRestore()
 	})
 
+	it('fetches a run trace on first expand only and reuses it on later toggles', async () => {
+		agents.getRunTrace.mockResolvedValueOnce({
+			toolStepsAvailable: true,
+			steps: [{ seq: 1, type: 'tool', name: 'search', durationMs: 5 }],
+		})
+		const { w } = await mountWidget(History)
+
+		await click(w, 'Details')
+		await click(w, 'Hide details')
+		expect(w.find('.agent-run-history-widget__trace').exists()).toBe(false)
+		await click(w, 'Details')
+
+		expect(agents.getRunTrace).toHaveBeenCalledTimes(1)
+		expect(agents.getRunTrace).toHaveBeenCalledWith('s1', 'r1')
+		expect(w.find('.agent-run-history-widget__trace-step-name').text()).toBe(
+			'search',
+		)
+		expect(w.find('.agent-run-history-widget__trace-hint').exists()).toBe(false)
+	})
+
+	it('labels a run without tool-call detail instead of implying no tool activity', async () => {
+		agents.getRunTrace.mockResolvedValueOnce({
+			toolStepsAvailable: false,
+			steps: [],
+		})
+		const { w } = await mountWidget(History)
+
+		await click(w, 'Details')
+
+		expect(w.find('.agent-run-history-widget__trace-hint').text()).toBe(
+			"Tool-level detail is unavailable for this run's execution path.",
+		)
+		expect(w.find('.agent-run-history-widget__empty-hint').text()).toBe(
+			'No step detail recorded for this run.',
+		)
+	})
+
 	it('shows a warning when an expanded trace cannot be loaded', async () => {
 		agents.getRunTrace.mockRejectedValueOnce(new Error('x'))
 		const { w } = await mountWidget(History)
@@ -183,6 +220,31 @@ describe('AgentRunHistoryWidget, rendered', () => {
 		expect(w.find('.agent-run-history-widget__trace-cell').text()).toBe(
 			"Could not load this run's trace.",
 		)
+	})
+
+	it('shows an empty-state hint instead of an error for an agent whose schedule has not run', async () => {
+		agents.listRuns.mockResolvedValueOnce([])
+		const { w } = await mountWidget(History)
+
+		expect(w.find('.agent-run-history-widget__empty-hint').text()).toBe(
+			'No runs yet.',
+		)
+		expect(w.find('nc-notecard').exists()).toBe(false)
+		expect(w.find('table').exists()).toBe(false)
+	})
+
+	it('shows the refusal message when a replay is blocked and renders no preview', async () => {
+		agents.replayRun.mockRejectedValueOnce({
+			response: { data: { error: 'The kill-switch is engaged for this schedule.' } },
+		})
+		const { w } = await mountWidget(History)
+
+		await click(w, 'Replay')
+
+		expect(toasts).toEqual([
+			['error', 'The kill-switch is engaged for this schedule.'],
+		])
+		expect(w.text()).not.toContain('Replay preview')
 	})
 
 	it('offers Re-run only on a dead-lettered run and runs the schedule from it', async () => {

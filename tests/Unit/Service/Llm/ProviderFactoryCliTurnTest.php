@@ -285,6 +285,8 @@ namespace OCA\Hermiq\Tests\Unit\Service\Llm {
 		 * @return void
 		 *
 		 * @spec openspec/changes/persistent-llm-process/tasks.md#0-sequencing-and-the-blocking-decision
+		 *
+		 * @spec openspec/specs/warm-start-and-cli-step-visibility/spec.md#scenario-opening-a-chat-warms-the-agents-process
 		 */
 		public function testAGovernedWarmUpStartsTheTurnsProcess(): void {
 			$factory = $this->factory();

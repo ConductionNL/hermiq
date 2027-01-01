@@ -1443,4 +1443,22 @@ class HermiqToolProviderTest extends TestCase {
 		$this->assertSame('tool_failed', $result['error']['code']);
 
 	}//end testWebResearchToolFailureNeverThrowsAcrossTheMcpBoundary()
+
+	/**
+	 * No tool the LLM can be offered captures or promotes skill learnings: both run in
+	 * background jobs, so a model has no function that writes to a skill's learnings.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/specs/skill-learnings/spec.md#scenario-no-agent-invocable-capture-surface-exists
+	 */
+	public function testNoToolCapturesOrPromotesSkillLearnings(): void {
+		$offered = [];
+		foreach ($this->provider('alice')->getTools() as $tool) {
+			$offered[] = strtolower(((string)($tool['id'] ?? '')) . ' ' . ((string)($tool['name'] ?? '')));
+		}
+
+		$this->assertNotEmpty($offered);
+		$this->assertSame([], array_values(array_filter($offered, static fn (string $text): bool => str_contains($text, 'learning') === true)));
+	}//end testNoToolCapturesOrPromotesSkillLearnings()
 }//end class

@@ -64,6 +64,7 @@ introduce a second tool-execution path or side channel for workspace access.
 - AND the forge host MUST be resolved server-side from configuration, never from the argument
 
 #### Scenario: Workspace tools dispatch through the single governed path
+@e2e exclude agent tool dispatch inside the run, no screen; covered by tests/Unit/Service/Workspace/WorkspaceToolsGovernedDispatchTest.php::testAWorkspaceToolMeetsTheSameGatesAsAnyOtherTool (a workspace write tool is refused under the organisation's deny, held for approval under confirm, and dispatched to the facade only when neither gate applies) (phpunit). Redaction of the result is not asserted there
 - GIVEN a workspace tool invocation arriving over the governed MCP endpoint
 - WHEN the invocation is dispatched
 - THEN it MUST pass through the same invoker used by every other governed tool
