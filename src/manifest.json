@@ -936,7 +936,8 @@
 			},
 			"slots": {
 				"mass-actions": "RunCompareMassAction",
-				"column-providerDisclosure": "RunProviderCell"
+				"column-providerDisclosure": "RunProviderCell",
+				"column-summary": "RunSummaryCell"
 			}
 		},
 		{

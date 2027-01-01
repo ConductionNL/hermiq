@@ -27,6 +27,7 @@
 import { generateUrl } from '@nextcloud/router'
 import RunCompareMassAction from './components/runs/RunCompareMassAction.vue'
 import RunProviderCell from './components/runs/RunProviderCell.vue'
+import RunSummaryCell from './components/runs/RunSummaryCell.vue'
 import AgentDeleteDialog from './dialogs/AgentDeleteDialog.vue'
 import AgentFormModal from './modals/AgentFormModal.vue'
 // Context form (hermiq-context-documents): resolved by the Contexts page's
@@ -92,6 +93,8 @@ export default {
 	RunCompareMassAction,
 	// The Runs index page's AI provider cell (`column-providerDisclosure` slot).
 	RunProviderCell,
+	// The Runs index page's summary cell (`column-summary` slot).
+	RunSummaryCell,
 	FlowRunCompare,
 	// Tenant ops (multi-tenant-ops change). Custom page: per-org quota + EU AI Act audit
 	// export over OR objects/AuditTrail, capability-gated to org owners/admins.
