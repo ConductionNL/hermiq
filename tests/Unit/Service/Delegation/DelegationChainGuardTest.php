@@ -18,9 +18,12 @@ use OCA\Hermiq\Service\Engine\DelegationContext;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DelegationChainGuard::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DelegationContext::class)]
+#[UsesClass(\OCA\Hermiq\Service\Engine\DelegationFrame::class)]
 class DelegationChainGuardTest extends TestCase {
 
 	private DelegationContext $context;
