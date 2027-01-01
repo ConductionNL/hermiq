@@ -299,7 +299,10 @@ describe('TenantOps mounted', () => {
 		await flushPromises()
 		expect(ops.reassignAgent).toHaveBeenCalledWith('u1', 'carol')
 		expect(toasts).toContainEqual(['success', 'Agent reassigned.'])
-		expect(wrapper.vm.reassignDrafts.u1).toBe('')
+		expect(
+			wrapper.findComponent({ name: 'TenantOpsAccessReviewWidget' }).vm
+				.reassignDrafts.u1,
+		).toBe('')
 	})
 
 	// inapp-settings-section: guardrail policy lives in the settings foldout only.

@@ -23,7 +23,9 @@ const widgets = {
 	AgentRunOperationsWidget: (
 		await import('../../src/widgets/AgentRunOperationsWidget.vue')
 	).default,
-	TenantOps: (await import('../../src/views/TenantOps.vue')).default,
+	TenantOpsAccessReviewWidget: (
+		await import('../../src/views/TenantOpsAccessReviewWidget.vue')
+	).default,
 	ComplianceOperations: (
 		await import('../../src/widgets/ComplianceOperations.vue')
 	).default,

@@ -2,7 +2,7 @@
  * SPDX-License-Identifier: EUPL-1.2
  * SPDX-FileCopyrightText: 2026 Conduction B.V. <info@conduction.nl>
  *
- * The tenant operations page (budgets, model policies, access review) and the
+ * The tenant operations page (budgets and model policies; the access review is TenantOpsAccessReviewWidget) and the
  * run list (filters, paging, comparison selection, labels), mounted with their
  * API doubled.
  */
@@ -29,18 +29,12 @@ vi.mock('../../src/api/modelPolicy.js', () => ({
 	listModelPoliciesWithDataUse: vi.fn(),
 	updateModelPolicy: vi.fn(),
 }))
-vi.mock('../../src/api/tenantOps.js', () => ({
-	attestReviewed: vi.fn(),
-	getAccessReview: vi.fn(),
-	reassignAgent: vi.fn(),
-}))
 vi.mock('../../src/api/analytics.js', () => ({ listRuns: vi.fn() }))
 const store = { registerObjectType: vi.fn(), fetchCollection: vi.fn() }
 vi.mock('../../src/store/store.js', () => ({ useAgentStore: () => store }))
 
 const budgets = await import('../../src/api/budgets.js')
 const policy = await import('../../src/api/modelPolicy.js')
-const ops = await import('../../src/api/tenantOps.js')
 const analytics = await import('../../src/api/analytics.js')
 const { default: TenantOps } = await import('../../src/views/TenantOps.vue')
 const { default: Runs } = await import('../../src/views/Runs.vue')
@@ -78,7 +72,6 @@ beforeEach(() => {
 		policies: [{ id: 'p1' }],
 		dataUse: { openai: 'no-training' },
 	})
-	ops.getAccessReview.mockResolvedValue({ agents: [{ uuid: 'u1', name: 'Bot' }] })
 })
 
 /**
@@ -100,7 +93,7 @@ async function mountOps(
 }
 
 describe('TenantOps loading', () => {
-	it('loads review, budgets with their status, and policies for a manager', async () => {
+	it('loads budgets with their status and policies for a manager', async () => {
 		const w = await mountOps()
 		expect(w.vm.selectedOrg).toBe('org1')
 		expect(budgets.listBudgets).toHaveBeenCalledWith('org1')
@@ -113,8 +106,6 @@ describe('TenantOps loading', () => {
 			{ id: 'b2', status: null },
 		])
 		expect(w.vm.modelPolicies).toEqual([{ id: 'p1' }])
-		expect(w.vm.reviewAgents).toEqual([{ uuid: 'u1', name: 'Bot' }])
-		expect(w.vm.reassignDrafts).toEqual({ u1: '' })
 		expect(w.vm.orgOptions).toEqual([
 			{ label: 'Org one', value: 'org1' },
 			{ label: 'org2', value: 'org2' },
@@ -126,7 +117,6 @@ describe('TenantOps loading', () => {
 		const w = await mountOps('nope', false)
 		expect(w.vm.organisations).toEqual([])
 		expect(budgets.listBudgets).not.toHaveBeenCalled()
-		expect(ops.getAccessReview).not.toHaveBeenCalled()
 		expect(policy.listModelPoliciesWithDataUse).not.toHaveBeenCalled()
 	})
 
@@ -147,12 +137,9 @@ describe('TenantOps loading', () => {
 		policy.listModelPoliciesWithDataUse.mockRejectedValueOnce(
 			new Error('Policies down'),
 		)
-		ops.getAccessReview.mockRejectedValueOnce({})
 		const w = await mountOps()
 		expect(w.vm.budgetError).toBe('Budget store down')
 		expect(w.vm.policyError).toBe('Policies down')
-		expect(w.vm.reviewError).toBe('Unknown error')
-		expect(w.vm.reviewLoading).toBe(false)
 	})
 })
 
@@ -332,96 +319,6 @@ describe('TenantOps model policies', () => {
 				fallbackChain: [{ provider: 'ollama', model: 'a' }],
 			}),
 		).toContain('fallbacks: ollama/a')
-	})
-})
-
-describe('TenantOps access review', () => {
-	it('lays out the review rows', async () => {
-		ops.getAccessReview.mockResolvedValueOnce({
-			agents: [
-				{
-					uuid: 'u1',
-					tools: ['a', 'b'],
-					enableRag: true,
-					reassignmentFlag: true,
-				},
-				{
-					uuid: 'u2',
-					name: 'Two',
-					owner: 'o',
-					actingUser: 'x',
-					lastRunAt: '2026-01-01T00:00:00Z',
-					reviewedAt: '2026-02-01T00:00:00Z',
-					reviewedBy: 'admin',
-					enableRag: true,
-					ragSearchMode: 'hybrid',
-				},
-			],
-		})
-		const w = await mountOps()
-		const [one, two] = w.vm.reviewRows
-		expect(one).toMatchObject({
-			name: 'u1',
-			owner: '—',
-			actingUser: '—',
-			lastRunAt: 'Never',
-			capabilities: 'a, b — RAG (default)',
-			reviewState: 'Not yet reviewed',
-			reassignmentFlag: true,
-		})
-		expect(two.capabilities).toBe('No tools — RAG (hybrid)')
-		expect(two.reviewState).toMatch(/\(admin\)$/)
-		expect(two.reassignmentFlag).toBe(false)
-		expect(w.vm.capabilitySummary({})).toBe('No tools')
-		expect(w.vm.capabilitySummary({ tools: ['mail.send'] })).toBe('mail.send')
-		expect(w.vm.reviewColumns.map((c) => c.key)).toEqual([
-			'name',
-			'owner',
-			'actingUser',
-			'lastRunAt',
-			'capabilities',
-			'reviewState',
-			'reassignmentFlag',
-		])
-	})
-
-	it('attests a review and reloads, or shows the refusal', async () => {
-		const w = await mountOps()
-		await w.vm.markReviewed({ uuid: 'u1' })
-		expect(ops.attestReviewed).toHaveBeenCalledWith('u1')
-		expect(toasts).toContainEqual(['success', 'Agent marked as reviewed.'])
-		ops.attestReviewed.mockRejectedValueOnce({
-			response: { data: { error: 'Not yours' } },
-		})
-		await w.vm.markReviewed({ uuid: 'u1' })
-		ops.attestReviewed.mockRejectedValueOnce({})
-		await w.vm.markReviewed({ uuid: 'u1' })
-		expect(toasts.slice(-2)).toEqual([
-			['error', 'Not yours'],
-			['error', 'Could not record the review.'],
-		])
-		expect(w.vm.reviewBusyUuid).toBe('')
-	})
-
-	it('reassigns only to a named user, clearing the draft afterwards', async () => {
-		const w = await mountOps()
-		w.vm.reassignDrafts.u1 = '  '
-		await w.vm.reassign({ uuid: 'u1' })
-		expect(ops.reassignAgent).not.toHaveBeenCalled()
-		w.vm.reassignDrafts.u1 = ' bob '
-		await w.vm.reassign({ uuid: 'u1' })
-		expect(ops.reassignAgent).toHaveBeenCalledWith('u1', 'bob')
-		expect(w.vm.reassignDrafts.u1).toBe('')
-		w.vm.reassignDrafts.u1 = 'eve'
-		ops.reassignAgent.mockRejectedValueOnce({})
-		await w.vm.reassign({ uuid: 'u1' })
-		expect(toasts.at(-1)).toEqual(['error', 'Could not reassign the agent.'])
-		w.vm.reassignDrafts.u1 = 'eve'
-		ops.reassignAgent.mockRejectedValueOnce({
-			response: { data: { error: 'Unknown user' } },
-		})
-		await w.vm.reassign({ uuid: 'u1' })
-		expect(toasts.at(-1)).toEqual(['error', 'Unknown user'])
 	})
 })
 

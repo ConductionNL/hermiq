@@ -314,73 +314,7 @@
 				</div>
 			</section>
 
-			<!-- Periodic access review (agent-lifecycle-governance): every agent in the
-				     org with owner/actingUser/last-run/capability summary, a "Mark reviewed"
-				     attestation, and a "Reassign" action for agents flagged after offboarding. -->
-			<section class="tenant-ops__section">
-				<h3 class="tenant-ops__subhead">
-					{{ t('hermiq', 'Access review') }}
-				</h3>
-				<p class="tenant-ops__note">
-					{{
-						t(
-							'hermiq',
-							'Review who owns each agent and what it can do. Marking an agent reviewed records your user id and the current time, auditably.',
-						)
-					}}
-				</p>
-
-				<NcNoteCard
-					v-if="reviewError"
-					type="error"
-					:heading="t('hermiq', 'Access review error')">
-					{{ reviewError }}
-				</NcNoteCard>
-
-				<CnDataTable
-					:columns="reviewColumns"
-					:rows="reviewRows"
-					:loading="reviewLoading"
-					rowKey="uuid"
-					:emptyText="t('hermiq', 'No agents yet.')">
-					<template #column-reassignmentFlag="{ row }">
-						<span
-							v-if="row.reassignmentFlag"
-							class="tenant-ops__card-warn">
-							{{ t('hermiq', 'Flagged for reassignment') }}
-						</span>
-						<span v-else>—</span>
-					</template>
-					<template #row-actions="{ row }">
-						<div class="tenant-ops__review-actions">
-							<NcButton
-								variant="tertiary"
-								:disabled="reviewBusyUuid === row.uuid"
-								@click="markReviewed(row)">
-								{{ t('hermiq', 'Mark reviewed') }}
-							</NcButton>
-							<template v-if="row.reassignmentFlag">
-								<NcTextField
-									v-model="reassignDrafts[row.uuid]"
-									class="tenant-ops__reassign-input"
-									:inputLabel="t('hermiq', 'New acting user id')"
-									:placeholder="
-										t('hermiq', 'New acting user id')
-									" />
-								<NcButton
-									variant="secondary"
-									:disabled="
-										!reassignDrafts[row.uuid]
-										|| reviewBusyUuid === row.uuid
-									"
-									@click="reassign(row)">
-									{{ t('hermiq', 'Reassign') }}
-								</NcButton>
-							</template>
-						</div>
-					</template>
-				</CnDataTable>
-			</section>
+			<TenantOpsAccessReviewWidget class="tenant-ops__section" />
 		</template>
 
 		<!-- Rechten per actie (action-matrix-screen): Nextcloud administrators only;
@@ -397,7 +331,6 @@
 </template>
 
 <script>
-import { CnDataTable } from '@conduction/nextcloud-vue'
 import { showError, showSuccess } from '@nextcloud/dialogs'
 import { loadState } from '@nextcloud/initial-state'
 import {
@@ -413,13 +346,12 @@ import {
 import ShieldIcon from 'vue-material-design-icons/ShieldLockOutline.vue'
 import ActionMatrixSection from '../components/ActionMatrixSection.vue'
 import BudgetFormModal from '../modals/BudgetFormModal.vue'
+import TenantOpsAccessReviewWidget from './TenantOpsAccessReviewWidget.vue'
 import { deleteBudget, getBudgetStatus, listBudgets } from '../api/budgets.js'
 import {
 	listModelPoliciesWithDataUse,
 	updateModelPolicy,
 } from '../api/modelPolicy.js'
-import { attestReviewed, getAccessReview, reassignAgent } from '../api/tenantOps.js'
-import { dateOrDash } from '../utils/displayDate.js'
 import {
 	addFallback,
 	fallbackPayload,
@@ -438,7 +370,6 @@ export default {
 	components: {
 		ActionMatrixSection,
 		BudgetFormModal,
-		CnDataTable,
 		NcButton,
 		NcCheckboxRadioSwitch,
 		NcEmptyContent,
@@ -448,6 +379,7 @@ export default {
 		NcTextArea,
 		NcTextField,
 		ShieldIcon,
+		TenantOpsAccessReviewWidget,
 	},
 
 	mixins: [organisationPicker('loadBudgets')],
@@ -488,12 +420,6 @@ export default {
 			// What each provider declared about training (models-no-training-guarantee).
 			providerDataUse: {},
 			policySaving: false,
-			// Access review (agent-lifecycle-governance): agent inventory + attestation + reassignment.
-			reviewAgents: [],
-			reviewLoading: false,
-			reviewError: '',
-			reviewBusyUuid: '',
-			reassignDrafts: {},
 		}
 	},
 
@@ -519,55 +445,12 @@ export default {
 			)
 		},
 
-		/**
-		 * Column definitions for the access-review CnDataTable.
-		 *
-		 * @return {Array<object>} CnDataTable column descriptors.
-		 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
-		 */
-		reviewColumns() {
-			return [
-				{ key: 'name', label: this.t('hermiq', 'Agent') },
-				{ key: 'owner', label: this.t('hermiq', 'Owner') },
-				{ key: 'actingUser', label: this.t('hermiq', 'Acting user') },
-				{ key: 'lastRunAt', label: this.t('hermiq', 'Last run') },
-				{ key: 'capabilities', label: this.t('hermiq', 'Capabilities') },
-				{ key: 'reviewState', label: this.t('hermiq', 'Reviewed') },
-				{ key: 'reassignmentFlag', label: this.t('hermiq', 'Status') },
-			]
-		},
-
-		/**
-		 * Agents projected onto flat rows for the access-review table.
-		 *
-		 * @return {Array<object>} The table rows.
-		 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
-		 */
-		reviewRows() {
-			return this.reviewAgents.map((agent) => ({
-				uuid: agent.uuid,
-				name: agent.name || agent.uuid,
-				owner: agent.owner || '—',
-				actingUser: agent.actingUser || '—',
-				lastRunAt: agent.lastRunAt
-					? this.formatDate(agent.lastRunAt)
-					: this.t('hermiq', 'Never'),
-				capabilities: this.capabilitySummary(agent),
-				reviewState: agent.reviewedAt
-					? `${this.formatDate(agent.reviewedAt)} (${agent.reviewedBy})`
-					: this.t('hermiq', 'Not yet reviewed'),
-				reassignmentFlag: agent.reassignmentFlag === true,
-			}))
-		},
 	},
 
 	/**
 	 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
 	 */
 	created() {
-		if (this.canManage) {
-			this.loadAccessReview()
-		}
 		if (this.canManage && this.organisations.length > 0) {
 			this.selectedOrg = this.organisations[0].id
 			this.loadBudgets()
@@ -578,8 +461,6 @@ export default {
 	},
 
 	methods: {
-		formatDate: dateOrDash,
-
 		// Shared org-id → label lookup (src/utils/organisationLabel.js) —
 		// registered as a plain method so the template can call it directly.
 		organisationLabel,
@@ -866,102 +747,6 @@ export default {
 			}
 		},
 
-		/**
-		 * One-line capability summary for an access-review row: the tool
-		 * allowlist plus whether RAG is enabled (agent-lifecycle-governance).
-		 *
-		 * @param {object} agent The access-review agent entry.
-		 * @return {string} The summary line.
-		 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
-		 */
-		capabilitySummary(agent) {
-			const tools = Array.isArray(agent.tools) ? agent.tools : []
-			const toolsLabel =
-				tools.length > 0 ? tools.join(', ') : this.t('hermiq', 'No tools')
-			if (!agent.enableRag) {
-				return toolsLabel
-			}
-			const mode = agent.ragSearchMode || this.t('hermiq', 'default')
-			return `${toolsLabel} — ${this.t('hermiq', 'RAG')} (${mode})`
-		},
-
-		/**
-		 * Load the organisation's periodic access-review list (agent-lifecycle-governance).
-		 *
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
-		 */
-		async loadAccessReview() {
-			this.reviewLoading = true
-			this.reviewError = ''
-			try {
-				const data = await getAccessReview()
-				this.reviewAgents = Array.isArray(data.agents) ? data.agents : []
-				this.reviewAgents.forEach((agent) => {
-					if (!(agent.uuid in this.reassignDrafts)) {
-						this.reassignDrafts[agent.uuid] = ''
-					}
-				})
-			} catch (e) {
-				this.reviewError =
-					e?.response?.data?.error
-					|| e?.message
-					|| this.t('hermiq', 'Unknown error')
-			} finally {
-				this.reviewLoading = false
-			}
-		},
-
-		/**
-		 * Attest that an agent has been reviewed.
-		 *
-		 * @param {object} row The access-review row.
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
-		 */
-		async markReviewed(row) {
-			this.reviewBusyUuid = row.uuid
-			try {
-				await attestReviewed(row.uuid)
-				showSuccess(this.t('hermiq', 'Agent marked as reviewed.'))
-				await this.loadAccessReview()
-			} catch (e) {
-				showError(
-					e?.response?.data?.error
-						|| this.t('hermiq', 'Could not record the review.'),
-				)
-			} finally {
-				this.reviewBusyUuid = ''
-			}
-		},
-
-		/**
-		 * Reassign a flagged agent's acting user to the drafted target user id.
-		 *
-		 * @param {object} row The access-review row.
-		 * @return {Promise<void>}
-		 * @spec openspec/changes/archive/2026-09-06-multi-tenant-ops/tasks.md#task-3-2
-		 */
-		async reassign(row) {
-			const target = (this.reassignDrafts[row.uuid] || '').trim()
-			if (!target) {
-				return
-			}
-			this.reviewBusyUuid = row.uuid
-			try {
-				await reassignAgent(row.uuid, target)
-				showSuccess(this.t('hermiq', 'Agent reassigned.'))
-				this.reassignDrafts[row.uuid] = ''
-				await this.loadAccessReview()
-			} catch (e) {
-				showError(
-					e?.response?.data?.error
-						|| this.t('hermiq', 'Could not reassign the agent.'),
-				)
-			} finally {
-				this.reviewBusyUuid = ''
-			}
-		},
 	},
 }
 </script>
@@ -1090,17 +875,6 @@ export default {
 	flex-direction: column;
 	gap: 8px;
 	margin-top: 8px;
-}
-
-.tenant-ops__review-actions {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
-}
-
-.tenant-ops__reassign-input {
-	max-width: 180px;
 }
 
 .tenant-ops__fallbacks {
