@@ -237,6 +237,8 @@ absent from the assembled arguments.
 
 #### Scenario: an empty resolved tool set raises rather than running text-only
 
+@e2e exclude a server-side refusal with no screen of its own; covered by tests/Unit/Service/Engine/ToolLoopTest.php::testGrantsResolvingToNoToolsRaise (phpunit): grants that resolve to nothing raise ToolGrantResolutionException instead of degrading to a text-only run
+
 - **GIVEN** a tool-requiring `cli`-mode turn whose agent resolves to zero granted tools
 - **WHEN** the turn is dispatched
 - **THEN** it fails with a clear error
