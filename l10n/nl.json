@@ -1,5 +1,13 @@
 {
     "translations": {
+        "Add a tool": "Een tool toevoegen",
+        "Guardrail policy saved": "Guardrailbeleid opgeslagen",
+        "Applies as": "Geldt als",
+        "No guardrail policies yet": "Nog geen guardrailbeleid",
+        "Personal data and secrets in agent input": "Persoonsgegevens en geheimen in de invoer van agents",
+        "Personal data and secrets in agent output": "Persoonsgegevens en geheimen in de uitvoer van agents",
+        "Policy enabled": "Beleid ingeschakeld",
+        "Prompt injection in agent input": "Promptinjectie in de invoer van agents",
         "A key needs OpenRegister's OpenAI-compatible credential type.": "Voor een sleutel is het OpenAI-compatibele credentialtype van OpenRegister nodig.",
         "API path": "API-pad",
         "Base URL (optional)": "Basis-URL (optioneel)",

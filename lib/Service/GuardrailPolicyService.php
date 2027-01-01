@@ -760,18 +760,7 @@ class GuardrailPolicyService implements GuardrailPolicyServiceInterface {
 	 * @return array<string, mixed> The response payload.
 	 */
 	private function shape(ObjectEntity $policy, string $source): array {
-		$data = $policy->getObject();
-
-		return [
-			'id' => (string)($policy->getUuid() ?? ''),
-			'organisation' => (string)($policy->getOrganisation() ?? ''),
-			'source' => $source,
-			'inputFilters' => $this->reader()->lenientInputFilters(raw: $data['inputFilters'] ?? []),
-			'outputFilters' => $this->reader()->lenientOutputFilters(raw: $data['outputFilters'] ?? []),
-			'toolPolicy' => $this->reader()->lenientToolPolicy(raw: $data['toolPolicy'] ?? []),
-			'packageAllowlist' => $this->reader()->lenientPackageAllowlist(raw: $data['packageAllowlist'] ?? []),
-			'enabled' => ($data['enabled'] ?? true) !== false,
-		];
+		return $this->reader()->describe(policy: $policy, source: $source);
 
 	}//end shape()
 

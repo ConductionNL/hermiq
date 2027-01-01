@@ -42,6 +42,7 @@ namespace OCA\Hermiq\Controller;
 use InvalidArgumentException;
 use OCA\Hermiq\Kernel\AppIdentity;
 use OCA\Hermiq\Kernel\Contracts\GuardrailPolicyServiceInterface;
+use OCA\Hermiq\Service\GuardrailPolicyReader;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\OrganisationMapper;
 use OCP\AppFramework\Controller;
@@ -68,6 +69,11 @@ use Throwable;
  * @psalm-api Called by Nextcloud's router, so psalm sees no caller of its public methods.
  */
 class GuardrailPolicyController extends Controller {
+	/**
+	 * What a caller who may not administer a policy reads.
+	 */
+	private const REFUSAL = 'Guardrail policy administration is available to organisation owners and instance admins.';
+
 	/**
 	 * Constructor.
 	 *
@@ -175,13 +181,10 @@ class GuardrailPolicyController extends Controller {
 		try {
 			$visible = $this->policyGate()->visiblePolicies(user: $user, listAll: fn (): array => $this->guardrailPolicy->listAll());
 
-			$shaped = array_map(
-				function (ObjectEntity $policy) {
-					$organisation = (string)($policy->getOrganisation() ?? '');
-					return $this->guardrailPolicy->effectivePolicyFor(organisation: $organisation);
-				},
-				$visible
-			);
+			// Each stored policy with its own values, disabled ones included, so the
+			// list can show and reopen a policy an administrator switched off.
+			$reader = new GuardrailPolicyReader();
+			$shaped = array_map(fn (ObjectEntity $policy): array => $reader->describe(policy: $policy), $visible);
 
 			return new JSONResponse(['policies' => $shaped]);
 		} catch (Throwable $e) {
@@ -190,6 +193,40 @@ class GuardrailPolicyController extends Controller {
 		}//end try
 
 	}//end index()
+
+	/**
+	 * One GuardrailPolicy by UUID, for the page that edits it. Read like a
+	 * write: only an organisation owner or an instance admin who may
+	 * administer the policy's organisation sees it; anyone else reads the
+	 * refusal's message.
+	 *
+	 * @param string $policyId The GuardrailPolicy object UUID.
+	 *
+	 * @return JSONResponse The policy, or an error status.
+	 *
+	 * @NoAdminRequired
+	 * @NoCSRFRequired
+	 *
+	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
+	 */
+	public function show(string $policyId): JSONResponse {
+		$user = $this->userSession->getUser();
+		if ($user === null) {
+			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
+		}
+
+		$existing = $this->guardrailPolicy->findById(uuid: $policyId);
+		if ($existing === null) {
+			return new JSONResponse(['error' => 'Not found'], Http::STATUS_NOT_FOUND);
+		}
+
+		$organisation = (string)($existing->getOrganisation() ?? '');
+		if ($this->policyGate()->mayAdminister(organisation: $organisation, user: $user) === false) {
+			return new JSONResponse(['error' => 'Forbidden', 'message' => self::REFUSAL], Http::STATUS_FORBIDDEN);
+		}
+
+		return new JSONResponse(['policy' => (new GuardrailPolicyFormPayload())->flat(policy: (new GuardrailPolicyReader())->describe(policy: $existing))]);
+	}//end show()
 
 	/**
 	 * Create (or upsert) the GuardrailPolicy for an organisation. Admin/owner-gated;
@@ -215,7 +252,7 @@ class GuardrailPolicyController extends Controller {
 		}
 
 		try {
-			$payload = $this->request->getParams();
+			$payload = (new GuardrailPolicyFormPayload())->nested(payload: $this->request->getParams());
 			return new JSONResponse($this->guardrailPolicy->upsertForOrganisation(organisation: $organisation, payload: $payload));
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
@@ -254,11 +291,11 @@ class GuardrailPolicyController extends Controller {
 
 		$organisation = (string)($existing->getOrganisation() ?? '');
 		if ($this->policyGate()->mayAdminister(organisation: $organisation, user: $user) === false) {
-			return new JSONResponse(['error' => 'Forbidden'], Http::STATUS_FORBIDDEN);
+			return new JSONResponse(['error' => 'Forbidden', 'message' => self::REFUSAL], Http::STATUS_FORBIDDEN);
 		}
 
 		try {
-			$payload = $this->request->getParams();
+			$payload = (new GuardrailPolicyFormPayload())->nested(payload: $this->request->getParams());
 			return new JSONResponse($this->guardrailPolicy->update(uuid: $policyId, payload: $payload));
 		} catch (InvalidArgumentException $e) {
 			return new JSONResponse(['error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);

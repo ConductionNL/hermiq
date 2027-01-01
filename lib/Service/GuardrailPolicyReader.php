@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\OpenRegister\Db\ObjectEntity;
+
 /**
  * Lenient readers for stored GuardrailPolicy fields.
  *
@@ -179,4 +181,55 @@ class GuardrailPolicyReader {
 		return ['toolId' => $toolId, 'classification' => $classification];
 
 	}//end storedToolPolicyEntry()
+
+	/**
+	 * One stored policy in the shape the policy list answers: its own values,
+	 * never the effective fallback, so a disabled policy reads as disabled.
+	 * Without a source, an organisation-less policy is the instance default.
+	 *
+	 * @param ObjectEntity $policy The stored policy.
+	 * @param string       $source `organisation` or `instance`; '' derives it.
+	 *
+	 * @return array<string, mixed> The shaped policy.
+	 *
+	 * @spec openspec/changes/declarative-pages/specs/manifest-driven-pages/spec.md#requirement-the-guardrail-policy-page-is-manifest-config
+	 */
+	public function describe(ObjectEntity $policy, string $source = ''): array {
+		$organisation = (string)($policy->getOrganisation() ?? '');
+		$source       = $this->sourceOf(organisation: $organisation, source: $source);
+
+		$data = $policy->getObject();
+
+		return [
+			'id' => (string)($policy->getUuid() ?? ''),
+			'organisation' => $organisation,
+			'source' => $source,
+			'inputFilters' => $this->lenientInputFilters(raw: $data['inputFilters'] ?? []),
+			'outputFilters' => $this->lenientOutputFilters(raw: $data['outputFilters'] ?? []),
+			'toolPolicy' => $this->lenientToolPolicy(raw: $data['toolPolicy'] ?? []),
+			'packageAllowlist' => $this->lenientPackageAllowlist(raw: $data['packageAllowlist'] ?? []),
+			'enabled' => ($data['enabled'] ?? true) !== false,
+		];
+	}//end describe()
+
+	/**
+	 * What a policy applies as: the given source, else its organisation's own,
+	 * or the instance default when it has no organisation.
+	 *
+	 * @param string $organisation The policy's organisation, '' for none.
+	 * @param string $source       The source the caller already knows, '' to derive it.
+	 *
+	 * @return string The source: `organisation` or `instance` when derived.
+	 */
+	private function sourceOf(string $organisation, string $source): string {
+		if ($source !== '') {
+			return $source;
+		}
+
+		if ($organisation === '') {
+			return 'instance';
+		}
+
+		return 'organisation';
+	}//end sourceOf()
 }//end class

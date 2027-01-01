@@ -1687,10 +1687,114 @@
 		{
 			"id": "GuardrailPolicy",
 			"route": "/guardrail-policy",
-			"type": "custom",
-			"component": "GuardrailPolicySettings",
-			"_note": "Settings-section page: a per-organisation policy FORM (GuardrailPolicy has no name/title property — inputFilters/outputFilters/toolPolicy/enabled only), so the built-in index page type has no meaningful columns to list. Reached from the nav settings foldout (section:settings).",
-			"title": "Guardrail policy"
+			"type": "index",
+			"title": "Guardrail policy",
+			"config": {
+				"_note": "declarative-pages (hermiq#3008): one guardrail policy per managed organisation plus the instance default, read from GET /api/guardrail-policies (GuardrailPolicyController::index, which lists only what the caller may see). A row opens the policy's form page.",
+				"description": "Per-organisation content filters (PII/secret redaction or block, prompt-injection block) and per-tool risk classification for agent input and output.",
+				"entitySource": "endpoint",
+				"sourceConfig": {
+					"url": "/apps/hermiq/api/guardrail-policies",
+					"rowsPath": "policies"
+				},
+				"rowKey": "id",
+				"rowRoute": "GuardrailPolicyDetail",
+				"showAdd": false,
+				"selectable": false,
+				"emptyText": "No guardrail policies yet",
+				"columns": [
+					{
+						"key": "organisation",
+						"label": "Organisation"
+					},
+					{
+						"key": "source",
+						"label": "Applies as"
+					},
+					{
+						"key": "enabled",
+						"label": "Enabled"
+					}
+				]
+			}
+		},
+		{
+			"id": "GuardrailPolicyDetail",
+			"route": "/guardrail-policy/:id",
+			"type": "form",
+			"title": "Guardrail policy",
+			"config": {
+				"_note": "declarative-pages (hermiq#3008): edits one policy. GET /api/guardrail-policies/{id} answers {policy} with the write's rights check (403 with a message otherwise); PUT saves it. The flat filter fields are folded into inputFilters/outputFilters by GuardrailPolicyFormPayload.",
+				"mode": "edit",
+				"loadEndpoint": "/apps/hermiq/api/guardrail-policies/:id",
+				"recordPath": "policy",
+				"submitEndpoint": "/apps/hermiq/api/guardrail-policies/{id}",
+				"submitMethod": "PUT",
+				"refusedText": "Guardrail policy administration is available to organisation owners and instance admins.",
+				"submitLabel": "Save policy",
+				"successMessage": "Guardrail policy saved",
+				"fields": [
+					{
+						"key": "enabled",
+						"label": "Policy enabled",
+						"type": "boolean"
+					},
+					{
+						"key": "inputPiiAction",
+						"label": "Personal data and secrets in agent input",
+						"type": "enum",
+						"enum": [
+							"off",
+							"redact",
+							"block"
+						]
+					},
+					{
+						"key": "promptInjectionAction",
+						"label": "Prompt injection in agent input",
+						"type": "enum",
+						"enum": [
+							"off",
+							"block"
+						]
+					},
+					{
+						"key": "outputPiiAction",
+						"label": "Personal data and secrets in agent output",
+						"type": "enum",
+						"enum": [
+							"off",
+							"redact",
+							"block"
+						]
+					},
+					{
+						"key": "toolPolicy",
+						"label": "Tool risk classification",
+						"type": "array",
+						"widget": "sub-objects",
+						"addLabel": "Add a tool",
+						"items": {
+							"type": "object",
+							"properties": {
+								"toolId": {
+									"type": "string",
+									"title": "Tool"
+								},
+								"classification": {
+									"type": "string",
+									"title": "Classification",
+									"enum": [
+										"auto",
+										"confirm",
+										"deny"
+									]
+								}
+							}
+						}
+					}
+				]
+			}
 		},
 		{
 			"id": "PublicChat",
