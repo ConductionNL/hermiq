@@ -753,7 +753,7 @@ class ChatStreamController extends Controller {
 	 */
 	protected function emitSseEvent(string $eventType, array $payload): void {
 		echo 'event: ' . $eventType . "\n";
-		echo SseDataLine::encode(payload: $payload);
+		echo (new SseDataLine())->encode(payload: $payload);
 		flush();
 	}//end emitSseEvent()
 

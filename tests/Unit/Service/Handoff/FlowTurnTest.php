@@ -23,11 +23,11 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Service\Handoff;
 
 use OCA\Hermiq\Service\Handoff\FlowTurn;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \OCA\Hermiq\Service\Handoff\FlowTurn
- */
+#[CoversClass(FlowTurn::class)]
 final class FlowTurnTest extends TestCase {
 
 	public function testATurnNamingAllThreeIsComplete(): void {
@@ -47,9 +47,7 @@ final class FlowTurnTest extends TestCase {
 		];
 	}//end incompleteTurns()
 
-	/**
-	 * @dataProvider incompleteTurns
-	 */
+	#[DataProvider('incompleteTurns')]
 	public function testATurnMissingAnyNameIsIncomplete(string $agentId, string $conversationId, string $owner): void {
 		$this->assertFalse((new FlowTurn($agentId, $conversationId, $owner))->isComplete());
 	}//end testATurnMissingAnyNameIsIncomplete()

@@ -30,6 +30,8 @@ describe('the guardrail policy placement', () => {
 
 	it('is not on Tenant ops, which registers no guardrail policy component', () => {
 		const registered = Object.keys(TenantOps.components ?? {})
-		expect(registered.filter((name) => /guardrailpolicy/i.test(name))).toEqual([])
+		expect(registered.filter((name) => /guardrailpolicy/i.test(name))).toEqual(
+			[],
+		)
 	})
 })

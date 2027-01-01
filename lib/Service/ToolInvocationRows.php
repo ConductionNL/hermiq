@@ -25,6 +25,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service;
 
+use OCA\Hermiq\Service\ToolOversight\ToolInvocationLog;
 use OCA\OpenRegister\Db\AuditTrail;
 
 /**
@@ -33,6 +34,75 @@ use OCA\OpenRegister\Db\AuditTrail;
  * @spec openspec/specs/agent-tool-governance/spec.md#scenario-the-richer-invocation-audit-shape-is-not-yet-available
  */
 final class ToolInvocationRows {
+
+	/**
+	 * An outside agent's call as an invocation row: the calling principal is the caller, with the outcome and the refusing gate.
+	 *
+	 * @param AuditTrail  $log        The `outside-agent-call` audit entry.
+	 * @param string|null $occurredAt When it happened (ISO-8601), or null.
+	 *
+	 * @return array<string, mixed> The row.
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-outside-agents-calls-must-be-recorded-like-an-internal-agents
+	 */
+	public function outsideRow(AuditTrail $log, ?string $occurredAt): array {
+		$context = ($log->getChanged() ?? []);
+
+		return [
+			'callId' => (string)($log->getUuid() ?? ''),
+			'at' => $occurredAt,
+			'toolId' => (string)($context['tool'] ?? ''),
+			'actingUser' => (string)($context['principal'] ?? ''),
+			'paramsDigest' => null,
+			'resultSummary' => ['outcome' => (string)($context['outcome'] ?? ''), 'gate' => (string)($context['gate'] ?? ''), 'source' => 'outside-agent'],
+			'dataTouched' => [],
+		];
+	}//end outsideRow()
+
+	/**
+	 * The row for an audit entry inside the window that belongs to one of the owners, or null.
+	 *
+	 * An outside call belongs to the owner whose principal made it; an internal call to the owner who acted.
+	 *
+	 * @param AuditTrail $log The audit entry.
+	 * @param array{owners: array<string, int|string>, window: array<string, ?string>} $scope Owner uids as keys, and the window bounds.
+	 *
+	 * @return array<string, mixed>|null The row, or null when it is outside the window or not the owners'.
+	 *
+	 * @spec openspec/specs/agent-tool-governance/spec.md#requirement-an-outside-agents-calls-must-be-recorded-like-an-internal-agents
+	 */
+	public function ownedRow(AuditTrail $log, array $scope): ?array {
+		$occurredAt = $this->occurredAt(log: $log);
+		if ($this->inWindow(occurredAt: $occurredAt, window: $scope['window']) === false) {
+			return null;
+		}
+
+		if ($log->getAction() === ToolInvocationLog::OUTSIDE_ACTION) {
+			return $this->ownedOutsideRow(log: $log, owners: $scope['owners']);
+		}
+
+		if (isset($scope['owners'][(string)($log->getUser() ?? '')]) === false) {
+			return null;
+		}
+
+		return $this->richRow(log: $log, occurredAt: $occurredAt);
+	}//end ownedRow()
+
+	/**
+	 * An outside call's row when its principal is an owner: another user's calls and refusals are not theirs to read.
+	 *
+	 * @param AuditTrail                $log    The `outside-agent-call` entry.
+	 * @param array<string, int|string> $owners The owner uids as keys.
+	 *
+	 * @return array<string, mixed>|null The row, or null.
+	 */
+	private function ownedOutsideRow(AuditTrail $log, array $owners): ?array {
+		if (isset($owners[(string)(($log->getChanged() ?? [])['principal'] ?? '')]) === false) {
+			return null;
+		}
+
+		return $this->outsideRow(log: $log, occurredAt: $this->occurredAt(log: $log));
+	}//end ownedOutsideRow()
 
 	/**
 	 * One rich row.

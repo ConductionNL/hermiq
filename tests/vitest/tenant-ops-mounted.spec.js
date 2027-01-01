@@ -311,7 +311,10 @@ describe('TenantOps mounted', () => {
 		}
 
 		const entry = manifest.menu.find((item) => item.id === 'GuardrailPolicy')
-		expect(entry).toMatchObject({ route: 'GuardrailPolicy', section: 'settings' })
+		expect(entry).toMatchObject({
+			route: 'GuardrailPolicy',
+			section: 'settings',
+		})
 		const page = manifest.pages.find((pg) => pg.id === 'GuardrailPolicy')
 		expect(page).toMatchObject({ type: 'index', config: { rowRoute: 'GuardrailPolicyDetail' } })
 	})
