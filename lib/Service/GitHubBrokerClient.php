@@ -144,14 +144,17 @@ final class GitHubBrokerClient {
 	 * @throws Throwable Whatever resolving or calling the broker throws.
 	 */
 	private function request(GitHubPublishRun $run, GitHubCall $call): mixed {
-		return $this->container()->get(self::BROKER_CLASS)->request(
-			$run->credential->credentialId,
-			self::APP_ID,
-			$call->method,
-			$call->path,
-			['Accept' => 'application/vnd.github+json', 'Content-Type' => 'application/json'],
-			$call->encodedBody(),
-			$run->credential->actingUserId
+		return (new BrokerCallSender())->send(
+			broker: $this->container()->get(self::BROKER_CLASS),
+			call: [
+				'credentialId' => $run->credential->credentialId,
+				'appId' => self::APP_ID,
+				'actingUserId' => $run->credential->actingUserId,
+				'method' => $call->method,
+				'path' => $call->path,
+				'headers' => ['Accept' => 'application/vnd.github+json', 'Content-Type' => 'application/json'],
+				'body' => $call->encodedBody(),
+			]
 		);
 	}//end request()
 

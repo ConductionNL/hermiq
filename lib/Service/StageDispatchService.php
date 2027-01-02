@@ -649,14 +649,17 @@ class StageDispatchService implements StageDispatchServiceInterface {
 		}
 
 		try {
-			$response = BrokerHttpClient::brokerFrom(container: $this->serviceContainer())->request(
-				$credentialId,
-				BrokerHttpClient::APP_ID,
-				'GET',
-				'/repos/' . $path . '/tarball/' . $ref,
-				[],
-				null,
-				$uid
+			$response = (new BrokerCallSender())->send(
+				broker: BrokerHttpClient::brokerFrom(container: $this->serviceContainer()),
+				call: [
+					'credentialId' => $credentialId,
+					'appId' => BrokerHttpClient::APP_ID,
+					'actingUserId' => $uid,
+					'method' => 'GET',
+					'path' => '/repos/' . $path . '/tarball/' . $ref,
+					'headers' => [],
+					'body' => null,
+				]
 			);
 		} catch (Throwable $e) {
 			$this->logger->warning(
