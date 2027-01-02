@@ -62,6 +62,8 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 #[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyComparison::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyPayload::class)]
 class MigrateConversationsToSessionsRunTest extends TestCase {
 
 	/**
