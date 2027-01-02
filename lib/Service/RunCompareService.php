@@ -91,6 +91,25 @@ class RunCompareService
     }//end compare()
 
     /**
+     * One run the caller may see, with its steps and run-time facts, or null.
+     *
+     * Null for an unknown id, a dry run, or a run of an agent outside the visible set,
+     * the same for all three (the compare page reads each side through this).
+     *
+     * @param string    $runId  The run's audit entry uuid.
+     * @param RunLookup $lookup The caller's visible agents and the run list's row shaper.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+     */
+    public function run(string $runId, RunLookup $lookup): ?array
+    {
+        return $this->loadRun(runId: $runId, lookup: $lookup);
+
+    }//end run()
+
+    /**
      * One run for the comparison, or null when the caller may not see it.
      *
      * @param string    $runId  The run's audit entry uuid.

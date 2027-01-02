@@ -52,7 +52,6 @@ import ApprovalInbox from './views/ApprovalInbox.vue'
 import ComplianceDashboard from './views/ComplianceDashboard.vue'
 import FlowRunCompare from './views/FlowRunCompare.vue'
 import GuardrailPolicySettings from './views/GuardrailPolicySettings.vue'
-import RunCompare from './views/RunCompare.vue'
 import TenantOps from './views/TenantOps.vue'
 import { createConnectionHandlers } from './services/connectionRegistry.js'
 // NOTE — Features & Roadmap is NOT registered here, deliberately. The
@@ -83,7 +82,6 @@ export default {
 	AgentMemory,
 	// Run comparison (observability-compare-two-runs): two agent runs side by
 	// side, and two runs of one flow node by node.
-	RunCompare,
 	// The Runs index page's `mass-actions` slot: compare two selected runs.
 	RunCompareMassAction,
 	// The Runs index page's agent cell (`column-agentName` slot).

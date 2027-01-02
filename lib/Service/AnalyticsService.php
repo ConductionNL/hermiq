@@ -528,6 +528,24 @@ class AnalyticsService implements AnalyticsServiceInterface
     }//end compareRuns()
 
     /**
+     * One run the caller may see, or null when it is unknown, a dry run or not visible.
+     *
+     * @param string $runId The run's audit entry uuid.
+     *
+     * @return array<string, mixed>|null
+     *
+     * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+     */
+    public function findRun(string $runId): ?array
+    {
+        return (new RunCompareService(auditTrailMapper: $this->auditTrailMapper))->run(
+            runId: $runId,
+            lookup: new RunLookup(visibleAgents: $this->loadVisibleAgents(agentId: null), toRunRow: $this->toRunRow(...))
+        );
+
+    }//end findRun()
+
+    /**
      * Shape one visible run into a run row for the list.
      *
      * Every value here comes from an entry that has already passed `visibleRuns()`'s

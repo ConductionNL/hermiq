@@ -944,10 +944,35 @@
 		{
 			"id": "RunCompare",
 			"route": "/runs/compare",
-			"type": "custom",
-			"component": "RunCompare",
+			"type": "dashboard",
 			"title": "Compare runs",
-			"_note": "Two agent runs side by side (observability-compare-two-runs). Opened from the Runs page with ?left=&right=; the server compares only runs of agents the caller may see in the run list and answers any other run 404, like a run that does not exist."
+			"config": {
+				"_note": "declarative-pages-mixed-2-run-compare: two agent runs side by side (observability-compare-two-runs) on the shared compare widget. Opened from the Runs page with ?left=&right=; each side reads GET /api/runs/{id}, which answers only runs of agents the caller may see in the run list and a 404 for any other run, like a run that does not exist. The pair endpoint GET /api/runs/compare stays for the flow comparison and the mass action.",
+				"description": "Two agent runs side by side, with what differs marked. The comparison uses the redacted summaries.",
+				"widgets": [
+					{
+						"id": "run-compare",
+						"type": "compare",
+						"title": "Compare runs",
+						"content": {
+							"fields": [
+								{ "key": "agentName", "label": "Agent" },
+								{ "key": "startedAt", "label": "Started" },
+								{ "key": "durationMs", "label": "Duration (ms)" },
+								{ "key": "status", "label": "Status" },
+								{ "key": "trigger", "label": "Trigger" },
+								{ "key": "agentVersion", "label": "Agent version" },
+								{ "key": "provider", "label": "Provider" },
+								{ "key": "model", "label": "Model" },
+								{ "key": "summary", "label": "Summary" },
+								{ "key": "steps", "label": "Tool steps" }
+							],
+							"left": { "endpoint": "/apps/hermiq/api/runs/{left}", "label": "Run A" },
+							"right": { "endpoint": "/apps/hermiq/api/runs/{right}", "label": "Run B" }
+						}
+					}
+				]
+			}
 		},
 		{
 			"id": "FlowRunCompare",

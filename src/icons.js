@@ -38,6 +38,7 @@ import ClockOutline from 'vue-material-design-icons/ClockOutline.vue'
 import Cog from 'vue-material-design-icons/Cog.vue'
 import CogOutline from 'vue-material-design-icons/CogOutline.vue'
 import CommentOutline from 'vue-material-design-icons/CommentOutline.vue'
+import Compare from 'vue-material-design-icons/Compare.vue'
 import CompassOutline from 'vue-material-design-icons/CompassOutline.vue'
 import Connection from 'vue-material-design-icons/Connection.vue'
 import Creation from 'vue-material-design-icons/Creation.vue'
@@ -101,6 +102,7 @@ export default {
 	Bookshelf,
 	Brain,
 	Cached,
+	Compare,
 	CalculatorVariantOutline,
 	Calendar,
 	CallSplit,
