@@ -53,6 +53,17 @@ interface AnalyticsServiceInterface {
 	public function compareRuns(string $leftId, string $rightId): array;
 
 	/**
+	 * One run the caller may see, or null when it is unknown, a dry run or not visible.
+	 *
+	 * @param string $runId The run's audit entry uuid.
+	 *
+	 * @return array<string, mixed>|null
+	 *
+	 * @spec openspec/specs/run-replay-and-dry-run/spec.md#requirement-a-person-can-compare-any-two-runs-they-may-see-req-rcmp-001
+	 */
+	public function findRun(string $runId): ?array;
+
+	/**
 	 * Compute run analytics for the caller's tenant, optionally scoped to one agent.
 	 *
 	 * @param string|null $agentId Optional agent UUID to scope the metrics to.
