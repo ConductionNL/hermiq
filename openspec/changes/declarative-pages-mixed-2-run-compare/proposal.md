@@ -24,3 +24,7 @@
 ## Impact
 
 `src/manifest.json`, `src/customComponents.js`, `package.json`, `lib/Controller/AnalyticsController.php` and `appinfo/routes.php` (one read route), `tests/vitest/run-compare-views-render.spec.js`, `tests/run-compare.spec.js`. Spec `run-replay-and-dry-run`: the compare requirement names the declared page.
+
+## As built
+
+The page is one `compare` widget. The tool steps are a field of the two run reads, so the widget marks a differing step item by item; the server-side alignment (`same`, `only-left`, `only-right`, `different-outcome`), the summary line and the different-agents note are not carried over. If a reviewer wants the lined-up table back, it is a gap story in nextcloud-vue (a table widget over an endpoint that answers rows) rather than a hand-written view.
