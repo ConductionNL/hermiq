@@ -20,6 +20,7 @@ import BookOpenVariantOutline from 'vue-material-design-icons/BookOpenVariantOut
 import Bookshelf from 'vue-material-design-icons/Bookshelf.vue'
 import Brain from 'vue-material-design-icons/Brain.vue'
 import Cached from 'vue-material-design-icons/Cached.vue'
+import Compare from 'vue-material-design-icons/Compare.vue'
 import CalculatorVariantOutline from 'vue-material-design-icons/CalculatorVariantOutline.vue'
 import Calendar from 'vue-material-design-icons/Calendar.vue'
 import CalendarClock from 'vue-material-design-icons/CalendarClock.vue'
@@ -101,6 +102,7 @@ export default {
 	Bookshelf,
 	Brain,
 	Cached,
+	Compare,
 	CalculatorVariantOutline,
 	Calendar,
 	CallSplit,

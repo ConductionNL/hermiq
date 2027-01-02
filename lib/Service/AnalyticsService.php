@@ -540,8 +540,7 @@ class AnalyticsService implements AnalyticsServiceInterface
     {
         return (new RunCompareService(auditTrailMapper: $this->auditTrailMapper))->run(
             runId: $runId,
-            visibleAgents: $this->loadVisibleAgents(agentId: null),
-            toRunRow: $this->toRunRow(...)
+            lookup: new RunLookup(visibleAgents: $this->loadVisibleAgents(agentId: null), toRunRow: $this->toRunRow(...))
         );
 
     }//end findRun()
