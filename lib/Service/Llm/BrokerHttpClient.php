@@ -46,6 +46,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\Llm;
 
+use OCA\Hermiq\Service\BrokerCallSender;
 use GuzzleHttp\Psr7\Response;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -297,14 +298,17 @@ class BrokerHttpClient implements ClientInterface {
 	 */
 	private function callBroker(RequestInterface $request, string $path): array {
 		$broker = $this->brokerContainer()->get(self::BROKER_CLASS);
-		return $broker->request(
-			$this->credentialId,
-			self::APP_ID,
-			$request->getMethod(),
-			$path,
-			$this->headersWithoutAuth(request: $request),
-			(string)$request->getBody(),
-			$this->actingUserId
+		return (new BrokerCallSender())->send(
+			broker: $broker,
+			call: [
+				'credentialId' => $this->credentialId,
+				'appId' => self::APP_ID,
+				'actingUserId' => $this->actingUserId,
+				'method' => $request->getMethod(),
+				'path' => $path,
+				'headers' => $this->headersWithoutAuth(request: $request),
+				'body' => (string)$request->getBody(),
+			]
 		);
 	}//end callBroker()
 

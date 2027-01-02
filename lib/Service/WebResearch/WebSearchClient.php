@@ -40,6 +40,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Service\WebResearch;
 
+use OCA\Hermiq\Service\BrokerCallSender;
 use OCA\Hermiq\Kernel\Contracts\WebSearchClientInterface;
 use OCP\Http\Client\IClientService;
 use Psr\Container\ContainerInterface;
@@ -313,7 +314,13 @@ class WebSearchClient implements WebSearchClientInterface {
 		}
 
 		$broker = $this->serviceContainer()->get(self::BROKER_CLASS);
-		$response = $broker->request($credentialId, self::APP_ID, 'GET', $path, [], null, $run->actingUserId);
+		$response = (new BrokerCallSender())->get(
+			broker: $broker,
+			credentialId: $credentialId,
+			appId: self::APP_ID,
+			actingUserId: $run->actingUserId,
+			path: $path
+		);
 
 		return (string)($response['body'] ?? '');
 	}//end requestViaBroker()
