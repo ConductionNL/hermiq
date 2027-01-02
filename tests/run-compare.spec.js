@@ -165,24 +165,27 @@ async function main() {
 	})
 
 	check(
-		'the Runs page ticks through toggleSelection and opens the comparison route',
+		'the Runs page opens the comparison route from two selected runs',
 		() => {
-			const runs = read('src/views/Runs.vue')
-			assert.match(runs, /toggleSelection\(/)
-			assert.match(runs, /Choose two runs to compare\./)
-			assert.match(runs, /path: '\/runs\/compare'/)
-			assert.match(runs, /type="checkbox"/)
+			const action = read('src/components/runs/RunCompareMassAction.vue')
+			assert.match(action, /path: '\/runs\/compare'/)
+			assert.match(read('src/manifest.json'), /"mass-actions": "RunCompareMassAction"/)
 		},
 	)
 
 	check('the comparison views are registered and declared', () => {
 		const components = read('src/customComponents.js')
-		assert.match(components, /RunCompare/)
+		assert.doesNotMatch(components, /\bRunCompare\b/)
 		assert.match(components, /FlowRunCompare/)
 		const manifest = JSON.parse(read('src/manifest.json'))
 		const pages = Object.fromEntries(manifest.pages.map((p) => [p.id, p]))
 		assert.strictEqual(pages.RunCompare?.route, '/runs/compare')
-		assert.strictEqual(pages.RunCompare?.component, 'RunCompare')
+		assert.strictEqual(pages.RunCompare?.type, 'dashboard')
+		assert.strictEqual(pages.RunCompare?.component, undefined)
+		const compare = pages.RunCompare.config.widgets[0]
+		assert.strictEqual(compare.type, 'compare')
+		assert.strictEqual(compare.content.left.endpoint, '/apps/hermiq/api/runs/{left}')
+		assert.strictEqual(compare.content.right.endpoint, '/apps/hermiq/api/runs/{right}')
 		assert.strictEqual(pages.FlowRunCompare?.route, '/flow-runs/compare')
 		assert.strictEqual(pages.FlowRunCompare?.component, 'FlowRunCompare')
 	})
@@ -198,7 +201,6 @@ async function main() {
 				read('src/api/flowRuns.js'),
 				/\/apps\/openregister\/api\/flow-runs/,
 			)
-			assert.match(read('src/views/RunCompare.vue'), /summaryLine\(/)
 			assert.match(read('src/views/FlowRunCompare.vue'), /compareFlowRuns\(/)
 			assert.match(
 				read('src/widgets/AgentRunHistoryWidget.vue'),

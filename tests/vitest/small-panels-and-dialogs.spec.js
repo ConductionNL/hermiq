@@ -76,7 +76,6 @@ const { default: SkillImportModal } =
 	await import('../../src/modals/SkillImportModal.vue')
 const { default: AgentVersionDiffDialog } =
 	await import('../../src/dialogs/agents/AgentVersionDiffDialog.vue')
-const { default: RunCompare } = await import('../../src/views/RunCompare.vue')
 
 /**
  * Translate as the identity, filling {placeholders}.
@@ -575,66 +574,3 @@ describe('AgentVersionDiffDialog', () => {
 	})
 })
 
-describe('RunCompare', () => {
-	const result = {
-		left: { status: 'ok' },
-		right: { status: 'ok' },
-		comparison: { steps: [] },
-	}
-
-	it('compares the two runs in the route and summarises them', async () => {
-		analytics.compareRuns.mockResolvedValueOnce(result)
-		const router = { push: vi.fn(async () => {}) }
-		const w = await mountIt(
-			RunCompare,
-			{},
-			{ $route: { query: { left: 'r1', right: 'r2' } }, $router: router },
-		)
-		expect(analytics.compareRuns).toHaveBeenCalledWith('r1', 'r2')
-		expect(w.vm.summary).toBe('Same outcome.')
-		expect(w.vm.sides.map((s) => s.label)).toEqual(['Run A', 'Run B'])
-		w.vm.back()
-		expect(router.push).toHaveBeenCalledWith('/runs')
-	})
-
-	it('explains a run that is missing or hidden, and other failures', async () => {
-		analytics.compareRuns.mockRejectedValueOnce({ response: { status: 404 } })
-		const w = await mountIt(RunCompare, {}, { $route: {} })
-		expect(analytics.compareRuns).toHaveBeenCalledWith('', '')
-		expect(w.vm.error).toBe(
-			'One of these runs was not found, or you may not see it.',
-		)
-		analytics.compareRuns.mockRejectedValueOnce(new Error('Network'))
-		const other = await mountIt(RunCompare)
-		expect([other.vm.error, other.vm.loading]).toEqual(['Network', false])
-	})
-
-	it('labels recorded values, durations, steps and marks', async () => {
-		analytics.compareRuns.mockResolvedValueOnce(result)
-		const w = await mountIt(RunCompare)
-		expect([w.vm.recorded('gpt'), w.vm.recorded('')]).toEqual([
-			'gpt',
-			'Not recorded for this run',
-		])
-		expect([w.vm.duration(1530), w.vm.duration(null)]).toEqual([
-			'1.5 s',
-			'Not recorded for this run',
-		])
-		expect([
-			w.vm.stepText(null),
-			w.vm.stepText({ name: 'fetch' }),
-			w.vm.stepText({ name: 'fetch', outcome: 'ok' }),
-		]).toEqual(['-', 'fetch', 'fetch (ok)'])
-		expect(
-			['same', 'only-left', 'only-right', 'different-outcome', 'x'].map(
-				w.vm.markLabel,
-			),
-		).toEqual([
-			'Same',
-			'Only in run A',
-			'Only in run B',
-			'Different outcome',
-			'x',
-		])
-	})
-})
