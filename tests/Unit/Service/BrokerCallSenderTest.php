@@ -139,4 +139,51 @@ class BrokerCallSenderTest extends TestCase {
 			actual: $broker->received
 		);
 	}//end testItFallsBackToTheParameterListWhenTheBrokerLacksSend()
+
+	public function testGetSendsAGetWithNoHeadersAndNoBody(): void {
+		$broker = new class () {
+			/** @var array<int, mixed> */
+			public array $received = [];
+
+			/**
+			 * Record the parameter list.
+			 *
+			 * @param string               $credentialId The credential.
+			 * @param string               $appId        The app.
+			 * @param string               $method       The method.
+			 * @param string               $path         The path.
+			 * @param array<string, mixed> $headers      The headers.
+			 * @param string|null          $body         The body.
+			 * @param string|null          $actingUserId The acting user.
+			 *
+			 * @return array<string, mixed>
+			 */
+			public function request(
+				string $credentialId,
+				string $appId,
+				string $method,
+				string $path,
+				array $headers,
+				?string $body,
+				?string $actingUserId
+			): array {
+				$this->received = [$credentialId, $appId, $method, $path, $headers, $body, $actingUserId];
+				return ['status' => 200, 'headers' => [], 'body' => 'got'];
+			}
+		};
+
+		$reply = (new BrokerCallSender())->get(
+			broker: $broker,
+			credentialId: 'cred-1',
+			appId: 'hermiq',
+			actingUserId: 'alice',
+			path: '/repos/a/b'
+		);
+
+		$this->assertSame(expected: 'got', actual: $reply['body']);
+		$this->assertSame(
+			expected: ['cred-1', 'hermiq', 'GET', '/repos/a/b', [], null, 'alice'],
+			actual: $broker->received
+		);
+	}//end testGetSendsAGetWithNoHeadersAndNoBody()
 }//end class

@@ -314,17 +314,12 @@ class WebSearchClient implements WebSearchClientInterface {
 		}
 
 		$broker = $this->serviceContainer()->get(self::BROKER_CLASS);
-		$response = (new BrokerCallSender())->send(
+		$response = (new BrokerCallSender())->get(
 			broker: $broker,
-			call: [
-				'credentialId' => $credentialId,
-				'appId' => self::APP_ID,
-				'actingUserId' => $run->actingUserId,
-				'method' => 'GET',
-				'path' => $path,
-				'headers' => [],
-				'body' => null,
-			]
+			credentialId: $credentialId,
+			appId: self::APP_ID,
+			actingUserId: $run->actingUserId,
+			path: $path
 		);
 
 		return (string)($response['body'] ?? '');

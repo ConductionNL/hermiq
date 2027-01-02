@@ -61,15 +61,65 @@ class BrokerCallSender {
 	 */
 	public function send(object $broker, array $call): mixed {
 		if ($this->typedFormAvailable(broker: $broker) === true) {
-			$callerClass = self::CALLER_CLASS;
-			$outboundClass = self::CALL_CLASS;
-
-			return $broker->send(
-				new $callerClass($call['credentialId'], $call['appId'], $call['actingUserId']),
-				new $outboundClass($call['method'], $call['path'], $call['headers'], $call['body'])
-			);
+			return $this->sendTyped(broker: $broker, call: $call);
 		}
 
+		return $this->sendLegacy(broker: $broker, call: $call);
+	}//end send()
+
+	/**
+	 * Send one GET call with no headers and no body.
+	 *
+	 * @param object      $broker       The broker service.
+	 * @param string      $credentialId The broker credential.
+	 * @param string      $appId        The app identity the credential grants.
+	 * @param string|null $actingUserId The acting user.
+	 * @param string      $path         The path to fetch.
+	 *
+	 * @return mixed The broker's answer as it came back.
+	 */
+	public function get(object $broker, string $credentialId, string $appId, ?string $actingUserId, string $path): mixed {
+		return $this->send(
+			broker: $broker,
+			call: [
+				'credentialId' => $credentialId,
+				'appId'        => $appId,
+				'actingUserId' => $actingUserId,
+				'method'       => 'GET',
+				'path'         => $path,
+				'headers'      => [],
+				'body'         => null,
+			]
+		);
+	}//end get()
+
+	/**
+	 * Send through the broker's typed `send()`.
+	 *
+	 * @param object               $broker The broker service.
+	 * @param array<string, mixed> $call   The call, as for send().
+	 *
+	 * @return mixed The broker's answer.
+	 */
+	private function sendTyped(object $broker, array $call): mixed {
+		$callerClass   = self::CALLER_CLASS;
+		$outboundClass = self::CALL_CLASS;
+
+		return $broker->send(
+			new $callerClass($call['credentialId'], $call['appId'], $call['actingUserId']),
+			new $outboundClass($call['method'], $call['path'], $call['headers'], $call['body'])
+		);
+	}//end sendTyped()
+
+	/**
+	 * Send through the deprecated parameter-list `request()`.
+	 *
+	 * @param object               $broker The broker service.
+	 * @param array<string, mixed> $call   The call, as for send().
+	 *
+	 * @return mixed The broker's answer.
+	 */
+	private function sendLegacy(object $broker, array $call): mixed {
 		return $broker->request(
 			$call['credentialId'],
 			$call['appId'],
@@ -79,7 +129,7 @@ class BrokerCallSender {
 			$call['body'],
 			$call['actingUserId']
 		);
-	}//end send()
+	}//end sendLegacy()
 
 	/**
 	 * Whether the broker and the installed OpenRegister both have the typed form.
