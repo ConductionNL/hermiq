@@ -60,7 +60,9 @@ use OCA\Hermiq\Repair\Migration\ProvenanceTarget;
 use OCA\Hermiq\Repair\Migration\SessionCopyComparison;
 use OCA\Hermiq\Repair\Migration\SessionCopyPayload;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
+use OCA\OpenRegister\Db\MagicMapper\MagicIdentifierFind;
 use OCA\OpenRegister\Db\ObjectEntity;
+use OCA\OpenRegister\Db\RegisterSchema;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectSaveOptions;
 use OCA\OpenRegister\Service\ObjectService;
@@ -597,11 +599,10 @@ class MigrateConversationsToSessions implements IRepairStep {
 			//     reported "already present" and never migrated at all.
 			//
 			// The mapper, given register and schema explicitly, reads one table.
-			$mapper->find(
-				identifier: $uuid,
-				register: $registerMapper->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false),
-				schema: $schemaMapper->find((int) $schemaId),
-				includeDeleted: true,
+			$register = $registerMapper->find(id: self::REGISTER_SLUG, _rbac: false, _multitenancy: false);
+			$mapper->findObject(
+				find: new MagicIdentifierFind(identifier: $uuid, includeDeleted: true, registerIdScope: $register->getId()),
+				table: new RegisterSchema(register: $register, schema: $schemaMapper->find((int) $schemaId)),
 				_rbac: false,
 				_multitenancy: false
 			);

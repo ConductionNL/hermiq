@@ -28,6 +28,8 @@ use DateTime;
 use OCA\Hermiq\Repair\MigrateConversationsToSessions;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
 use OCA\OpenRegister\Db\MagicMapper;
+use OCA\OpenRegister\Db\MagicMapper\MagicIdentifierFind;
+use OCA\OpenRegister\Db\RegisterSchema;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Db\Register;
 use OCA\OpenRegister\Db\RegisterMapper;
@@ -60,6 +62,8 @@ use OCA\OpenRegister\Contract\ObjectSaveOptions as PublishedObjectSaveOptions;
 #[UsesClass(\OCA\Hermiq\Repair\Migration\FamilyMigration::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\MigratedConversation::class)]
 #[UsesClass(\OCA\Hermiq\Repair\Migration\ProvenanceTarget::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyComparison::class)]
+#[UsesClass(\OCA\Hermiq\Repair\Migration\SessionCopyPayload::class)]
 class MigrateConversationsToSessionsRunTest extends TestCase {
 
 	/**
@@ -305,15 +309,13 @@ class MigrateConversationsToSessionsRunTest extends TestCase {
 				return [];
 			}
 
-			public function find(
-				string|int $identifier,
-				?Register $register = null,
-				?Schema $schema = null,
-				bool $includeDeleted = false,
+			public function findObject(
+				MagicIdentifierFind $find,
+				?RegisterSchema $table = null,
 				bool $_rbac = true,
 				bool $_multitenancy = true
 			): ObjectEntity {
-				if ($includeDeleted === true && in_array($schema?->getId() . ':' . $identifier, $this->present, true) === true) {
+				if ($find->includeDeleted === true && in_array($table?->schema->getId() . ':' . $find->identifier, $this->present, true) === true) {
 					return new ObjectEntity();
 				}
 
