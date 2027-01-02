@@ -195,6 +195,21 @@ class AnalyticsControllerTest extends TestCase {
 	}//end testRunsPassesSuppliedFiltersThrough()
 
 	/**
+	 * A `schedule` param reaches the service, so the `?schedule=` links narrow the list on the server.
+	 *
+	 * @return void
+	 */
+	public function testRunsPassesTheScheduleThrough(): void {
+		$service = $this->createMock(AnalyticsService::class);
+		$service->expects($this->once())
+			->method('listRuns')
+			->with(null, null, 50, 0, 'schedule-uuid')
+			->willReturn(['results' => [], 'total' => 0, 'limit' => 50, 'offset' => 0]);
+
+		$this->controller($service, 'admin')->runs(schedule: 'schedule-uuid');
+	}//end testRunsPassesTheScheduleThrough()
+
+	/**
 	 * `limit` is clamped to a maximum, and a nonsensical `limit`/`offset` cannot
 	 * reach the service.
 	 *

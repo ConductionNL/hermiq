@@ -424,6 +424,31 @@ class AnalyticsServiceTest extends TestCase {
 	}//end testListRunsIsNewestFirstAndTenantScoped()
 
 	/**
+	 * listRuns() narrowed to one schedule keeps only that schedule's runs and counts only them.
+	 *
+	 * @return void
+	 *
+	 * @spec openspec/changes/declarative-pages-mixed-2-runs/specs/manifest-driven-pages/spec.md
+	 */
+	public function testListRunsNarrowedToOneScheduleKeepsOnlyItsRuns(): void {
+		$schedules = [
+			$this->schedule('s1', 'agentA'),
+			$this->schedule('s2', 'agentB'),
+		];
+
+		$first = $this->runEntry('s1', 'ok', 100, 'agentA');
+		$first->setUuid('run-s1');
+		$other = $this->runEntry('s2', 'error', 200, 'agentB');
+		$other->setUuid('run-s2');
+
+		$page = $this->service($schedules, [$first, $other])->listRuns(schedule: 's1');
+
+		$this->assertSame(1, $page['total']);
+		$this->assertSame(['run-s1'], array_column($page['results'], 'id'));
+		$this->assertSame(0, $this->service($schedules, [$first, $other])->listRuns(schedule: 's3-foreign')['total']);
+	}//end testListRunsNarrowedToOneScheduleKeepsOnlyItsRuns()
+
+	/**
 	 * A flow-triggered run appears in the list and names its channel.
 	 *
 	 * 🔴 This is the case no other listing can produce. An `agent-run` entry hangs on

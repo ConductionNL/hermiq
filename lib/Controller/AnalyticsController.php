@@ -152,6 +152,7 @@ class AnalyticsController extends Controller {
 	 * @param string $status  Optional run status to filter on.
 	 * @param int    $limit   Max rows to return.
 	 * @param int    $offset  Rows to skip.
+	 * @param string $schedule Optional schedule UUID: only that schedule's runs (the `?schedule=` links).
 	 *
 	 * @return JSONResponse The page of runs, or an error status.
 	 *
@@ -168,6 +169,7 @@ class AnalyticsController extends Controller {
 		string $status = '',
 		int $limit = 50,
 		int $offset = 0,
+		string $schedule = '',
 	): JSONResponse {
 		if ($this->userSession->getUser() === null) {
 			return new JSONResponse(['error' => 'Unauthenticated'], Http::STATUS_UNAUTHORIZED);
@@ -185,7 +187,8 @@ class AnalyticsController extends Controller {
 					agentId: $this->optionalFilter(value: $agentId),
 					status: $this->optionalFilter(value: $status),
 					limit: $safeLimit,
-					offset: $safeOffset
+					offset: $safeOffset,
+					schedule: $this->optionalFilter(value: $schedule)
 				)
 			);
 		} catch (Throwable $e) {

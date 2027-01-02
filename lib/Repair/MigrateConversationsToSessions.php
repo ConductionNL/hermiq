@@ -57,6 +57,8 @@ use OCA\Hermiq\Repair\Migration\FamilyMigration;
 use OCA\Hermiq\Repair\Migration\MigratedConversation;
 use OCA\Hermiq\Repair\Migration\ProvenanceColumns;
 use OCA\Hermiq\Repair\Migration\ProvenanceTarget;
+use OCA\Hermiq\Repair\Migration\SessionCopyComparison;
+use OCA\Hermiq\Repair\Migration\SessionCopyPayload;
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
 use OCA\OpenRegister\Db\ObjectEntity;
 use OCA\OpenRegister\Kernel\Contracts\Value\ObjectFindTarget;
@@ -247,6 +249,8 @@ class MigrateConversationsToSessions implements IRepairStep {
 			)
 		);
 
+		$differing = $this->verifyAll(objectService: $objectService, output: $output);
+
 		$detail = sprintf(
 			'sessions: %d copied, %d already present, %d failed; turns: %d copied, %d already present, %d failed',
 			$sessions['copied'],
@@ -257,16 +261,130 @@ class MigrateConversationsToSessions implements IRepairStep {
 			$turns['failed']
 		);
 
+		$detail .= $this->verificationDetail(differing: $differing);
 		$output->info('Hermiq session migration — ' . $detail);
 		$this->logger->info('[hermiq] session-data-migration: ' . $detail);
 
-		$outcome = 'migrated';
-		if (($sessions['failed'] + $turns['failed']) > 0) {
-			$outcome = 'partial';
-		}
+		$outcome = $this->outcomeOf(failed: ($sessions['failed'] + $turns['failed']), differing: $differing);
 
 		$this->recordOutcome(outcome: $outcome, detail: $detail);
 	}//end runInner()
+
+	/**
+	 * Verify both families and print what differs.
+	 *
+	 * @param ObjectService $objectService OpenRegister's object read path.
+	 * @param IOutput       $output        Repair output channel.
+	 *
+	 * @return list<string> One line per copy that differs.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function verifyAll(ObjectService $objectService, IOutput $output): array {
+		$pairs = [
+			new FamilyMigration(output: $output, sourceSchema: self::CONVERSATION_SCHEMA, targetSchema: self::SESSION_SCHEMA),
+			new FamilyMigration(output: $output, sourceSchema: self::MESSAGE_SCHEMA, targetSchema: self::SESSION_TURN_SCHEMA),
+		];
+		$found = [];
+		foreach ($pairs as $family) {
+			$found = array_merge($found, $this->verifyFamily(objectService: $objectService, family: $family));
+		}
+
+		foreach ($found as $line) {
+			$output->warning('Verification: ' . $line);
+		}
+
+		return $found;
+	}//end verifyAll()
+
+	/**
+	 * The outcome to record: partial when a copy failed or differs, else migrated.
+	 *
+	 * @param int          $failed    How many copies failed.
+	 * @param list<string> $differing The lines of the copies that differ.
+	 *
+	 * @return string The outcome.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function outcomeOf(int $failed, array $differing): string {
+		if ($failed > 0 || $differing !== []) {
+			return 'partial';
+		}
+
+		return 'migrated';
+	}//end outcomeOf()
+
+	/**
+	 * The detail suffix that says how many copies differ, or nothing.
+	 *
+	 * @param list<string> $differing The lines of the copies that differ.
+	 *
+	 * @return string The suffix.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function verificationDetail(array $differing): string {
+		if ($differing === []) {
+			return '';
+		}
+
+		return sprintf('; verification: %d object(s) differ from their source', count($differing));
+	}//end verificationDetail()
+
+	/**
+	 * Compare every migrated object with its source, property by property.
+	 *
+	 * A source without a readable copy is not listed: the copy pass counts it as failed.
+	 *
+	 * @param ObjectService   $objectService OpenRegister's object read path.
+	 * @param FamilyMigration $family        The source and target schema.
+	 *
+	 * @return list<string> One line per copy that differs: the schema, the uuid and the properties.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function verifyFamily(ObjectService $objectService, FamilyMigration $family): array {
+		$copies = [];
+		foreach ($this->readSource(objectService: $objectService, schema: $family->targetSchema) as $copy) {
+			$copies[trim((string) $copy->getUuid())] = $copy;
+		}
+
+		$found = [];
+		foreach ($this->readSource(objectService: $objectService, schema: $family->sourceSchema) as $source) {
+			$uuid = trim((string) $source->getUuid());
+			$line = $this->differenceOf(pair: [$source, ($copies[$uuid] ?? null)], targetSchema: $family->targetSchema);
+			if ($line !== null) {
+				$found[] = $line;
+			}
+		}
+
+		return $found;
+	}//end verifyFamily()
+
+	/**
+	 * The line naming what differs between a source and its copy, or null when they match or there is no copy.
+	 *
+	 * @param array{0: ObjectEntity, 1: ObjectEntity|null} $pair The source and its copy.
+	 * @param string                           $targetSchema The copy's schema.
+	 *
+	 * @return string|null The line, or null.
+	 *
+	 * @spec openspec/specs/session-data-migration/spec.md
+	 */
+	private function differenceOf(array $pair, string $targetSchema): ?string {
+		$uuid = trim((string) $pair[0]->getUuid());
+		if ($uuid === '' || $pair[1] === null) {
+			return null;
+		}
+
+		$differing = (new SessionCopyComparison())->differences(source: $pair[0]->getObject(), copy: $pair[1]->getObject(), targetSchema: $targetSchema);
+		if ($differing === []) {
+			return null;
+		}
+
+		return $targetSchema . ' ' . $uuid . ': ' . implode(', ', $differing);
+	}//end differenceOf()
 
 	/**
 	 * Copy one source schema onto its target, live rows and archived rows alike.
@@ -516,19 +634,9 @@ class MigrateConversationsToSessions implements IRepairStep {
 		// `getObject()` is declared `: array`, so no shape guard is needed here.
 		$data = $source->getObject();
 
-		// `conversationId` is what a message calls its parent; a turn calls it
-		// `sessionId`. Same value, and the uuid is preserved on both sides, so the
-		// parent it names still resolves.
-		if ($targetSchema === self::SESSION_TURN_SCHEMA && isset($data['conversationId']) === true) {
-			$data['sessionId'] = $data['conversationId'];
-			unset($data['conversationId']);
-		}
-
-		// Every migrated session is a person opening a chat. Automated origins only
-		// exist from the moment the run paths start writing sessions themselves.
-		if ($targetSchema === self::SESSION_SCHEMA) {
-			$data['triggerOrigin'] = 'human';
-		}
+		// A message's `conversationId` becomes a turn's `sessionId` and every migrated session
+		// is opened by a person; the verification pass reads the same mapping.
+		$data = (new SessionCopyPayload())->build(source: $data, targetSchema: $targetSchema);
 
 		$self = $this->buildSelf(source: $source);
 		if ($self !== []) {
