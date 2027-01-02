@@ -76,6 +76,12 @@
 									:class="[statusBadgeClass(run.status)]">
 									{{ statusLabel(run.status) }}
 								</span>
+								<span
+									v-if="runMark(run)"
+									class="agent-run-history-widget__mark"
+									data-testid="run-mark">
+									{{ runMark(run) }}
+								</span>
 							</td>
 							<td>{{ formatDate(run.startedAt || run.created) }}</td>
 							<td>{{ durationLabel(run.durationMs) }}</td>
@@ -209,6 +215,12 @@
 												]">
 												{{ step.outcome }}
 											</span>
+											<code
+												v-if="stepArguments(step)"
+												class="agent-run-history-widget__trace-step-arguments"
+												data-testid="step-arguments"
+												>{{ stepArguments(step) }}</code
+											>
 										</li>
 									</ol>
 									<NcButton
@@ -289,6 +301,12 @@
 													: step.outcome
 											}}
 										</span>
+										<code
+											v-if="stepArguments(step)"
+											class="agent-run-history-widget__trace-step-arguments"
+											data-testid="step-arguments"
+											>{{ stepArguments(step) }}</code
+										>
 									</li>
 								</ol>
 								<p
@@ -404,6 +422,44 @@ export default {
 			this.$router
 				.push({ path: '/runs', query: { compareWith: run.id } })
 				.catch(() => {})
+		},
+
+		/**
+		 * The mark a dry-run or replay run carries in the list, or '' for a real run.
+		 *
+		 * @param {object} run The run.
+		 * @return {string} The localised mark, or an empty string.
+		 *
+		 * @spec openspec/specs/agent-management-ui/spec.md#requirement-run-history-view-mvp
+		 */
+		runMark(run) {
+			if (run && run.replayOf) {
+				return this.t('hermiq', 'Replay')
+			}
+			if (run && run.dryRun === true) {
+				return this.t('hermiq', 'Dry run')
+			}
+			return ''
+		},
+
+		/**
+		 * The redacted arguments of a would-have-called step as one line of JSON.
+		 *
+		 * @param {object} step The trace step.
+		 * @return {string} The arguments, or an empty string when the step has none.
+		 *
+		 * @spec openspec/specs/agent-management-ui/spec.md#requirement-run-history-view-mvp
+		 */
+		stepArguments(step) {
+			if (
+				!step
+				|| step.outcome !== 'would-have-called'
+				|| step.arguments === undefined
+				|| step.arguments === null
+			) {
+				return ''
+			}
+			return JSON.stringify(step.arguments)
 		},
 
 		/**
@@ -771,6 +827,22 @@ export default {
 .agent-run-history-widget__trace-step-duration {
 	color: var(--color-text-maxcontrast);
 	font-variant-numeric: tabular-nums;
+}
+
+.agent-run-history-widget__mark {
+	display: inline-block;
+	margin-inline-start: 8px;
+	padding: 2px 8px;
+	border: 1px solid var(--color-border-maxcontrast);
+	border-radius: var(--border-radius-pill, 12px);
+	font-size: 13px;
+	color: var(--color-text-maxcontrast);
+}
+
+.agent-run-history-widget__trace-step-arguments {
+	flex: 0 1 40%;
+	overflow-wrap: anywhere;
+	color: var(--color-text-maxcontrast);
 }
 
 .agent-run-history-widget__replay-head {
