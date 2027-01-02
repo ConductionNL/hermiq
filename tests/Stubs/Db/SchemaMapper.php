@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OCA\OpenRegister\Db;
 
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
+
 /**
  * Minimal SchemaMapper stub for standalone unit runs.
  */
@@ -86,4 +88,17 @@ class SchemaMapper {
 	): array {
 		return [];
 	}//end findBySlug()
+
+	/**
+	 * The schemas with this slug on the query's page.
+	 *
+	 * @param string    $slug         The slug to search for.
+	 * @param ListQuery $query        The page: its limit and offset.
+	 * @param bool      $multitenancy Whether the organisation filter applies.
+	 *
+	 * @return array<int, Schema> The schemas with that slug.
+	 */
+	public function slugMatches(string $slug, ListQuery $query, bool $multitenancy): array {
+		return [];
+	}//end slugMatches()
 }//end class

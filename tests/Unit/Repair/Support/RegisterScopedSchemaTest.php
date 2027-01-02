@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OCA\Hermiq\Tests\Unit\Repair\Support;
 
 use OCA\Hermiq\Repair\Support\RegisterScopedSchema;
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -131,14 +132,17 @@ class RegisterScopedSchemaTest extends TestCase {
 			/**
 			 * The schemas with the slug, or a throw.
 			 *
-			 * @param string $slug          The slug.
-			 * @param int    $limit         Unused.
-			 * @param bool   $_rbac         Unused.
-			 * @param bool   $_multitenancy Unused.
+			 * @param string    $slug         The slug.
+			 * @param ListQuery $query        The page.
+			 * @param bool      $multitenancy Whether the organisation filter applies.
 			 *
 			 * @return array<int, object>
 			 */
-			public function findBySlug(string $slug, int $limit, bool $_rbac, bool $_multitenancy): array {
+			public function slugMatches(string $slug, ListQuery $query, bool $multitenancy): array {
+				if ($multitenancy === true) {
+					throw new RuntimeException(message: 'the lookup must cross organisations');
+				}
+
 				if ($this->matches === null) {
 					throw new RuntimeException(message: 'schema store down');
 				}
@@ -165,7 +169,7 @@ class RegisterScopedSchemaTest extends TestCase {
 					},
 					$this->matches
 				);
-			}//end findBySlug()
+			}//end slugMatches()
 		};
 
 		$container = $this->createMock(type: ContainerInterface::class);
