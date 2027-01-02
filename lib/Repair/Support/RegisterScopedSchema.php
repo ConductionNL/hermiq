@@ -33,6 +33,7 @@ declare(strict_types=1);
 
 namespace OCA\Hermiq\Repair\Support;
 
+use OCA\OpenRegister\Kernel\Contracts\ListQuery;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -91,7 +92,7 @@ class RegisterScopedSchema {
 	private function schemasNamed(string $schemaSlug): ?iterable {
 		try {
 			$mapper = $this->container->get(\OCA\OpenRegister\Db\SchemaMapper::class);
-			return $mapper->findBySlug(slug: $schemaSlug, limit: 50, _rbac: false, _multitenancy: false);
+			return $mapper->slugMatches(slug: $schemaSlug, query: new ListQuery(limit: 50), multitenancy: false);
 		} catch (Throwable $e) {
 			$this->logger->error(
 				'[hermiq] could not resolve schema slug "' . $schemaSlug . '": ' . $e->getMessage()
