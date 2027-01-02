@@ -115,7 +115,7 @@ built on the same trace data already fetched for the Details expand. -->
 - THEN the system MUST list past runs with their status, timing, and output/audit links
 - AND an agent with no runs MUST show an empty-state hint instead of an error
 - AND a dry-run/replay entry MUST be visually distinguished from a real run in the list
-@e2e exclude covered in part by tests/vitest/run-widgets-rendered.spec.js (vitest): an agent whose schedule has not run shows the "No runs yet." hint and no error. Not asserted: the output and audit links, and a dry-run entry looking different from a real run (the list shows no such distinction today)
+@e2e exclude covered by tests/vitest/run-widgets-rendered.spec.js (vitest): an agent whose schedule has not run shows the "No runs yet." hint and no error; and by tests/vitest/run-history-dry-run-marks.spec.js (vitest): a dry-run or replay entry carries a mark and a real run does not. Not asserted: the output and audit links
 
 #### Scenario: View a run's step timeline
 - GIVEN an agent detail view showing a completed run in the Run history section
